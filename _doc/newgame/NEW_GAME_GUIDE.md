@@ -271,7 +271,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 目印の付いた部分をすべて消しても、エラーなく起動できるように作ってある。
 
 ### 6-2. 目印を消すコマンド（Claude Code が実行する）
-`<ゲームのフォルダ>`（ルート）で、Git Bash のコマンドとして、次の順に実行する。`grep`・`xargs`・`sed` は Git for Windows に入っているので、追加の道具は要らない。1文字も変えずに実行すること。
+`<ゲームのフォルダ>`（ルート）で、Git Bash のコマンドとして、次の順に実行する。`grep`・`xargs`・`sed` は Git for Windows に入っているので、追加の道具は要らない。
 
 **1. 確認:** 目印の一覧を見る。
 
@@ -309,7 +309,7 @@ grep -rn "ozengine sample" index.html js assets
 *   手順2・3の `-r`（`xargs` の入力が空なら実行しない）は、目印がすでに無いときに、`rm`・`sed` が空の引数でエラーにならないようにするためである。
 *   手順2の `/* ozengine sample */` は固定の文字列で、範囲の目印（`/* ozengine sample: begin */`）には一致しない。
 *   空になったフォルダ（`js/effect/`・`js/entities/`）は残してよい。git は空のフォルダを記録しない。
-*   現在の土台では、手順を終えると `js/` には次の8ファイルが残る。期待する結果: `js/main.js`、`js/names.js`、`js/scenes/BootScene.js`、`js/scenes/MenuScene.js`、`js/scenes/WindowScene.js`、`js/scenes/devPanel.js`、`js/ui/virtualPadConfig.js`、`js/ui/virtualPadView.js`（`find js -type f` で8つだけ出る）。これらは起動（`main.js`）、名前の置き場所（`names.js`）、boot 画面（最初の入力を受ける画面）、バーチャルパッド（画面のスティックとボタン）、メニューの仕組み、窓を置くシーン、開発用パネルの雛形で、ファイル全体の目印が付いていない（`main.js` の見本の画面、`names.js` の見本の名前、`BootScene.js` の押した瞬間の SE の部分は、範囲の目印が付いていたので消える。`names.js` には `LAYER` の `main` と、`KEY` の `left`・`right`・`boost` が残り、`IMAGE`・`SOUND` は空になる）。`js/main.js` の `import` は `'oz'`・`./names.js`・`./scenes/BootScene.js` だけになり、起動に使われるのは `main.js`・`names.js`・`BootScene.js` の3つである。`names.js` は `main.js` が読み込むので、消すと起動しない。残りの5つ（`MenuScene.js`・`WindowScene.js`・`devPanel.js`・`virtualPadConfig.js`・`virtualPadView.js`）は、ゲームが使うまで読み込まれないので、起動には影響しない（`devPanel.js` は `WindowScene.js` を、`WindowScene.js` と `virtualPadView.js` は `virtualPadConfig.js` を、`virtualPadConfig.js` は `names.js` を読み込むが、`MenuScene.js`・`devPanel.js`・`virtualPadView.js` がどこからも読み込まれない）。7章の7-4 に使い方を書いてある。
+*   現在の土台では、手順を終えると `js/` には次の8ファイルが残る。期待する結果: `js/main.js`、`js/names.js`、`js/scenes/BootScene.js`、`js/scenes/MenuScene.js`、`js/scenes/WindowScene.js`、`js/scenes/devPanel.js`、`js/ui/virtualPadConfig.js`、`js/ui/virtualPadView.js`（`find js -type f` で8つだけ出る）。これらは起動（`main.js`）、名前の置き場所（`names.js`）、boot 画面、バーチャルパッド、メニューの仕組み、窓を置くシーン、開発用パネルの雛形で、ファイル全体の目印が付いていない。`names.js` に残る名前、起動に使われるファイルと起動に影響しないファイル、使い方は、7章の7-4 に書いてある。
 
 ### 6-3. 見本の素材を消す（Claude Code が行う）
 目印を消すと、見本のコードが使っていた素材（画像、音、スプライト）が参照されなくなる。参照されていない素材を、次の順に消す。
@@ -336,7 +336,7 @@ grep -rn "ozengine sample" index.html js assets
 
 現時点の土台での例:
 *   消える4ファイル（目印を消した後に参照が残らない）: `assets/images/sample.png`・`assets/sounds/sample_bgm.mp3`・`assets/sounds/sample_se.mp3`・`assets/sprites/ship.js`。
-*   残る8ファイル: `assets/images/vpad/` の `stick_base.svg`・`stick_knob.svg`・`button_boost.svg`・`button_boost_pressed.svg`（`js/ui/virtualPadConfig.js` から参照されている）と、`assets/icon/` の `favicon-32.png`・`apple-touch-icon-180.png`・`icon-192.png`・`icon-512.png`（`index.html` のアイコンの指定から参照されている）。
+*   残る8ファイル: 上の2つの期待する結果の、`assets/images/vpad/` の画像と `assets/icon/` の PNG。
 
 このファイル名は例である。ファイル名には頼らず、いつも「参照されていないファイル」で判断すること。
 
@@ -361,11 +361,11 @@ grep -rn "ozengine sample" index.html js assets
 *   アイコンの差し替え: `assets/icon/` の4つの PNG（`favicon-32.png`・`apple-touch-icon-180.png`・`icon-192.png`・`icon-512.png`）を、**同じファイル名・同じ大きさ**の自分の画像で上書きする。`index.html` のアイコンの指定は変えない。差し替えるまでは、OZ の白いロゴ（背景は透明）が出る。
 *   `js/names.js` の名前（レイヤー・画像・音・キー。7-4）。
 *   `js/main.js` の解像度（`width`・`height`）。
-*   `js/main.js` の `layers`（レイヤーの並び。名前は `js/names.js` の `LAYER` に書く。7-4）。
+*   `js/main.js` の `layers`（名前は `js/names.js` の `LAYER` に書く。7-4）。
 *   `js/main.js` の boot 画面の次に進む画面（`next`）。
 *   boot 画面の表示の内容（`js/scenes/BootScene.js` の文字など）。
-*   `js/main.js` の `debug`（開発モードで起動する条件。7-5）。
-*   `js/main.js` の `virtualPad`（画面のスティックとボタンを使うか。7-4）。
+*   `js/main.js` の `debug`（7-5）。
+*   `js/main.js` の `virtualPad`（7-4）。
 *   `js/ui/virtualPadConfig.js` のパッドの定義（配置、どのキーを割り当てるか、画像のファイル名、つまみの描画の大きさ。キーの値は `js/names.js` の `KEY` に書く。7-4）。
 *   メニューの項目（`js/scenes/MenuScene.js` に渡す項目。7-4）。
 *   窓の中身（`js/scenes/WindowScene.js` に渡す、窓を作る関数。7-4）。
@@ -614,8 +614,8 @@ import { FirstScene } from './scenes/FirstScene.js';
 *   どちらの場合も、開発用のコード（`devPanel.js` や入口のコード）は取り除かれず、公開したファイルの中に残る。開発モードでなければ、入口は出ず、開発用パネルも開かない。
 
 *   アイコンの差し替え忘れは、公開する前に次のように確かめる。
-    *   静的サーバで開いて、ブラウザのタブのアイコンが OZ の白いロゴのままでないかを見る。OZ のロゴは白で背景が透明なので、明るい色のタブではほとんど見えない。見えない・何も無いように見えるときも、差し替えていない疑いがある。
-    *   タブに出るのは主に 32 px のものだけなので、残りの3つ（`apple-touch-icon-180.png`・`icon-192.png`・`icon-512.png`）は、アドレスで直接開いて（例 `http://localhost:8000/assets/icon/icon-512.png`）、自分の画像になっているかを見る。
+    *   静的サーバで開いて、ブラウザのタブのアイコンが OZ の白いロゴのままでないかを見る。ロゴの色と背景（7-1 を参照）のため、明るい色のタブではほとんど見えない。見えない・何も無いように見えるときも、差し替えていない疑いがある。
+    *   タブに出るのは主に 32 px のものだけなので、残りの3つ（7-1 を参照）は、アドレスで直接開いて（例 `http://localhost:8000/assets/icon/icon-512.png`）、自分の画像になっているかを見る。
 
 ## 8. 憲法と開発資料にエンジンについて書く
 
@@ -735,7 +735,7 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 土台のファイルをそのまま写すと、見本の名前（`stars` など）が入る。写した後に、Claude Code がゲームのルートで次を行う。
 
 1.  6-2 の手順1のコマンドを実行する。期待する結果: `js/names.js` の行だけが出る。ほかのファイルの行が出たら、そこで止めて発注者に報告する。
-2.  6-2 の手順3のコマンドを実行し、続けて手順4のコマンドを実行する。期待する結果: 手順4で何も表示されない。`js/names.js` に残る名前は、`LAYER` の `main` と `KEY` の `left`・`right`・`boost` だけである。
+2.  6-2 の手順3のコマンドを実行し、続けて手順4のコマンドを実行する。期待する結果: 手順4で何も表示されない。`js/names.js` に残る名前は 7-4 を参照。
 3.  ゲームの名前を書き足す。どの名前を移すか（今あるコードの名前を `js/names.js` から読むように直すか）は REQ で決める。
 
 **`js/main.js` に足すもの**
