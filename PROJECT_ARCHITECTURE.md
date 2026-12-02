@@ -155,20 +155,20 @@ UI 部品のファイル（Ui・UiWindow・UiButton・UiValue・UiCheckbox・UiS
 
 **自動テスト（`test/`）の規則:**
 
-* **実行方法:** リポジトリのルートで `node --test`（引数なし）を実行し（テストは `node --test` でのみ実行する）、結果の `fail 0` で判定する（憲法1章「検証コマンド」）。`package.json` は作らず、使ってよいのは Node.js の標準モジュールだけである（npm パッケージは使わない）。`node:test` と `node:assert/strict` を基本とし、指紋一覧のテストでは `node:crypto`・`node:fs`・`node:path`・`node:url` も使う。Node.js はテストの実行にのみ使い、ゲームの実行・配信には使わない。確認した版は v24.15.0 である。
+* **実行方法:** リポジトリのルートで `node --test`（引数なし）を実行し（テストは `node --test` でのみ実行する）、結果の `fail 0` で判定する（憲法1章「検証コマンド」）。`package.json` は作らず、使ってよいのは Node.js の標準モジュールだけである（npm パッケージは使わない）。`node:test` と `node:assert/strict` を基本とする。Node.js はテストの実行にのみ使い、ゲームの実行・配信には使わない。
 * **置き場所と命名:** `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでない場合は、対象のファイルの名前を使う。指紋一覧は `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` は既定のパターンに合うファイルをすべて実行するので、そのパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けてはならない。
-* **import の規則:** 対象を `oz/src/` から相対パスで直接 import し、`oz/index.js` は import しない。公開されたものだけを通して確かめ、テストのためにソースを変えない。依存は `test/ → oz/src/` の一方向で、`oz/`・`js/`・`assets/`・`index.html` は `test/` を参照しない。指紋一覧のテストは `oz/src/` を import せず、`oz/` 以下のファイルをデータとして読む（`oz/` のパスは `import.meta.url` から求める）。
-* **偽の `window`:** テストファイル内の素のオブジェクトで作り、`globalThis.window` に置いた場合はテストの終了時に（`t.after` で）元に戻す。`window` 以外のグローバルには代入しない。`t.after` は登録した順に動くため、1つのテスト（`t`）で偽の `window` を置くのは1回だけにし、ケースを繰り返すときはサブテストに分ける。`console.warn` は `t.mock.method` で抑止する。状態を持つ `Storage` は、クエリ付きの動的 import でテストごとに読み込み直す。
-* **対象:** `Time`・`Scenes`・`Screen`・`Storage`・`Keys`・`VirtualPad`・`VirtualPads`（`Keys`・`VirtualPad`・`VirtualPads` は `window` を使わない）、`CanvasCache`（Canvas を使わない部分: 引数の検証、画素数と余白の計算、画素合わせの判定、起動前のエラー。焼き付けと描画、自動の焼き直しはテストしない。`window` を使わない）、`DebugOverlay`（Canvas を使わない部分: FPS の値の計算、最初の計算までの `null`、表示の有無と位置の保持、位置の値の一覧。描画はテストしない。`window` を使わない）、`Ui`（起動前のエラー、戻り値の操作、タブ・スクロールする領域のオブジェクトの受け渡し、中央に置くこと。`window` を使わない）、`UiWindow`（Canvas を使わない部分: 窓と部品の設定の検証、タブの列とスクロールする領域の設定の検証、タブの等分と切り替わりと出し分け、スクロールの位置の計算と上端・下端、領域による切り取りと当たり判定、タップとドラッグの区別、領域の中のスライダーの向きの判定、窓の形、部品の当たり判定と窓の内側での切り取り、切り取られた部分へずらす・離す（取り消し）、切り取られた部分で押した指（窓の外の押下、タイトルバーの押下）、押す・ずらす・離す・取り消しの流れ、押せないボタン、窓の外で閉じる・閉じない、`'down'` の無い入力、読む関数の呼び出し、チェックボックス・スライダー・選択肢の列の設定の検証、書く関数が呼ばれる条件と渡される値、スライダーの位置から値への変換（刻み、端、小数の丸め、遊び、離したとき、外へずれたときのドラッグ）、選択肢の列の等分と向き。`UiButton`・`UiValue`・`UiCheckbox`・`UiSlider`・`UiChoices`・`UiPartKinds`・`UiTabs`・`UiScroll`・`UiScrollGesture`・`UiSpec`・`UiRect`・`UiMetrics` は `UiWindow` を通して確かめる（定数の `LOOK_KINDS`・`DEFAULT_*`・`SLIDER_*`・`SCROLL_*` は直接確かめる）。`window` を使わない）、指紋一覧（`oz/FINGERPRINTS.txt` が `oz/` の中身と一致すること）。テストしないモジュール: `Scene`・`Input`・`Sound`・`Assets`・`Layers`・`GameLoop`・`Engine`・`Buttons`・`UiRenderer`・`UiStandardLook`（`UiRenderer`・`UiStandardLook` は描画と標準の見た目の中身のため。`Sound` は読み込み時に `window` を使うため、対象にするときに登録の時期を検討する）。
+* **import の規則:** 対象を `oz/src/` から相対パスで直接 import し、`oz/index.js` は import しない。公開されたものだけを通して確かめ、テストのためにソースを変えない。依存は `test/ → oz/src/` の一方向で、`oz/`・`js/`・`assets/`・`index.html` は `test/` を参照しない。指紋一覧のテストは `oz/src/` を import せず、`oz/` 以下のファイルをデータとして読む。
+* **偽の `window`:** テストファイル内の素のオブジェクトで作り、`globalThis.window` に置いた場合はテストの終了時に（`t.after` で）元に戻す。`window` 以外のグローバルには代入しない。`t.after` は登録した順に動くため、1つのテスト（`t`）で偽の `window` を置くのは1回だけにし、ケースを繰り返すときはサブテストに分ける。`console.warn` は `t.mock.method` で抑止する。
+* **対象:** `Time`・`Scenes`・`Screen`・`Storage`・`Keys`・`VirtualPad`・`VirtualPads`（`Keys`・`VirtualPad`・`VirtualPads`・`CanvasCache`・`DebugOverlay`・`Ui`・`UiWindow` は `window` を使わない）、`CanvasCache`（Canvas を使わない部分。焼き付けと描画、自動の焼き直しはテストしない）、`DebugOverlay`（Canvas を使わない部分。描画はテストしない）、`Ui`、`UiWindow`（Canvas を使わない部分。`UiButton`・`UiValue`・`UiCheckbox`・`UiSlider`・`UiChoices`・`UiPartKinds`・`UiTabs`・`UiScroll`・`UiScrollGesture`・`UiSpec`・`UiRect`・`UiMetrics` は `UiWindow` を通して確かめる（定数の `LOOK_KINDS`・`DEFAULT_*`・`SLIDER_*`・`SCROLL_*` は直接確かめる））、指紋一覧（`oz/FINGERPRINTS.txt` が `oz/` の中身と一致すること）。テストしないモジュール: `Scene`・`Input`・`Sound`・`Assets`・`Layers`・`GameLoop`・`Engine`・`Buttons`・`UiRenderer`・`UiStandardLook`（`UiRenderer`・`UiStandardLook` は描画と標準の見た目の中身のため。`Sound` は読み込み時に `window` を使うため、対象にするときに登録の時期を検討する）。
 
 **指紋一覧（`oz/FINGERPRINTS.txt`）の規則:**
 
 * **形式:** 1行に1ファイル、`<SHA-256 の16進64文字><空白2つ><oz/ からの相対パス>`、パスのバイト順、LF で終わる。一覧ファイル自身は含めない。指紋は中身から CR（0x0D）を取り除いてから求める（作業ツリーの改行が LF と CRLF のどちらでも同じ指紋になるようにするため）。
-* **作り直しの時期:** `oz/` の中のファイル（`ENGINE_API.md` だけの変更を含む）を変更・追加・削除するタスクの最後に作り直し、`node --test` が `fail 0` であることを確かめる。一覧を手で編集しない。
+* **作り直しの時期:** `oz/` の中のファイル（`ENGINE_API.md` だけの変更を含む）を変更・追加・削除するタスクの最後に作り直し、自動テストの「実行方法」で合格を確かめる。一覧を手で編集しない。
 * **作り直しのコマンド**（Git Bash、リポジトリのルートで実行）:
 
   ```bash
   (cd oz && find . -type f ! -path ./FINGERPRINTS.txt | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r f; do printf '%s  %s\n' "$(tr -d '\r' < "$f" | sha256sum | cut -c1-64)" "$f"; done > FINGERPRINTS.txt)
   ```
 
-* 一覧が古いと `test/FINGERPRINTS.test.js` が失敗する。ゲームのプロジェクトでの照合は `_doc/newgame/NEW_GAME_GUIDE.md` 5章に書く。
+* ゲームのプロジェクトでの照合は `_doc/newgame/NEW_GAME_GUIDE.md` 5章に書く。
