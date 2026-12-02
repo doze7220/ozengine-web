@@ -896,7 +896,7 @@ class PlayScene extends Scene {
 
 `CanvasCache` は、`draw(ctx)` で描けるもの（スプライトJS、図形、文字）を、前もってページに追加しない Canvas に焼き付けておき、毎フレームはその画像を貼るだけにする。多数のスプライトを同時に描くときの、毎フレームのベクターの描画の負荷を減らすためのものである。
 
-焼き付けた結果は `draw(ctx)` を持つオブジェクト（以下「焼き付け」）として返るので、スプライトJSと同じ書き方で描ける。エンジンは描く処理を呼ぶだけで、絵の中身を知らない。
+焼き付けた結果（以下「焼き付け」）は、スプライトJSと同じ書き方で描ける（戻り値は「`CanvasCache.create(source, options)`」を参照）。エンジンは描く処理を呼ぶだけで、絵の中身を知らない。
 
 ```js
 import { Scene, CanvasCache } from 'oz';
@@ -921,7 +921,7 @@ import { Scene, CanvasCache } from 'oz';
 ### 描かれる位置と大きさ
 焼き付けの `draw(ctx)` は、「`ctx.save()` → `ctx.scale(scale, scale)` → `source` を描く → `ctx.restore()`」と同じ位置・大きさに描く。呼ぶ側は `scale` を掛けない。
 
-* 呼ぶ側は `translate`・`rotate`・`scale` を掛けてから `draw(ctx)` を呼べる。`draw` は `ctx` の状態を元に戻して終わる。
+* 呼ぶ側は `translate`・`rotate`・`scale` を掛けてから `draw(ctx)` を呼べる。`draw` の `ctx` の状態の約束は、23章「使い方」の `draw(ctx)` と同じである。
 * 拡大・縮小・回転を掛けていないときは、画像の1画素を画面の1画素に合わせて描く（位置は画面の画素に丸められる）。
 * 回転したときは、画像の補間で描かれる（`imageSmoothingEnabled` はエンジンが変えない）。
 * `bounds` のすぐ外側は、線のにじみが欠けないように、エンジンがわずかな余白を取る。それより外は切れる。
@@ -990,7 +990,7 @@ class BadgeScene extends Scene {
 その時点の描く処理を呼び直して、焼き直す。色や演出を切り替えた後に呼ぶ。
 
 ### `dispose()`
-焼き付けを手放す（画像を持たなくなり、焼き直しもされない）。シーンの `destroy` で呼ぶ。2回目以降は何もしない。手放した後の `draw`・`refresh` はエラーになる。
+焼き付けを手放す（画像を持たなくなり、焼き直しもされない）。2回目以降は何もしない。
 
 ### 作れる時期
 `Engine.start` の後。シーンの `init` で作り、`destroy` で手放す。焼き付けは `create` の中ですぐ行われる。
@@ -999,9 +999,9 @@ class BadgeScene extends Scene {
 
 ### 注意
 * `scale` と大きく違う倍率（呼ぶ側の `ctx.scale` など）で描くと、拡大ではぼやけ、縮小では細い線が淡くなる。大きさを変えて描くなら、その大きさの `scale` で別に焼き付ける。
-* `bounds` の外は切れる。OZ Vector Editor の書き出しでも、尖った角の線（`miter`）がはみ出す部分は切れることがある。
+* OZ Vector Editor の書き出しでは、尖った角の線（`miter`）がはみ出す部分は切れることがある。
 * 時間で変わる絵（アニメーション）は対象にしない。焼き付けた時点の見た目のまま描かれる。
-* 色違いが要るときは、色ごとに別の描く処理を渡して焼き付ける。見た目を変えたら `refresh()` を呼ぶ。
+* 色違いが要るときは、色ごとに別の描く処理を渡して焼き付ける。
 * 文字を焼き付けるときは、Web フォントの読み込みが済んでから `create`（または `refresh()`）する。
 * 焼き付け1つにつき画像1枚分のメモリを使う。大きな範囲と大きな `scale` の組み合わせや、多数の焼き付けを持ち続けることは避け、使わなくなったら `dispose()` する（ブラウザ、特に iPhone の Safari には Canvas の大きさとメモリの上限がある）。
 
@@ -1011,9 +1011,9 @@ class BadgeScene extends Scene {
   * `source` が関数でも、`draw` が関数のオブジェクトでもない（無い・`null` を含む）: `source (draw(ctx) を持つオブジェクト、または ctx を受け取る関数) が渡されていません`
   * `options` が `null` でないオブジェクトでない（無いを含む）: `options (設定オブジェクト) が渡されていません`
   * `bounds` が `null` でないオブジェクトでない（無い・`null` を含む）: `bounds (焼き付ける範囲 { minX, minY, maxX, maxY }) が渡されていません`
-  * 4つの値のどれかが有限の数値でない: `bounds の minX / minY / maxX / maxY は有限の数値で指定してください`
-  * `maxX <= minX` または `maxY <= minY`: `bounds の範囲が空です（maxX は minX より、maxY は minY より大きくしてください）`
-  * `scale` が `undefined` でなく、正の有限数でない: `scale は正の有限数で指定してください`
+  * 4つの値のどれかが `options.bounds` の欄の「有限の数値」でない: `bounds の minX / minY / maxX / maxY は有限の数値で指定してください`
+  * 範囲が `options.bounds` の欄の条件を満たさない: `bounds の範囲が空です（maxX は minX より、maxY は minY より大きくしてください）`
+  * `scale` が `undefined` でなく、`options.scale` の欄の条件を満たさない: `scale は正の有限数で指定してください`
 * 焼き付け用の Canvas を用意できないとエラー（`[oz] CanvasCache.create: 焼き付け用の Canvas を用意できません`）。
 * 手放した後の `draw`・`refresh` はエラー（`[oz] 焼き付けの draw: dispose の後には使えません`、`[oz] 焼き付けの refresh: dispose の後には使えません`）。
 * 描く処理が投げた例外は、包み直さずそのまま伝わる。`create` の中なら焼き付けは返らない。`refresh()` や自動の焼き直し（`draw` の中）で投げたときは、その呼び出しから例外が出て、その焼き付けは次に描くときにもう一度焼き直される。フレーム処理の中で起きればループが止まる（15章）。
