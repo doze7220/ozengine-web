@@ -87,7 +87,7 @@ ozengine-web/
 * **キャンバスキャッシュの焼き直し:** 焼き直しの時期は `oz/ENGINE_API.md` 25章「自動の焼き直し」を参照。
 * **音の時刻:** フェードと停止の予定には `AudioContext.currentTime` を使う。これは憲法3章「時間の受け渡し」に明記された例外である。音の進み方は `oz/ENGINE_API.md` 21章を参照。
 
-`Engine` が各モジュールを生成する（`Layers` と `DebugOverlay` には、起動設定の `width`・`height` を論理解像度として渡す）。`debug` の真偽は、`DebugOverlay` の表示の有無の起動時の値として設定するだけで、どのモジュールにも開発モードを渡さない。開発モードで起動時に変わる動きは `oz/ENGINE_API.md` 3章を参照。`Time`・`Scenes`・`Layers`・`Input`・`DebugOverlay` のインスタンスを `GameLoop` へ、`Screen`・`Scenes`・`Buttons` のインスタンスに加え、`Keys`・`VirtualPads` を `Input` へ、`VirtualPad` を `VirtualPads` へ引数で渡すので、`GameLoop` と `Input` と `VirtualPads` はこれらを import しない。`Scenes` と `Layers` も互いを import しない。`Engine` は起動時（最初のシーンを積む前）に、画素の倍率（Canvas の画素数 ÷ 論理解像度）の求め方を関数として `CanvasCache` へ渡すので、`CanvasCache` は `Screen` を import せず、`Screen` も `CanvasCache` を知らない。同じく起動時（最初のシーンを積む前）に、論理解像度（起動設定の `width`・`height`）を `Ui` へ渡す（`setUiScreenSize`）ので、`Ui` は `Engine`・`Screen` を import しない。窓（`Ui.createWindow` の戻り値）はシーンが持ち、ポインタはシーンの `onPointer` から窓へ渡される（`Input` は `Ui` を知らず、窓は `Engine.addButton` と入力の仕組みに登録されない）。
+`Engine` が各モジュールを生成する。`debug` の真偽は、`DebugOverlay` の表示の有無の起動時の値として設定するだけで、どのモジュールにも開発モードを渡さない。開発モードで起動時に変わる動きは `oz/ENGINE_API.md` 3章を参照。窓（`Ui.createWindow` の戻り値）の持ち方とポインタの渡し方は `oz/ENGINE_API.md` 26章を参照。
 
 依存の向きは次のとおりで、逆向きの import を禁止する。
 
@@ -100,17 +100,17 @@ UI 部品のファイル（Ui・UiWindow・UiButton・UiValue・UiCheckbox・UiS
 例外: Assets → Sound（音声のデコードと、名前で預けるため）。
 ```
 
-`Engine`・`GameLoop`・`Input` は `Assets`・`Sound`・`Storage` を import しない。
+`Engine` は `Assets`・`Sound`・`Storage` を import しない。
 
 ---
 
 ### 4. 各モジュールの責務リファレンス
-パスの書かれていないモジュール名は `oz/src/` のファイルに対応する。公開するものは `oz/index.js` から再exportする。
+パスの書かれていないモジュール名は `oz/src/` のファイルに対応する。
 
 | モジュール | 書いてよいこと | 書いたら責務違反になること |
 | --- | --- | --- |
 | **index.js**（`oz/` 直下） | 公開APIの再export | 処理そのもの |
-| **Engine** | 起動設定の受け取りと各モジュールの初期化、開発モード（起動設定 `debug` の真偽）の保持と読み取り、公開操作（シーン操作、`timeScale`、ボタンの登録、バーチャルパッドの登録と状態の取得、キーの状態の取得、FPS の表示の有無と位置の読み書き（値の検証を含む）、FPS の値の読み取り）の各モジュールへの委譲、起動時の `CanvasCache` への画素の倍率の求め方の受け渡し、起動時の `Ui` への論理解像度の受け渡し | ゲームループの中身、描画処理、焼き付けの処理、FPS の計算、UI 部品の処理、URL やページの参照による開発モードの判定 |
+| **Engine** | 起動設定の受け取りと各モジュールの初期化、開発モード（起動設定 `debug` の真偽）の保持と読み取り、公開操作（一覧は `oz/ENGINE_API.md` 1章を参照。FPS の表示の有無と位置の読み書きは値の検証を含む）の各モジュールへの委譲、起動時（最初のシーンを積む前）の `CanvasCache` への画素の倍率の求め方の受け渡し、同じ時期の `Ui` への論理解像度の受け渡し | ゲームループの中身、描画処理、焼き付けの処理、FPS の計算、UI 部品の処理、URL やページの参照による開発モードの判定 |
 | **GameLoop** | `requestAnimationFrame` の管理、3章の順序の呼び出し | 時間計算の詳細、ゲーム固有の処理 |
 | **Time** | `realDelta`・`gameTime`・`timeScale` の管理、固定ティックの蓄積 | 入力、描画 |
 | **Screen** | 論理解像度の保持、スクリーン座標と論理座標の変換、Canvas の表示サイズの調整（縦横比を保ってウィンドウに合わせる）、Canvas の画素数の調整（表示サイズ × `devicePixelRatio`） | 描画、入力の配信、`ctx` の操作 |
