@@ -83,7 +83,7 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
         *   ソースコードではないので、JSDoc の記述は対象外。4章の当該欄に、実行したコマンドと確かめの結果を書く。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が分かったら、資料本体は直さず、2章『開発資料の更新予定』に追記する。
 
-*   [ ] タスク2: `_doc/` の取り込み対象（13ファイル）を `14c310c` の版にする（要件1）
+*   [x] タスク2: `_doc/` の取り込み対象（13ファイル）を `14c310c` の版にする（要件1）
     *   **対象ファイル** :
         *   `./_doc/INITIAL_PROJECT_STARTUP.md`、`./_doc/PROJECT_AI_WORKFLOW.md`、`./_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md`、`./_doc/PROJECT_README.md` :更新（中身が変わる）
         *   `./_doc/TEMPLATE_REQ_ImpretonPlanMake.md`、`./_doc/TEMPLATE_REQ_Interrupt.md`、`./_doc/TEMPLATE_REQ_Interrupt_Additional.md`、`./_doc/TEMPLATE_REQ_Survey_Interrupt.md`、`./_doc/TEMPLATE_REQ_Survey_PlanMake.md`、`./_doc/TEMPLATE_REQ_TaskExecution_Additional.md`、`./_doc/TEMPLATE_REQ_TaskExecution_PlanningUpdate.md` :更新（中身が変わる）
@@ -159,7 +159,11 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
 
 ### タスク2: `_doc/` の取り込み対象（13ファイル）を `14c310c` の版にする（要件1）
 *   **作業内容** :
-    *   (未実施)
+    *   13ファイルそれぞれに `git -C D:/ozlab/template-app show 14c310c:<パス> > <パス>` と `unix2dos -q <パス>` を実行して写した（文面は未変更）。
+    *   確かめ：13ファイルとも `git -C D:/ozlab/template-app show 14c310c:<パス> | diff --strip-trailing-cr - <パス>` の出力が空（差分なし）。対象13ファイルは `git ls-files --eol` で `w/crlf`（`w/lf` だったのは対象外の `COWORK_STATUS.md`・`COWORK_STATUS_CLOSED.md`・`PROJECT_MILESTONE.md` で、未変更）。
+    *   末尾に改行の無い3ファイル（`TEMPLATE_REQ_Survey_Interrupt.md`・`TEMPLATE_REQ_Survey_PlanMake.md`・`TEMPLATE_REQ_TaskExecution_PlanningUpdate.md`）は、`tail -c 2 | od -c` の末尾が CR でも LF でもない（日本語文字の末尾バイト）ことを確認。
+    *   `git diff --stat -- _doc/` に出たのは○の11ファイルだけ（36+/25-）。`git diff --numstat -- _doc/` は template-app の `git diff --numstat e4a5699 14c310c -- _doc/`（newgame を除く）と一致した。
+    *   開発資料への新たな影響：なし（5章に挙げた食い違いのとおり）。
 
 ### タスク3: `_log/` の取り込み対象（5ファイル）を `14c310c` の版にする（要件1）
 *   **作業内容** :
