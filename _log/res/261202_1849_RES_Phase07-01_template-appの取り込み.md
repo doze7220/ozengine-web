@@ -125,7 +125,7 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
         *   4章の当該欄に、24ファイルの一覧と結果（ファイルごとに「差分なし」）、`git status --short` の結果を書く。差分が出たファイルがあれば、直さずに5章に挙げる。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が分かったら、資料本体は直さず、2章『開発資料の更新予定』に追記する。
 
-*   [ ] タスク6: 写したファイル・書き足した文面に出てくるファイル名・パスが、本リポジトリにあるかを確かめる
+*   [x] タスク6: 写したファイル・書き足した文面に出てくるファイル名・パスが、本リポジトリにあるかを確かめる
     *   **対象ファイル** :
         *   なし（確かめだけ。結果は本RESの4章・5章に書く）
     *   **作業内容** :
@@ -192,7 +192,13 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
 
 ### タスク6: 写したファイル・書き足した文面に出てくるファイル名・パスが、本リポジトリにあるかを確かめる
 *   **作業内容** :
-    *   (未実施)
+    *   対象：取り込み対象の24ファイルと、`PROJECT_CONSTITUTION.md` の新しい3行（38・40・41行目）。`grep -oE` でバッククォート内外を問わず `*.md` `*.js` `*.html` `*.json` などの名前と `…/` 形式のパスを全て抜き出し（235件）、`[ -e ]` で実在を確かめた（Git Bash、ルートは `D:/ozlab/ozengine-web`）。
+    *   **ある**（確認済み）：`PROJECT_ARCHITECTURE.md`、`PROJECT_CONSTITUTION.md`、`README.md`、`CLAUDE.md`、`js/`、`.claude/agents/`・`.claude/skills/`（および `oz-implementer.md`・`oz-auditor.md`・各 `SKILL.md`・`SURVEY_PARALLEL.md`）、`_doc/` の `COWORK_STATUS.md`・`COWORK_STATUS_CLOSED.md`・`COWORK_HANDOFF.md`・`PROJECT_MILESTONE.md`・`PROJECT_README.md`・`PROJECT_AI_WORKFLOW.md`・`PROJECT_PHASE_TRANSITION_CLEANUP.md`・`INITIAL_PROJECT_STARTUP.md`・`TEMPLATE_DIR.md`・`TEMPLATE_REQ_*.md` の8ファイル、`_log/TEMPLATE_RES_*.md` の5ファイル、`_log/dir/`・`_log/req/`・`_log/res/` と各 `closed/`。
+    *   **憲法の既存の行（8・17・22〜27行目）に出るもの**（対象の「憲法の新しい3行」ではないが、あわせて実在を確かめた）：`oz/ENGINE_API.md`、`oz/index.js`、`oz/src/`、`index.html`、`test/`、`assets/`、`assets/sprites/`。
+    *   フォルダ内の相対の書き方（`COWORK_STATUS.md`、`PROJECT_MILESTONE.md`、`COWORK_HANDOFF.md` などフォルダ名なしの記述）は `_doc/` のファイルとして解決でき、実在する。`_doc/PROJECT_README.md` のフォルダ構造図（53〜84行目。52行目と85行目がコードフェンス）に挙がるファイル・フォルダも全て実在する。
+    *   **対象外とした書き方**：記入例・雛形・実行時に作るもの・条件つきのもの。`YYMMDD_HHMM_...` 形式の名前、`./js/shapes/`（`_log/TEMPLATE_RES_ImpretonPlan.md` 12行目の記入例）、`Ellipse.js`（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 40行目の例文中の語）、`<DIRファイル名>` などの山括弧の雛形（`./_log/dir/<DIRファイル名>` は `.claude/skills/oz-dir-session/SKILL.md` 34行目、`./_log/req/<REQファイル名>` は `.claude/skills/oz-req-session/SKILL.md` 52行目、`./_log/res/<RESファイル名>` は `.claude/skills/oz-impl-session/SKILL.md` 74行目、`<DIRのパス>` は `_doc/PROJECT_README.md` 118行目）、`（フォルダ名）`・`（作業対象ファイル名）` などの全角括弧の雛形（`./js/（フォルダ名）/（ファイル名）.js` は `_log/TEMPLATE_RES_Additional.md` 13行目・`_log/TEMPLATE_RES_ImpretonPlan.md` 25行目、`./js/（作業対象ファイル名）.js` は `_log/TEMPLATE_RES_Interrupt.md` 11行目・`_log/TEMPLATE_RES_Survey.md` 11行目・`_log/TEMPLATE_RES_SurveyPlan.md` 17行目）、`./src/core/`（`_doc/TEMPLATE_REQ_Survey_Interrupt.md` 29行目・`_doc/TEMPLATE_REQ_Survey_PlanMake.md` 52行目の記入例）、`src/rules/`（`_doc/TEMPLATE_REQ_ImpretonPlanMake.md` 20行目・`_doc/TEMPLATE_REQ_Survey_PlanMake.md` 21行目の記入例）、`survey/COMMON.md`・`survey/AUDIT.md`・`survey/task<n>.md`（`.claude/skills/oz-impl-session/SURVEY_PARALLEL.md` の14・15・25・58・67行目。スクラッチパッド内に実行時に作る）、`PROJECT_ARCHITECTURE_*.md`（`.claude/agents/oz-auditor.md` 41行目。条件つきの分冊）、`_log/res/260808_1835_...`（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 51行目の移動前パスの例）、`TEMPLATE_REQ*.md`・`TEMPLATE_RES*.md` のワイルドカード（`_doc/PROJECT_README.md` 73・84行目）、`REQ/`・`DIR/`・`req/`・`0/1/`・`offset/` などの語の断片。
+    *   **本リポジトリに無いもの**（5章に挙げた。文面は変えていない）：`package.json`（`PROJECT_CONSTITUTION.md` 8行目。「`package.json` がないため」という説明であり、無いのが正しい）、`PROJECT_FUNCTION_INDEX.md`（`_doc/PROJECT_README.md` 140行目。2プロジェクト前の資料名）、`NOTEBOOK_HANDOFF.md`（同145・146行目。このワークフロー自身で廃止した資料の名前）。後の2件（`PROJECT_FUNCTION_INDEX.md` と `NOTEBOOK_HANDOFF.md`）は経緯の説明で、実在のパスを指していない。3件とも直す必要は無い。憲法に足した3行（38・40・41行目）には、`PROJECT_ARCHITECTURE.md`（実在）以外のファイル名・パスは無い。
+    *   開発資料への新たな影響：なし。
 
 ### タスク7: 各タスクで記録した『開発資料の更新予定』を確認する（固定タスク）
 *   **作業内容** :
@@ -211,5 +217,6 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
     * 今の資料の4章「各モジュールの責務リファレンス」はファイルの責務を書いているが、取り込む文面（`_doc/INITIAL_PROJECT_STARTUP.md` Step 3 など）と憲法の「決まりと手順はソースに書く」は、ファイルの責務・ファイルをまたぐ決まり・手順をソースに書き、資料には書かないとする。
     * 後の作業（入口の地図への書き直し）で解消する見込み。それまでの間、新しいテンプレートで作る REQ・RES と監査は、無い章を参照することになる。
 * **改行コード**：本リポジトリの作業ツリーは CRLF、`core.autocrlf=true`。写した後に `unix2dos` で CRLF にそろえる計画にした（2章 要件1）。`git diff` は改行コードの差を出さないので、確かめは `git ls-files --eol` で行う。
+* **ファイル名・パスの実在確認（タスク6）**：`package.json` は憲法8行目の「無いこと」の説明、`PROJECT_FUNCTION_INDEX.md` は `_doc/PROJECT_README.md` 140行目に出る2プロジェクト前の資料名、`NOTEBOOK_HANDOFF.md` は同145・146行目に出る廃止した資料名（`PROJECT_FUNCTION_INDEX.md` と `NOTEBOOK_HANDOFF.md` の2件は経緯の説明）で、いずれも本リポジトリに無いが、直す必要は無い（文面は template-app のまま）。取り込んだファイルの参照先で、実在すべきなのに無いものは見つからなかった。
 * **目視確認推奨箇所**：
     * (タスク8で記入する)
