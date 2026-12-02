@@ -623,7 +623,7 @@ import { FirstScene } from './scenes/FirstScene.js';
 ### 8-1. Step 2（憲法・`CLAUDE.md`・`README.md`）
 
 **憲法 1章（プロジェクト基本定義）:**
-*   実行環境: ブラウザ / HTML5 Canvas 2D / Vanilla JS（ES Modules + import map）。ビルド工程はなく、静的サーバで実行する。エンジンは `oz/` の OZ Engine である。OZ Engine がビルドなしの ES Modules と import map を前提にしているので、フレームワークやビルドツールは使わない。
+*   実行環境: ブラウザ / HTML5 Canvas 2D / Vanilla JS（ES Modules + import map）（`oz/ENGINE_API.md` 1章）。エンジンは `oz/` の OZ Engine である。OZ Engine がビルドなしの ES Modules と import map を前提にしているので、フレームワークやビルドツールは使わない。
 *   検証コマンドの例: Node.js が入っていれば、変更した `.js` ファイルの構文チェック `node --input-type=module --check < <変更した .js ファイル>`。Node.js が入っていなければ「なし」とする。
 
 **憲法 3章（絶対禁止事項）:**
@@ -636,9 +636,9 @@ import { FirstScene } from './scenes/FirstScene.js';
 
 ### 8-2. Step 3（開発資料 `PROJECT_ARCHITECTURE.md`）
 開発資料に、次のことを書く。
-*   **フォルダ構造:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` は「エンジン本体。外から届き、編集しない」とし、`ENGINE_API.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
+*   **フォルダ構造:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
 *   **import map:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を書く。
-*   **責務の表:** `oz/` を「編集しない。使い方は `oz/ENGINE_API.md`」として載せる。
+*   **責務の表:** `oz/` を 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりに載せる。
 *   **書き写さない:** `oz/ENGINE_API.md` の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
 *   **ゲームの REQ:** 参照してよい資料として、`oz/ENGINE_API.md` を挙げる。
 
@@ -647,7 +647,7 @@ import { FirstScene } from './scenes/FirstScene.js';
 
 ## 9. エンジンの更新（`oz/` の置き換え）と土台の仕組みの取り込み
 
-OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプロジェクトの `oz/` を新しくする手順である（立ち上げの Step 5 以降）。更新は、`oz/` を OZ Engine のリポジトリの `oz/` で丸ごと置き換えるだけで行う。`oz/` の外（`index.html`・`js/`・`assets/`・`.claude/` など）は、置き換えでは触らない。
+OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプロジェクトの `oz/` を新しくする手順である（立ち上げの Step 5 以降）。更新の方法は `GAME_RULES.md` の「エンジンの編集禁止」を参照。`oz/` の外（`index.html`・`js/`・`assets/`・`.claude/` など）は、置き換えでは触らない。`oz/` を置き換えても、OZ Engine のリポジトリで土台の `js/` が後から直ったものは、ゲームに自動では届かない。
 
 置き換えは、発注者が行う。4章の設定と `GAME_RULES.md` の規則で、Claude Code は `oz/` の編集（追加・削除を含む）を禁止されているためである。
 
@@ -655,7 +655,7 @@ OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプ
 
 | 順 | 誰が | 何をする | 期待する結果 |
 | --- | --- | --- | --- |
-| 1 | 発注者 | 更新が必要かを確かめる（9-2） | `SAME` なら更新は不要。ここで終わる |
+| 1 | 発注者 | 更新が必要かを確かめる（9-2） | `SAME` ならここで終わる |
 | 2 | 発注者 | 置き換えの前の版を、`oz/VERSION` で確かめてメモする | 前の版が分かる |
 | 3 | 発注者 | エクスプローラーで `oz` を置き換える（9-3） | `oz` が OZ Engine のリポジトリのものになる |
 | 4 | 発注者 | 置き換えの後の版を、`oz/VERSION` で確かめる | 後の版が分かる |
@@ -680,7 +680,7 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 1.  ゲームのフォルダの `oz` フォルダを**削除**する。
 2.  `D:\ozlab\ozengine-web\oz` フォルダを、ゲームのフォルダの直下にコピーする。
 
-上書きコピーにしてはならない。OZ Engine のリポジトリで消したファイルが、ゲーム側に残ってしまうためである。必ず削除してからコピーする。
+上書きコピーにしてはならない。OZ Engine のリポジトリで消したファイルが、ゲーム側に残ってしまうためである。
 
 ### 9-4. `oz/ENGINE_API.md` の変わった点に合わせる（Claude Code）
 発注者が Claude Code に、次のように伝える。
@@ -692,10 +692,10 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 *   `oz/src/` は、更新の後も読まない。
 
 ### 9-5. 開発用パネルの雛形と名前の置き場所を取り込む
-`js/` はゲームのものなので、`oz/` を置き換えても、土台の `js/` に後から加わった仕組みは届かない。すでに作ったゲームで、開発用パネルの雛形（`js/scenes/devPanel.js`）と名前の置き場所（`js/names.js`）を使いたいときは、次のように取り込む。`js/` を変えるので、ゲームの通常の REQ/RES の流れで行う。名前の置き場所は必須ではなく、開発用パネルの雛形だけを取り込んでもよい。
+土台の `js/` の扱いは、9章の冒頭を参照。すでに作ったゲームで、開発用パネルの雛形（`js/scenes/devPanel.js`）と名前の置き場所（`js/names.js`）を使いたいときは、次のように取り込む。`js/` を変える作業の流れは 9-4 を参照。名前の置き場所は必須ではなく、開発用パネルの雛形だけを取り込んでもよい。
 
 **前提の確かめ方（発注者）**
-先に `oz/` が、`Engine.debug`（`oz/ENGINE_API.md` 3章）と UI 部品（26章）のあるものになっている必要がある。`oz/VERSION` は変わっていないので、版では確かめられない。
+先に `oz/` が、`Engine.debug`（`oz/ENGINE_API.md` 3章）と UI 部品（26章）のあるものになっている必要がある。版では確かめられない（9-2 を参照）。
 
 1.  9-2 のコマンドを実行する。`SAME` と出れば、前提を満たしている。
 2.  `SAME` が出なければ、ゲームのフォルダのルートで Git Bash を開き、次の1行を貼り付けて実行する。
@@ -725,9 +725,8 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 | `js/scenes/devPanel.js` | いつも写す |
 | `js/scenes/WindowScene.js` | ゲームに無いとき（`devPanel.js` が読み込む） |
 | `js/ui/virtualPadConfig.js` | ゲームに無いとき（`WindowScene.js` が、中の `VIRTUAL_PAD_LAYOUT` を読み込む。パッドを使わないゲームでも要る） |
-| `js/names.js` | `js/ui/virtualPadConfig.js` を写したとき（中の `KEY` を読み込む）と、名前の置き場所を使うとき |
+| `js/names.js` | `js/ui/virtualPadConfig.js` を写したとき（中の `KEY` を読み込む。ゲームが自分の `js/ui/virtualPadConfig.js`（`VIRTUAL_PAD_LAYOUT` のあるもの）を持つなら、それを今のまま使え、開発用パネルのためには要らない）と、名前の置き場所を使うとき |
 
-*   ゲームが自分の `js/ui/virtualPadConfig.js`（`VIRTUAL_PAD_LAYOUT` のあるもの）を持つなら、今のまま使え、開発用パネルのために `js/names.js` は要らない。
 *   開発用パネルの窓は 600 × 600（論理座標）である。解像度がこれより小さいゲームでは、`devPanel.js` の窓の大きさと部品の位置を、REQ で直すよう指示する。
 
 **`js/names.js` を写すとき**
@@ -738,11 +737,7 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 3.  ゲームの名前を書き足す。どの名前を移すか（今あるコードの名前を `js/names.js` から読むように直すか）は REQ で決める。
 
 **`js/main.js` に足すもの**
-`Engine.start` を呼ぶより前に、次の1行を足す。
-
-```js
-const debug = ![null, '0'].includes(new URLSearchParams(location.search).get('debug'));
-```
+`Engine.start` を呼ぶより前に、7-5 の「公開するとき」のコード例の `const debug = …` の1行（開発モードの行）を足す。
 
 `Engine.start` に渡す設定（`canvas`・`width` などを書いている所）に、次の1行を足す。すでに `debug:` の行があれば、次の1行に置き換える。
 
@@ -766,7 +761,7 @@ ls js/names.js js/scenes/devPanel.js js/scenes/WindowScene.js js/ui/virtualPadCo
 
 **取り込んだ後**
 *   `devPanel.js`・`WindowScene.js`・`names.js` は、ゲームの `js/` のファイルになる。ゲームが書き換えてもよい。
-*   OZ Engine のリポジトリで雛形が後から直っても、ゲームには自動では届かない。新しいものを使いたいときは、REQ で取り込み直す（書き換えた部分が消えないように、違いを見て手で合わせる）。
+*   雛形が後から直ったときに自動では届かないことは、9章の冒頭を参照。新しいものを使いたいときは、REQ で取り込み直す（書き換えた部分が消えないように、違いを見て手で合わせる）。
 
 ## 10. エンジンの不足を伝える（連絡票）
 
