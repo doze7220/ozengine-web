@@ -159,3 +159,6 @@
 * **ログの移動:** Phase 06 の DIR・REQ・RES と、その前に行った Interrupt（261122_2134）・Survey（261123_1312）の REQ・RES を `_log/dir/closed/`・`_log/req/closed/`・`_log/res/closed/` へ移した。移動後のパスに直したのは `COWORK_STATUS.md` の中だけ（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 4章）。
 * **`PROJECT_ARCHITECTURE.md`:** Phase 06 で変わった記載（1章のフォルダ構造と手順書の説明、2.2 の `debug`、3章の `Engine` と `DebugOverlay`、4章の `Engine`・`js/main.js`・`js/names.js`・`js/scenes/`・`js/ui/` の行）を実コードのファイルの並び・import・`Engine.debug` と名前の値の使われ方と照らして監査した。相違、比喩、他の資料との重複は無く、削る所は無かった。
 * **`COWORK_STATUS.md`:** Phase 06 の現況とクローズの記録を要約して残し、解決・破棄した項目は本ファイルへ移した（上の「Phase 06 クローズ」）。
+
+#### Survey・Interrupt 開発資料の冗長な記述の整理（2026-11-30〜12-02）
+* **開発資料の冗長な記述（候補254件）:** Survey で `PROJECT_ARCHITECTURE.md`・`oz/ENGINE_API.md`・`_doc/newgame/` の手順書から候補を洗い出し、発注者の判断で全件を重複のない形に直した（単純に消さず、消す側にしか無い条件を正の側へ移してから消す・参照にする）。元の番号で延べ300個のうち、直した283個、理由つきで直さない17個（`GAME_RULES.md` の囲みの中と `oz/ENGINE_API.md` の重複 12-05、直すと仕様が変わって見えるものなど）。`GAME_RULES.md` の囲みの中と `oz/VERSION` は変えていない。発注者の目視の OK を受けて完了（RES: `./_log/res/261130_1726_RES_Survey_開発資料の冗長な記述の候補.md`、`./_log/res/261202_1025_RES_Interrupt_開発資料の冗長な記述の整理.md` 4章タスク28・5章）。調査の候補に無かった重複2件は `COWORK_STATUS.md` 3章へ残した。
