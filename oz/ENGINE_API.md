@@ -16,7 +16,7 @@ import { Engine, Scene, Assets, Sound, Storage, CanvasCache, Ui } from 'oz';
 * `Sound` : 音の再生と音量
 * `Storage` : 設定の保存
 * `CanvasCache` : 描く処理の焼き付け（25章）
-* `Ui` : 窓と UI 部品（ボタン、数値・文字の表示、チェックボックス、スライダー、選択肢の列、タブ、スクロールする領域）（26章）
+* `Ui` : 窓と UI 部品（26章）
 
 ブラウザの Canvas 2D と ES Modules で動く。ビルドは不要だが、実行には静的サーバが必要である（`file://` では ES Modules が動かない）。
 
@@ -91,7 +91,7 @@ Engine.start({
 
 | API | 読み書き | 値 |
 | --- | --- | --- |
-| `Engine.debug` | 読み取りのみ | 起動設定 `debug` を `Boolean(...)` で解釈した `true` / `false`（`debug` を省くと `false`） |
+| `Engine.debug` | 読み取りのみ | `true` / `false`（起動設定 `debug` の解釈と既定値は、上の起動設定の表を参照） |
 
 * **読める時期:** `Engine.start` の後。最初のシーンの `init` の中でも読める。`Engine.start` の前に作るシーンの `constructor` では読めない（エラー）ので、`init` の中か、それより後に読む。
 * **変わらない:** 値は `Engine.start` のときに決まり、その後は変わらない。変える方法は無い。
@@ -111,7 +111,7 @@ onKeyDown(code) {
 
 * **起動前に読む:** `Error`（`[oz] Engine.debug: Engine.start の前には使えません`）。
 * **代入:** 起動の前後にかかわらず、strict モードのコード（ES Modules の中。ゲームのコードは常にこれ）では `TypeError` で、値は変わらない。strict でないコード（開発者ツールのコンソールなど）ではエラーにならず無視され、値は変わらない。
-* フレーム処理の中でこれらのエラーを起こすと、ほかの例外と同じくループが止まる（15章）。
+* フレーム処理の中でこれらのエラーを起こしたときは15章を参照。
 
 ## 4. 画面
 
@@ -171,7 +171,7 @@ class MoveScene extends Scene {
 * 引数が `Scene` のインスタンスでないとエラーになる（スタックは変更されない）。`Engine.start` の前に呼んでもエラーになる。
 * 呼ばれる順序: `changeScene` は最前面から順に全シーンの `destroy()` を呼び、そのあと新しいシーンの `init()` を呼ぶ。`pushScene` は `init()` のみ、`popScene` は `destroy()` のみ呼ぶ。
 * 積んだときの背面のシーンの `update`・`draw` は5章の表のとおり。戻すと背面のシーンの `update` が再開する。
-* 積むと、背面のシーンには入力（`onPointer`・`onKeyDown`）も届かず、背面のシーンのボタンも反応しない。背面のシーンのバーチャルパッド（24章）も反応しない。戻すと再び届き、反応する。
+* 積んだときの背面のシーンへの入力の届き方は5章の表、ボタンの反応は18章、バーチャルパッドの反応は24章を参照。戻すと再び届き、反応する。
 * ポーズは専用APIではなく、ポーズ用のシーンを `pushScene` で積み、`popScene` で戻して作る。
 
 ## 7. 操作を呼んでよい場所
@@ -225,11 +225,11 @@ A/bg → B/bg → A/fg → B/fg
 `Engine.timeScale` で読み書きする（`Engine.start` の後から使える）。
 
 * 起動時の値は `1`（等速）である。小さくすると遅くなる。`0` なら `update` は呼ばれず、`draw` は続く。
-* `0` でも入力は届く。再開には `onPointer`・`onKeyDown`・`onPress` の中で値を戻せばよい。
+* `0` のときの入力の届き方は19章を参照。再開には `onPointer`・`onKeyDown`・`onPress` の中で値を戻せばよい。
 * 入力の配信の中で変更した値は、次のフレームの時間から効く。変更したフレームは、蓄積済みの分の `update` が回ることがある。
 * 負の値や数値以外を代入すると `RangeError` になる。
 * 描画の補間はしない。小さくすると、動きはティック単位で段階的になる。
-* 音は `timeScale` の影響を受けない。`0` でも BGM とフェードは進む（21章）。
+* 音は `timeScale` の影響を受けない（21章）。
 
 ```js
 Engine.timeScale = 0.5; // 半分の速さ
@@ -250,7 +250,7 @@ FPS（1秒あたりのフレーム数）を画面の四隅のどれかに表示�
 | API | 読み書き | 値 | 既定 |
 |---|---|---|---|
 | `Engine.fpsVisible` | 読み書き | `true`（表示）/ `false`（非表示） | 起動時の `Engine.debug` と同じ値（3章「開発モード」） |
-| `Engine.fps` | 読み取りのみ | 整数の FPS。起動から約1秒は `null` | `null` |
+| `Engine.fps` | 読み取りのみ | 整数の FPS | `null` |
 | `Engine.fpsPosition` | 読み書き | `'top-left'`・`'top-right'`・`'bottom-left'`・`'bottom-right'` | `'top-left'` |
 
 * 起動時の表示と `Engine.debug` との関係は、3章「開発モード」を参照。位置は起動設定では指定できない（起動後に `Engine.fpsPosition` で変える）。
@@ -285,11 +285,11 @@ onKeyDown(code) {
 
 ### エラー
 
-* **起動前:** `Engine.fpsVisible`・`Engine.fps`・`Engine.fpsPosition` の読み書きは `Error`（例: `[oz] Engine.fpsVisible: Engine.start の前には使えません`）。ただし `Engine.fps` は setter が無いので、代入は起動前でも下の `TypeError` になる（読むと起動前は `Error`）。
+* **起動前:** `Engine.fpsVisible`・`Engine.fps`・`Engine.fpsPosition` の読み書きは、3章「開発モード」の「エラー」と同じ `Error`（例: `[oz] Engine.fpsVisible: Engine.start の前には使えません`）。ただし `Engine.fps` への代入は、下の「`Engine.fps` への代入」を参照（読むと起動前は `Error`）。
 * **`Engine.fpsVisible` に真偽値以外:** `RangeError`（例: `[oz] Engine.fpsVisible: true か false で指定してください: 1`）。値は変わらない。
 * **`Engine.fpsPosition` に4つ以外:** `RangeError`（例: `[oz] Engine.fpsPosition: 'top-left'・'top-right'・'bottom-left'・'bottom-right' のどれかで指定してください: center`）。値は変わらない。
-* **`Engine.fps` への代入:** 起動の前後にかかわらず、strict モードのコード（ES Modules の中。ゲームのコードは常にこれ）では `TypeError` で、値は変わらない。strict でないコード（開発者ツールのコンソールなど）ではエラーにならず無視され、値は変わらない。
-* フレーム処理の中でこれらのエラーを起こすと、ほかの例外と同じくループが止まる（15章）。
+* **`Engine.fps` への代入:** 3章「開発モード」の「エラー」の「代入」と同じ。
+* フレーム処理の中でこれらのエラーを起こしたときは15章を参照。
 
 ## 15. 例外
 
@@ -743,7 +743,7 @@ class PlayScene extends Scene {
 | `Engine.virtualPadTouched` | 読み取りのみ。有効で、canvas の上を指で触れたことがあれば `true`。無効のときは常に `false` |
 | `Engine.virtualPadState(scene)` | シーンのパッドの描画用の状態の写し（毎回新しいオブジェクト）。無効のとき、または登録していないシーンでは `null` |
 
-* 4つとも `Engine.start` の前に使うとエラー（`[oz] <API名>: Engine.start の前には使えません`）。`scene` が `Scene` のインスタンスでないとエラー。
+* 4つとも `Engine.start` の前に使ったときのエラーは3章「開発モード」の「エラー」と同じ（`[oz] <API名>: Engine.start の前には使えません`）。`scene` が `Scene` のインスタンスでないとエラー。
 * 無効のとき、`Engine.addVirtualPad` は引数の検証だけを行い、何も登録しない。無効のときの `onPointer` とキーの動作は、バーチャルパッドの無いときと同じである。
 * 有効のとき、同じシーンに2回登録するとエラー。
 
@@ -891,7 +891,7 @@ class PlayScene extends Scene {
 
 ### エラー
 
-* `Engine.start` の前に、4つの操作のどれかを使うとエラー（`[oz] <API名>: Engine.start の前には使えません`）。
+* `Engine.start` の前に、4つの操作のどれかを使ったときのエラーは3章「開発モード」の「エラー」と同じ（`[oz] <API名>: Engine.start の前には使えません`）。
 * `Engine.addVirtualPad` で、`scene` が `Scene` のインスタンスでない、`layout` が正しくない（`[oz] Engine.addVirtualPad:` で始まり、項目名を含む）、有効なときに同じシーンへ2回登録した、場合はエラー。
 * `Engine.virtualPadState` で、`scene` が `Scene` のインスタンスでないとエラー。
 
@@ -1564,7 +1564,7 @@ class SettingsScene extends Scene {
 * すべて `Error`（先頭に `[oz] Ui.createWindow:`、窓の `addButton` は `[oz] 窓の addButton:`、`addValue` は `[oz] 窓の addValue:`、`addCheckbox` は `[oz] 窓の addCheckbox:`、`addSlider` は `[oz] 窓の addSlider:`、`addChoices` は `[oz] 窓の addChoices:`、`addTabs` は `[oz] 窓の addTabs:`、`addScroll` は `[oz] 窓の addScroll:`。タブのオブジェクトの操作は `[oz] タブの <操作名>:`、領域のオブジェクトの操作は `[oz] スクロールする領域の <操作名>:`）。項目名を含む。上から順に調べ、最初に当たったものを投げる。エラーのときは、窓は作られず、部品は足されない。
 * `Engine.start` の前の `Ui.createWindow` はエラー（`[oz] Ui.createWindow: Engine.start の前には使えません`）。この判定は引数の検証より先に行う。
 * 知らない項目はエラーにする（書き間違い `closeOnOutsde` などが既定の動きに黙って戻るのを防ぐため）。「書かれていて」は `undefined` でないこと（`null` はエラー）。
-* フレーム処理の中でエラーを起こすと、ほかの例外と同じくループが止まる（15章）。
+* フレーム処理の中でエラーを起こしたときは15章を参照。
 
 文面は `<先頭> <本文>` の形で、先頭は上に書いたとおり。上から順に調べ、最初に当たったものを投げる。
 
