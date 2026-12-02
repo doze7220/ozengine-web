@@ -116,7 +116,7 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
         *   ソースコードではないので、JSDoc の記述は対象外。4章の当該欄に、足した3行の行番号を書く。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が分かったら、資料本体は直さず、2章『開発資料の更新予定』に追記する。
 
-*   [ ] タスク5: 取り込み対象の24ファイルの一致を確かめる（要件1）
+*   [x] タスク5: 取り込み対象の24ファイルの一致を確かめる（要件1）
     *   **対象ファイル** :
         *   なし（確かめだけ。結果は本RESの4章に書く）
     *   **作業内容** :
@@ -183,7 +183,12 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
 
 ### タスク5: 取り込み対象の24ファイルの一致を確かめる（要件1）
 *   **作業内容** :
-    *   (未実施)
+    *   24ファイルすべてに `git -C D:/ozlab/template-app show 14c310c:<パス> | diff --strip-trailing-cr - <パス>` を実行した。結果は全ファイル出力が空（差分なし）。
+        *   `.claude/`（6）：`agents/oz-auditor.md`、`agents/oz-implementer.md`、`skills/oz-dir-session/SKILL.md`、`skills/oz-impl-session/SKILL.md`、`skills/oz-impl-session/SURVEY_PARALLEL.md`、`skills/oz-req-session/SKILL.md` ― いずれも差分なし。
+        *   `_doc/`（13）：`INITIAL_PROJECT_STARTUP.md`、`PROJECT_AI_WORKFLOW.md`、`PROJECT_PHASE_TRANSITION_CLEANUP.md`、`PROJECT_README.md`、`TEMPLATE_DIR.md`、`TEMPLATE_REQ_ImpretonPlanMake.md`、`TEMPLATE_REQ_Interrupt.md`、`TEMPLATE_REQ_Interrupt_Additional.md`、`TEMPLATE_REQ_Survey_Interrupt.md`、`TEMPLATE_REQ_Survey_PlanMake.md`、`TEMPLATE_REQ_TaskExecution_Additional.md`、`TEMPLATE_REQ_TaskExecution_Lite.md`、`TEMPLATE_REQ_TaskExecution_PlanningUpdate.md` ― いずれも差分なし。
+        *   `_log/`（5）：`TEMPLATE_RES_Additional.md`、`TEMPLATE_RES_ImpretonPlan.md`、`TEMPLATE_RES_Interrupt.md`、`TEMPLATE_RES_Survey.md`、`TEMPLATE_RES_SurveyPlan.md` ― いずれも差分なし。
+    *   `git status --short`：出力なし（タスク1〜4は各タスクごとにコミット済みのため、作業ツリーに未コミットの変更が無い）。代わりに `git diff --name-only 241423e HEAD`（計画コミット以降）を確認したところ、変更ファイルは18件：○の16ファイル（`.claude/` の2、`_doc/` の11、`_log/TEMPLATE_RES_*` の3）、`PROJECT_CONSTITUTION.md`、本RES。中身が変わらない8ファイル（`oz-implementer.md`・`oz-dir-session/SKILL.md`・`oz-impl-session/SKILL.md`・`SURVEY_PARALLEL.md`・`TEMPLATE_DIR.md`・`TEMPLATE_REQ_TaskExecution_Lite.md`・`TEMPLATE_RES_Survey.md`・`TEMPLATE_RES_SurveyPlan.md`）は含まれない。
+    *   開発資料への新たな影響：なし（5章に挙げた食い違いのとおり）。
 
 ### タスク6: 写したファイル・書き足した文面に出てくるファイル名・パスが、本リポジトリにあるかを確かめる
 *   **作業内容** :
