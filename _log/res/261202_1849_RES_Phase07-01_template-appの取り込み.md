@@ -140,7 +140,7 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
     *   **作業内容** :
         *   2章『開発資料の更新予定』（タスク1〜6で追記された影響を含む）を確認する。本作業では開発資料を**変えない**（入口の地図への書き直しは後の作業で、そのときにまとめて行う）。更新予定があれば、資料には反映せず、5章の懸念事項に残す（すでに5章にあるものは重ねて書かない）。
 
-*   [ ] タスク8: 目視確認推奨箇所を書き、作業レポートを完成させる（要件4）
+*   [x] タスク8: 目視確認推奨箇所を書き、作業レポートを完成させる（要件4）
     *   **対象ファイル** :
         *   `./_log/res/261202_1849_RES_Phase07-01_template-appの取り込み.md`（本RES）:更新
     *   **作業内容** :
@@ -161,7 +161,7 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
 *   **作業内容** :
     *   13ファイルそれぞれに `git -C D:/ozlab/template-app show 14c310c:<パス> > <パス>` と `unix2dos -q <パス>` を実行して写した（文面は未変更）。
     *   確かめ：13ファイルとも `git -C D:/ozlab/template-app show 14c310c:<パス> | diff --strip-trailing-cr - <パス>` の出力が空（差分なし）。対象13ファイルは `git ls-files --eol` で `w/crlf`（`w/lf` だったのは対象外の `COWORK_STATUS.md`・`COWORK_STATUS_CLOSED.md`・`PROJECT_MILESTONE.md` で、未変更）。
-    *   末尾に改行の無い3ファイル（`TEMPLATE_REQ_Survey_Interrupt.md`・`TEMPLATE_REQ_Survey_PlanMake.md`・`TEMPLATE_REQ_TaskExecution_PlanningUpdate.md`）は、`tail -c 2 | od -c` の末尾が CR でも LF でもない（日本語文字の末尾バイト）ことを確認。
+    *   末尾に改行の無い3ファイル（`TEMPLATE_REQ_Survey_Interrupt.md`・`TEMPLATE_REQ_Survey_PlanMake.md`・`TEMPLATE_REQ_TaskExecution_PlanningUpdate.md`）は、`tail -c 2 | od -c` の末尾が CR でも LF でもないことを確認（`Survey_Interrupt.md`・`Survey_PlanMake.md` の末尾は `)`、`TaskExecution_PlanningUpdate.md` の末尾は日本語文字「。」のバイト）。
     *   `git diff --stat -- _doc/` に出たのは○の11ファイルだけ（36+/25-）。`git diff --numstat -- _doc/` は template-app の `git diff --numstat e4a5699 14c310c -- _doc/`（newgame を除く）と一致した。
     *   開発資料への新たな影響：なし（5章に挙げた食い違いのとおり）。
 
@@ -196,7 +196,7 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
     *   **ある**（確認済み）：`PROJECT_ARCHITECTURE.md`、`PROJECT_CONSTITUTION.md`、`README.md`、`CLAUDE.md`、`js/`、`.claude/agents/`・`.claude/skills/`（および `oz-implementer.md`・`oz-auditor.md`・各 `SKILL.md`・`SURVEY_PARALLEL.md`）、`_doc/` の `COWORK_STATUS.md`・`COWORK_STATUS_CLOSED.md`・`COWORK_HANDOFF.md`・`PROJECT_MILESTONE.md`・`PROJECT_README.md`・`PROJECT_AI_WORKFLOW.md`・`PROJECT_PHASE_TRANSITION_CLEANUP.md`・`INITIAL_PROJECT_STARTUP.md`・`TEMPLATE_DIR.md`・`TEMPLATE_REQ_*.md` の8ファイル、`_log/TEMPLATE_RES_*.md` の5ファイル、`_log/dir/`・`_log/req/`・`_log/res/` と各 `closed/`。
     *   **憲法の既存の行（8・17・22〜27行目）に出るもの**（対象の「憲法の新しい3行」ではないが、あわせて実在を確かめた）：`oz/ENGINE_API.md`、`oz/index.js`、`oz/src/`、`index.html`、`test/`、`assets/`、`assets/sprites/`。
     *   フォルダ内の相対の書き方（`COWORK_STATUS.md`、`PROJECT_MILESTONE.md`、`COWORK_HANDOFF.md` などフォルダ名なしの記述）は `_doc/` のファイルとして解決でき、実在する。`_doc/PROJECT_README.md` のフォルダ構造図（53〜84行目。52行目と85行目がコードフェンス）に挙がるファイル・フォルダも全て実在する。
-    *   **対象外とした書き方**：記入例・雛形・実行時に作るもの・条件つきのもの。`YYMMDD_HHMM_...` 形式の名前、`./js/shapes/`（`_log/TEMPLATE_RES_ImpretonPlan.md` 12行目の記入例）、`Ellipse.js`（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 40行目の例文中の語）、`<DIRファイル名>` などの山括弧の雛形（`./_log/dir/<DIRファイル名>` は `.claude/skills/oz-dir-session/SKILL.md` 34行目、`./_log/req/<REQファイル名>` は `.claude/skills/oz-req-session/SKILL.md` 52行目、`./_log/res/<RESファイル名>` は `.claude/skills/oz-impl-session/SKILL.md` 74行目、`<DIRのパス>` は `_doc/PROJECT_README.md` 118行目）、`（フォルダ名）`・`（作業対象ファイル名）` などの全角括弧の雛形（`./js/（フォルダ名）/（ファイル名）.js` は `_log/TEMPLATE_RES_Additional.md` 13行目・`_log/TEMPLATE_RES_ImpretonPlan.md` 25行目、`./js/（作業対象ファイル名）.js` は `_log/TEMPLATE_RES_Interrupt.md` 11行目・`_log/TEMPLATE_RES_Survey.md` 11行目・`_log/TEMPLATE_RES_SurveyPlan.md` 17行目）、`./src/core/`（`_doc/TEMPLATE_REQ_Survey_Interrupt.md` 29行目・`_doc/TEMPLATE_REQ_Survey_PlanMake.md` 52行目の記入例）、`src/rules/`（`_doc/TEMPLATE_REQ_ImpretonPlanMake.md` 20行目・`_doc/TEMPLATE_REQ_Survey_PlanMake.md` 21行目の記入例）、`survey/COMMON.md`・`survey/AUDIT.md`・`survey/task<n>.md`（`.claude/skills/oz-impl-session/SURVEY_PARALLEL.md` の14・15・25・58・67行目。スクラッチパッド内に実行時に作る）、`PROJECT_ARCHITECTURE_*.md`（`.claude/agents/oz-auditor.md` 41行目。条件つきの分冊）、`_log/res/260808_1835_...`（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 51行目の移動前パスの例）、`TEMPLATE_REQ*.md`・`TEMPLATE_RES*.md` のワイルドカード（`_doc/PROJECT_README.md` 73・84行目）、`REQ/`・`DIR/`・`req/`・`0/1/`・`offset/` などの語の断片。
+    *   **対象外とした書き方**：記入例・雛形・実行時に作るもの・条件つきのもの。`YYMMDD_HHMM_...` 形式の名前、`./js/shapes/`（`_log/TEMPLATE_RES_ImpretonPlan.md` 12行目の記入例）、`Ellipse.js`（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 40行目の例文中の語）、`<DIRファイル名>` などの山括弧の雛形（`./_log/dir/<DIRファイル名>` は `.claude/skills/oz-dir-session/SKILL.md` 34行目、`./_log/req/<REQファイル名>` は `.claude/skills/oz-req-session/SKILL.md` 52行目、`./_log/res/<RESファイル名>` は `.claude/skills/oz-impl-session/SKILL.md` 74行目、`<DIRのパス>` は `_doc/PROJECT_README.md` 118行目）、`（フォルダ名）`・`（作業対象ファイル名）` などの全角括弧の雛形（`./js/（フォルダ名）/（ファイル名）.js` は `_log/TEMPLATE_RES_Additional.md` 13行目・`_log/TEMPLATE_RES_ImpretonPlan.md` 25行目、`./js/（作業対象ファイル名）.js` は `_log/TEMPLATE_RES_Interrupt.md` 11行目・`_log/TEMPLATE_RES_Survey.md` 11行目・`_log/TEMPLATE_RES_SurveyPlan.md` 17行目）、`./src/core/`（`_doc/TEMPLATE_REQ_Survey_Interrupt.md` 29行目・`_doc/TEMPLATE_REQ_Survey_PlanMake.md` 52行目の記入例）、`src/rules/`（`_doc/TEMPLATE_REQ_ImpretonPlanMake.md` 20行目・`_doc/TEMPLATE_REQ_Survey_PlanMake.md` 21行目の記入例）、`survey/COMMON.md`・`survey/AUDIT.md`・`survey/task<n>.md`（`.claude/skills/oz-impl-session/SURVEY_PARALLEL.md` の14・15・20・25・46・58・67行目。スクラッチパッド内に実行時に作る）、`PROJECT_ARCHITECTURE_*.md`（`.claude/agents/oz-auditor.md` 41行目。条件つきの分冊）、`_log/res/260808_1835_...`（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 51行目の移動前パスの例）、`TEMPLATE_REQ*.md`・`TEMPLATE_RES*.md` のワイルドカード（`_doc/PROJECT_README.md` 73・84行目）、`REQ/`・`DIR/`・`req/`・`0/1/`・`offset/` などの語の断片。
     *   **本リポジトリに無いもの**（5章に挙げた。文面は変えていない）：`package.json`（`PROJECT_CONSTITUTION.md` 8行目。「`package.json` がないため」という説明であり、無いのが正しい）、`PROJECT_FUNCTION_INDEX.md`（`_doc/PROJECT_README.md` 140行目。2プロジェクト前の資料名）、`NOTEBOOK_HANDOFF.md`（同145・146行目。このワークフロー自身で廃止した資料の名前）。後の2件（`PROJECT_FUNCTION_INDEX.md` と `NOTEBOOK_HANDOFF.md`）は経緯の説明で、実在のパスを指していない。3件とも直す必要は無い。憲法に足した3行（38・40・41行目）には、`PROJECT_ARCHITECTURE.md`（実在）以外のファイル名・パスは無い。
     *   開発資料への新たな影響：なし。
 
@@ -207,7 +207,9 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
 
 ### タスク8: 目視確認推奨箇所を書き、作業レポートを完成させる（要件4）
 *   **作業内容** :
-    *   (未実施)
+    *   5章「目視確認推奨箇所」に、憲法に足した3つの記述の場所（38・40・41行目）と、24ファイルの一致の確かめの結果（すべて差分なし）の要約を書いた。
+    *   4章タスク1〜7の欄が記入済みであることを確認した。5章の懸念事項は、タスクで確かめた結果と食い違う点が無く、変更なし。
+    *   仕上げとして、タスク2の欄の末尾の記述を実ファイルに合わせて直した（`Survey_Interrupt.md`・`Survey_PlanMake.md` は末尾 `)`、`TaskExecution_PlanningUpdate.md` は日本語文字「。」）。タスク6の欄の `survey/` の出現行に、20・46行目を足した（`grep -n` で14・15・20・25・46・58・67行目を確認）。
 
 ## 5. 懸念事項・要確認ポイント
 * **取り込んだ文面と、今の `PROJECT_ARCHITECTURE.md` の食い違い（計画時点で気づいたもの。REQ のとおり文面はそのまま写す）**：取り込む文面と憲法の新しい2項は、資料が入口の地図の形であることを前提にしているが、今の資料（見出し「全体仕様および実装定義書」、1章「プロジェクトフォルダ構造」・2章「データ構造（Model）の概要」・3章「処理フロー」・4章「各モジュールの責務リファレンス」）はその形ではない。主なもの：
@@ -220,4 +222,9 @@ template-app の更新（`0c75d25`・`be150f1`・`14c310c`）を本リポジト�
 * **改行コード**：本リポジトリの作業ツリーは CRLF、`core.autocrlf=true`。写した後に `unix2dos` で CRLF にそろえる計画にした（2章 要件1）。`git diff` は改行コードの差を出さないので、確かめは `git ls-files --eol` で行う。
 * **ファイル名・パスの実在確認（タスク6）**：`package.json` は憲法8行目の「無いこと」の説明、`PROJECT_FUNCTION_INDEX.md` は `_doc/PROJECT_README.md` 140行目に出る2プロジェクト前の資料名、`NOTEBOOK_HANDOFF.md` は同145・146行目に出る廃止した資料名（`PROJECT_FUNCTION_INDEX.md` と `NOTEBOOK_HANDOFF.md` の2件は経緯の説明）で、いずれも本リポジトリに無いが、直す必要は無い（文面は template-app のまま）。取り込んだファイルの参照先で、実在すべきなのに無いものは見つからなかった。
 * **目視確認推奨箇所**：
-    * (タスク8で記入する)
+    * 憲法 `PROJECT_CONSTITUTION.md` に足した3つの記述：
+        * 3章「ファイル先頭への『責務定義』記述の義務付け（超重要）」の項の3つ目の小項目（生成物は対象外）：38行目（項は35行目から）。
+        * 3章「決まりと手順はソースに書く」の項：40行目。
+        * 3章「責務の持ち主を守る」の項：41行目（4章の見出しの前）。
+    * 取り込み対象24ファイルの一致の確かめ（タスク5）：template-app `14c310c` の版との `diff --strip-trailing-cr` は24ファイルすべて差分なし。`14c310c` の版と変わった16ファイルは、本リポジトリの作業ツリーの差分が template-app の `e4a5699`→`14c310c` の差分と同じであることを確認済み。
+    * 5章1つ目の項目（資料と取り込んだ文面の食い違い）は、後の作業で資料を入口の地図に書き直すまで残る。新しいテンプレートで REQ・RES を作るときは、無い章を参照する点に注意。
