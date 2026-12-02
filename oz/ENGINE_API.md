@@ -68,7 +68,7 @@ import { Engine, Scene, Assets, Sound, Storage, CanvasCache, Ui } from 'oz';
 | `layers` | 必須 | - | レイヤー名の配列。空でない。奥から手前の順 |
 | `scene` | 必須 | - | 最初のシーン。`Scene` のインスタンス（クラスそのものはエラー） |
 | `tickRate` | 任意 | `60` | 1秒あたりの `update` のティック数。正の有限数 |
-| `debug` | 任意 | `false` | 真なら開発モードで起動する（`Engine.debug` が `true` になり、FPS を表示した状態で始まる。下の「開発モード」）。真偽は `Boolean(...)` で解釈し、型の検証はしない |
+| `debug` | 任意 | `false` | 真なら開発モードで起動する（`Engine.debug` が `true` になる。下の「開発モード」）。真偽は `Boolean(...)` で解釈し、型の検証はしない |
 | `virtualPad` | 任意 | `false` | 真ならバーチャルパッド（画面のスティックとボタン。24章）の仕組みを有効にする。真偽は `Boolean(...)` で解釈し、型の検証はしない |
 
 最小の起動例:
@@ -249,11 +249,11 @@ FPS（1秒あたりのフレーム数）を画面の四隅のどれかに表示�
 
 | API | 読み書き | 値 | 既定 |
 |---|---|---|---|
-| `Engine.fpsVisible` | 読み書き | `true`（表示）/ `false`（非表示） | 起動時の `Engine.debug` と同じ値（起動設定 `debug` の真偽。`debug` を省くと `false`。3章） |
+| `Engine.fpsVisible` | 読み書き | `true`（表示）/ `false`（非表示） | 起動時の `Engine.debug` と同じ値（3章「開発モード」） |
 | `Engine.fps` | 読み取りのみ | 整数の FPS。起動から約1秒は `null` | `null` |
 | `Engine.fpsPosition` | 読み書き | `'top-left'`・`'top-right'`・`'bottom-left'`・`'bottom-right'` | `'top-left'` |
 
-* 起動設定 `debug`（開発モード。3章）が真なら FPS を表示した状態で、偽なら表示しない状態で始まる。起動した後は、`Engine.fpsVisible` を変えても `Engine.debug` は変わらず、開発モードでなくても `Engine.fpsVisible` で表示できる。位置は起動設定では指定できない（起動後に `Engine.fpsPosition` で変える）。
+* 起動時の表示と `Engine.debug` との関係は、3章「開発モード」を参照。位置は起動設定では指定できない（起動後に `Engine.fpsPosition` で変える）。
 
 ```js
 // 毎フレームの draw で、FPS の値を読んで文字を描く（draw の中では読むだけ）
