@@ -23,7 +23,7 @@ ozengine-web/
 │   ├── main.js
 │   ├── names.js
 │   ├── scenes/
-│   ├── ui/                 # バーチャルパッドの定義と描画
+│   ├── ui/
 │   ├── effect/
 │   └── entities/
 ├── assets/                 # 素材
