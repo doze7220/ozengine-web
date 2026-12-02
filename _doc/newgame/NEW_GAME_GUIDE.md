@@ -20,7 +20,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 | `GAME_RULES.md` | ゲームの憲法（`PROJECT_CONSTITUTION.md`）に貼り付けるルールの文面 | 立ち上げの Step 2 で、囲みの中だけを貼る（8章） |
 | `settings.example.json` | ゲームのプロジェクトの `.claude/settings.json` に入れる設定例 | 中身を `.claude/settings.json` に入れる（4章） |
 
-3ファイルを、フォルダごとゲームのプロジェクトにコピーしてはならない。ルールの文面は憲法に貼り付け、設定例は中身を `.claude/settings.json` に入れる。手順書はゲームのプロジェクトに置かず、OZ Engine のリポジトリのものを読む。
+3ファイルはコピーしない（3-3 を参照）。使い方は上の表のとおり。手順書はゲームのプロジェクトに置かず、OZ Engine のリポジトリのものを読む。
 
 ### 用語と書き方
 *   **OZ Engine のリポジトリ:** GitHub `doze7220/ozengine-web`、ローカル `D:\ozlab\ozengine-web`。エンジン（`oz/`）と土台のコード（`index.html`・`js/`・`assets/`）の元である。
@@ -650,7 +650,7 @@ import { FirstScene } from './scenes/FirstScene.js';
 ### 8-2. Step 3（開発資料 `PROJECT_ARCHITECTURE.md`）
 開発資料に、次のことを書く。
 *   **フォルダ構造:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` は「エンジン本体。外から届き、編集しない」とし、`ENGINE_API.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
-*   **import map:** `index.html` の import map（`oz` は `./oz/index.js`、`assets/` は `./assets/`）を書く。
+*   **import map:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を書く。
 *   **責務の表:** `oz/` を「編集しない。使い方は `oz/ENGINE_API.md`」として載せる。
 *   **書き写さない:** `oz/ENGINE_API.md` の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
 *   **ゲームの REQ:** 参照してよい資料として、`oz/ENGINE_API.md` を挙げる。

@@ -12,12 +12,12 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 
 ```
 ozengine-web/
-├── index.html              # 起動ページ（import map とアイコンの指定を定義する）
+├── index.html              # 起動ページ（アイコンの指定を定義する）
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── ENGINE_API.md
 │   ├── VERSION
-│   ├── FINGERPRINTS.txt    # `oz/` の各ファイルの指紋（SHA-256）の一覧（4章の規則）
+│   ├── FINGERPRINTS.txt    # `oz/` の各ファイルの指紋の一覧（4章の規則）
 │   └── src/
 ├── js/                     # アプリのコード（ゲームの土台）
 │   ├── main.js
@@ -27,13 +27,13 @@ ozengine-web/
 │   ├── effect/
 │   └── entities/
 ├── assets/                 # 素材
-│   ├── icon/               # WEBアイコン（ゲームは同じファイル名で上書きして差し替える）
+│   ├── icon/               # WEBアイコン
 │   ├── sprites/
 │   ├── images/             # `vpad/` はバーチャルパッドの既定の画像
 │   └── sounds/
-├── test/                   # 自動テスト（`node --test` でのみ実行。`oz/` の外に置き、新規プロジェクトにはコピーしない）
+├── test/                   # 自動テスト（実行方法は4章の自動テストの規則を参照。`oz/` の外に置く。コピーの対象は `NEW_GAME_GUIDE.md` 3章を参照）
 ├── _doc/
-│   └── newgame/            # 新規プロジェクトの手順書・ゲーム用のルールの文面・Claude Code の設定例（ゲームのプロジェクトを作るとき・更新するときに使い、コピーしない）
+│   └── newgame/            # ゲームのプロジェクトを作るとき・更新するときに使う資料（コピーの対象は `NEW_GAME_GUIDE.md` 3章を参照）
 ├── _log/
 ├── CLAUDE.md
 ├── PROJECT_ARCHITECTURE.md
@@ -41,15 +41,9 @@ ozengine-web/
 └── README.md
 ```
 
-新規プロジェクト（ゲームのプロジェクト）の作り方、エンジンの更新方法、すでに作ったゲームへの土台の仕組み（開発用パネルの雛形と名前の置き場所）の取り込み方、`oz/` の改変の確かめ方、エンジンの不足の伝え方は、`_doc/newgame/NEW_GAME_GUIDE.md` に書く。ゲームの憲法に貼り付けるルールの文面は `_doc/newgame/GAME_RULES.md`、ゲームのプロジェクトの Claude Code の設定例は `_doc/newgame/settings.example.json` にある。
+`_doc/newgame/` の3ファイルの役割は、`_doc/newgame/NEW_GAME_GUIDE.md` 1章「この手順書と付属ファイル」を参照。すでに作ったゲームへの土台の仕組み（開発用パネルの雛形と名前の置き場所）の取り込み方も `NEW_GAME_GUIDE.md` に書く。
 
-エンジンと素材の import には、`index.html` で定義する import map を使う。
-
-```html
-<script type="importmap">
-  { "imports": { "oz": "./oz/index.js", "assets/": "./assets/" } }
-</script>
-```
+エンジンと素材の import に使う import map は、`oz/ENGINE_API.md` 2章を参照。
 
 ---
 
@@ -186,7 +180,7 @@ UI 部品のファイル（Ui・UiWindow・UiButton・UiValue・UiCheckbox・UiS
 
 **自動テスト（`test/`）の規則:**
 
-* **実行方法:** リポジトリのルートで `node --test`（引数なし）を実行し、結果の `fail 0` で判定する（憲法1章「検証コマンド」）。`package.json` は作らず、使ってよいのは Node.js の標準モジュールだけである（npm パッケージは使わない）。`node:test` と `node:assert/strict` を基本とし、指紋一覧のテストでは `node:crypto`・`node:fs`・`node:path`・`node:url` も使う。Node.js はテストの実行にのみ使い、ゲームの実行・配信には使わない。確認した版は v24.15.0 である。
+* **実行方法:** リポジトリのルートで `node --test`（引数なし）を実行し（テストは `node --test` でのみ実行する）、結果の `fail 0` で判定する（憲法1章「検証コマンド」）。`package.json` は作らず、使ってよいのは Node.js の標準モジュールだけである（npm パッケージは使わない）。`node:test` と `node:assert/strict` を基本とし、指紋一覧のテストでは `node:crypto`・`node:fs`・`node:path`・`node:url` も使う。Node.js はテストの実行にのみ使い、ゲームの実行・配信には使わない。確認した版は v24.15.0 である。
 * **置き場所と命名:** `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでない場合は、対象のファイルの名前を使う。指紋一覧は `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` は既定のパターンに合うファイルをすべて実行するので、そのパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けてはならない。
 * **import の規則:** 対象を `oz/src/` から相対パスで直接 import し、`oz/index.js` は import しない。公開されたものだけを通して確かめ、テストのためにソースを変えない。依存は `test/ → oz/src/` の一方向で、`oz/`・`js/`・`assets/`・`index.html` は `test/` を参照しない。指紋一覧のテストは `oz/src/` を import せず、`oz/` 以下のファイルをデータとして読む（`oz/` のパスは `import.meta.url` から求める）。
 * **偽の `window`:** テストファイル内の素のオブジェクトで作り、`globalThis.window` に置いた場合はテストの終了時に（`t.after` で）元に戻す。`window` 以外のグローバルには代入しない。`t.after` は登録した順に動くため、1つのテスト（`t`）で偽の `window` を置くのは1回だけにし、ケースを繰り返すときはサブテストに分ける。`console.warn` は `t.mock.method` で抑止する。状態を持つ `Storage` は、クエリ付きの動的 import でテストごとに読み込み直す。
