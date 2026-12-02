@@ -613,11 +613,11 @@ iPhone では、本体の消音スイッチ（マナーモード）が入って�
 
 ## 22. セーブ
 
-`Storage` で設定などの小さなデータを保存する。保存先はブラウザの `localStorage` である。`Storage` は `Engine.start` の前から使える（20章の `Assets` と同じ。`Storage.open` の前の `get`・`set` がエラーになるのとは別の話である）。
+`Storage` で設定などの小さなデータを保存する。保存先はブラウザの `localStorage` である。`Storage` は `Engine.start` の前から使える（20章の `Assets` と同じ）。
 
 | 操作 | 内容 |
 | --- | --- |
-| `Storage.open({ key, version, defaults })` | セーブを開く。保存データを読み、`defaults` の名前だけを持つ状態にする |
+| `Storage.open({ key, version, defaults })` | セーブを開く。保存データを読む |
 | `Storage.get(名前)` | 値を取り出す |
 | `Storage.set(名前, 値)` | 値を設定し、その場で保存する |
 
@@ -625,7 +625,7 @@ iPhone では、本体の消音スイッチ（マナーモード）が入って�
 
 * `key` : `localStorage` のキー。空でない文字列。
 * `version` : 版番号。有限の数値。
-* `defaults` : 名前から既定値へのオブジェクト。値は JSON にできるもの。空のオブジェクトも許す。`open` の時点でコピーを取るので、あとで元のオブジェクトを変更しても影響しない。
+* `defaults` : 名前から既定値へのオブジェクト。値の条件は「`Storage.get`・`Storage.set`」の節の `set` に渡せる値と同じ。空のオブジェクトも許す。`open` の時点でコピーを取るので、あとで元のオブジェクトを変更しても影響しない。
 * 引数が不正なときと、2回目の呼び出しは `Error`（先頭に `[oz] Storage.open:`）になる。エラーのときは開いていない状態のまま残るので、直して呼び直せる。
 * `open` は `localStorage` へ書き込まない。
 
@@ -634,7 +634,7 @@ iPhone では、本体の消音スイッチ（マナーモード）が入って�
 * `open` の前、`defaults` にない名前（`constructor` や `__proto__` を含む）は `Error` になる。
 * `set` に渡せる値は JSON にできるものだけである。`null`、真偽値、文字列、有限の数値、配列、プレーンなオブジェクト（とその入れ子）が使える。`undefined`・関数・シンボル・BigInt・`NaN`・`Infinity`・`Date`・`Map`・循環参照（内側に含まれる場合も）は `Error` になり、値も保存も変わらない。
 * `get` が返すのは値のコピーである。結果を書き換えても保存済みの値には影響しない。`set` に渡したオブジェクトを後から書き換えても影響しない。
-* 保存は `set` のその場で行う。1つのキーに `{ version, data }` の単一の JSON として、全体が入る。
+* 保存は、1つのキーに単一の JSON として、全体が入る。
 
 ### 既定値で始める場合
 
@@ -682,7 +682,7 @@ class SettingsScene extends Scene {
 import player from 'assets/sprites/player.js';
 ```
 
-* エディタの書き出しの `bounds` は、キャンバスキャッシュ（25章）の範囲として読んでよい（図形が0個のときは `null`）。それ以外のキー（`format`・`formatVersion`・`elements`・`source` など）は、エンジンも利用側も読まない。
+* エディタの書き出しの `bounds` は、キャンバスキャッシュ（25章）の範囲として読んでよい。それ以外のキー（`format`・`formatVersion`・`elements`・`source` など）は、エンジンも利用側も読まない。
 * `draw(ctx)` は `ctx` の状態を元に戻して終わる。
 * スプライトは見た目だけを持つ。位置・HP・`update()` などの動きは、利用側のクラスが持つ。
 
@@ -710,7 +710,7 @@ class PlayScene extends Scene {
 }
 ```
 
-多数のスプライトを毎フレーム描くときは、キャンバスキャッシュ（25章）で焼き付けておくと、同じ書き方（位置と角度を付けて `draw(ctx)` を呼ぶ）で、毎フレームの描画を軽くできる。
+多数のスプライトを毎フレーム描くときは、キャンバスキャッシュ（25章）で焼き付けておくと、毎フレームの描画を軽くできる。
 
 ### つなぎのスプライト
 エディタで描けない絵を手で書く場合も、既定の export で `draw(ctx)` を持つ形（`export default { draw }`）にする。`format` などのデータのキーは持たなくてよい。手で書いてよい条件は、プロジェクトの憲法に従う。
@@ -718,8 +718,8 @@ class PlayScene extends Scene {
 ### 組み立て用のJS
 名前の頭に `_` を付けたJS（例 `_hero.js`）は、パーツのスプライトJSを組み立てる。スプライトJSは外部依存のない1ファイルとするが、組み立て用のJSは例外として、同じ `assets/sprites/` にあるパーツのスプライトJSを相対パス（`./body.js` など）で `import` してよい。エンジン（`oz`）・`js/`・`assets/sprites/` の外のファイルは `import` しない。
 
-* 既定の export で `draw(ctx)` を持つ点は同じである。配置は `ctx` の変換で行う。
-* エディタのアニメーションの機能で書き出す想定で、現時点では存在せず、エンジンにも専用の読み込みはない。
+* 既定の export で `draw(ctx)` を持つ点は同じである。配置は「座標と配置」を参照。
+* エディタのアニメーションの機能で書き出す想定で、存在せず、エンジンにも専用の読み込みはない。
 * 時間の引数（`draw(ctx, t)` など）を足すかどうかは、そのときに決める。
 
 ### 形式の記載箇所
@@ -913,7 +913,7 @@ import { Scene, CanvasCache } from 'oz';
 | `options.bounds` | 必須 | なし | 焼き付ける範囲 `{ minX, minY, maxX, maxY }`（有限の数値で、`maxX > minX`、`maxY > minY`） |
 | `options.scale` | 任意 | `1` | 焼き付ける大きさの倍率（正の有限数） |
 
-* `bounds` は `source` の座標（拡大前の px）での最小・最大である。OZ Vector Editor の書き出しの `bounds` と同じ形で、スプライトJSなら `sprite.bounds` をそのまま渡せる（線の太さの半分を含む）。`bounds` を持たない描く処理では、呼ぶ側が同じ形で書き、線の太さや影を含める。
+* `bounds` は `source` の座標（拡大前の px）での最小・最大である。OZ Vector Editor の書き出しの `bounds` と同じ形で、スプライトJSなら `sprite.bounds` をそのまま渡せる（線の太さの半分を含む。図形が0個のときは `null`）。`bounds` を持たない描く処理では、呼ぶ側が同じ形で書き、線の太さや影を含める。
 * `bounds` と `scale` は `create` のときに決まり、後から変えられない（`bounds` は値を写して持つので、元のオブジェクトを書き換えても変わらない）。
 * `options` のほかの項目は読まない。
 * 戻り値は焼き付けで、`draw(ctx)`・`refresh()`・`dispose()` だけを持つ。
