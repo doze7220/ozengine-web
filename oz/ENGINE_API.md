@@ -1541,11 +1541,10 @@ class SettingsScene extends Scene {
 ### エラー
 
 * すべて `Error`（先頭に `[oz] Ui.createWindow:`、窓の `addButton` は `[oz] 窓の addButton:`、`addValue` は `[oz] 窓の addValue:`、`addCheckbox` は `[oz] 窓の addCheckbox:`、`addSlider` は `[oz] 窓の addSlider:`、`addChoices` は `[oz] 窓の addChoices:`、`addTabs` は `[oz] 窓の addTabs:`、`addScroll` は `[oz] 窓の addScroll:`。タブのオブジェクトの操作は `[oz] タブの <操作名>:`、領域のオブジェクトの操作は `[oz] スクロールする領域の <操作名>:`）。項目名を含む。上から順に調べ、最初に当たったものを投げる。エラーのときは、窓は作られず、部品は足されない。
-* `Engine.start` の前の `Ui.createWindow` はエラー（`[oz] Ui.createWindow: Engine.start の前には使えません`）。この判定は引数の検証より先に行う。
 * 知らない項目はエラーにする（書き間違い `closeOnOutsde` などが既定の動きに黙って戻るのを防ぐため）。「書かれていて」は `undefined` でないこと（`null` はエラー）。
 * フレーム処理の中でエラーを起こしたときは15章を参照。
 
-文面は `<先頭> <本文>` の形で、先頭は上に書いたとおり。上から順に調べ、最初に当たったものを投げる。
+文面は `<先頭> <本文>` の形で、先頭は上に書いたとおり。
 
 `Ui.createWindow`:
 
@@ -1576,24 +1575,12 @@ class SettingsScene extends Scene {
 
 窓の `addValue`: 1〜5 は `addButton` と同じ（1 は `spec (表示の設定オブジェクト) が渡されていません`）。6 は `read は関数で指定してください`、7 は `format は関数で指定してください`（書かれているとき）。
 
-窓の `addCheckbox`:
+窓の `addCheckbox`: 1〜5 は `addButton` と同じ（1 は `spec (チェックボックスの設定オブジェクト) が渡されていません`）。6 は `read は関数で指定してください`、7 は `write は関数で指定してください`。
 
-1. `spec (チェックボックスの設定オブジェクト) が渡されていません`
-2. `spec に使えない項目 <名前> があります`
-3. `x は有限の数値で指定してください`（`x`、`y` の順）
-4. `width は正の有限数で指定してください`（`width`、書かれていれば `height` の順）
-5. `label は文字列か、文字列を返す関数で指定してください`
-6. `read は関数で指定してください`
-7. `write は関数で指定してください`
+窓の `addSlider`: 1〜4 は `addButton` の 1〜4 と同じ（1 は `spec (スライダーの設定オブジェクト) が渡されていません`）。5 以降は次のとおり。
 
-窓の `addSlider`:
-
-1. `spec (スライダーの設定オブジェクト) が渡されていません`
-2. `spec に使えない項目 <名前> があります`
-3. `x は有限の数値で指定してください`（`x`、`y` の順）
-4. `width は正の有限数で指定してください`（`width`、書かれていれば `height` の順）
 5. `width は 64 より大きくしてください`（`width` が 64 以下のとき）
-6. `label は文字列か、文字列を返す関数で指定してください`
+6. `addButton` の 5 と同じ（`label`）
 7. `min は有限の数値で指定してください`（`min`、`max` の順）
 8. `max は min より大きくしてください`
 9. `step は正の有限数で指定してください`
@@ -1603,40 +1590,28 @@ class SettingsScene extends Scene {
 13. `write は関数で指定してください`
 14. `format は関数で指定してください`（書かれているとき）
 
-窓の `addChoices`:
+窓の `addChoices`: 1〜4 は `addButton` の 1〜4 と同じ（1 は `spec (選択肢の列の設定オブジェクト) が渡されていません`）。5 以降は次のとおり。
 
-1. `spec (選択肢の列の設定オブジェクト) が渡されていません`
-2. `spec に使えない項目 <名前> があります`
-3. `x は有限の数値で指定してください`（`x`、`y` の順）
-4. `width は正の有限数で指定してください`（`width`、書かれていれば `height` の順）
 5. `direction は 'horizontal' か 'vertical' で指定してください`（書かれているとき）
 6. `choices は配列で指定してください`
 7. `choices に選択肢がありません`
 8. 選択肢ごとに先頭から、次を順に調べる（`<i>` は番号、0 から）:
     1. `choices[<i>] は label と value を持つオブジェクトで指定してください`（`null`・配列・オブジェクトでないとき。配列の穴も）
     2. `choices[<i>] に使えない項目 <名前> があります`
-    3. `choices[<i>].label は文字列か、文字列を返す関数で指定してください`
+    3. `addButton` の 5 と同じ（`label` が `choices[<i>].label` になる）
     4. `choices[<i>].value を指定してください`（`undefined` のとき）
     5. `choices[<i>].value が choices[<j>].value と同じです`（`<j>` は `<i>` より前で、`===` で同じ最初の番号）
 9. `read は関数で指定してください`
 10. `write は関数で指定してください`
 
-窓の `addTabs`（`[oz] 窓の addTabs:`）:
+窓の `addTabs`: 1 は `タブの列は1つの窓に1つまでです`（すでにタブの列を足したとき）。2〜5 は `addButton` の 1〜4 と同じ（2 は `spec (タブの列の設定オブジェクト) が渡されていません`）。6 以降は次のとおり。
 
-1. `タブの列は1つの窓に1つまでです`（すでにタブの列を足したとき。設定より先に調べる）
-2. `spec (タブの列の設定オブジェクト) が渡されていません`
-3. `spec に使えない項目 <名前> があります`
-4. `x は有限の数値で指定してください`（`x`、`y` の順）
-5. `width は正の有限数で指定してください`（`width`、書かれていれば `height` の順）
 6. `labels は配列で指定してください`
 7. `labels にタブがありません`
-8. `labels[<i>] は文字列か、文字列を返す関数で指定してください`（先頭から。配列の穴も）
+8. `addButton` の 5 と同じ（`label` が `labels[<i>]` になる。先頭から。配列の穴も）
 
-窓の `addScroll`・タブの `addScroll`（先頭は `[oz] 窓の addScroll:`・`[oz] タブの addScroll:`）:
+窓の `addScroll`・タブの `addScroll`: 1〜3 は `addButton` の 1〜3 と同じ（1 は `spec (スクロールする領域の設定オブジェクト) が渡されていません`）。4 は次のとおり。
 
-1. `spec (スクロールする領域の設定オブジェクト) が渡されていません`
-2. `spec に使えない項目 <名前> があります`
-3. `x は有限の数値で指定してください`（`x`、`y` の順）
 4. `width は正の有限数で指定してください`（`width`、`height` の順。`height` は必須）
 
 入れられない組み合わせ（設定は調べず、呼ぶと必ずエラー）:
@@ -1645,4 +1620,4 @@ class SettingsScene extends Scene {
 * 領域の `addTabs`: `[oz] スクロールする領域の addTabs: タブの列はスクロールする領域に入れられません`
 * 領域の `addScroll`: `[oz] スクロールする領域の addScroll: スクロールする領域はスクロールする領域に入れられません`
 
-タブのオブジェクト・領域のオブジェクトの5つの足す操作（`addButton`・`addValue`・`addCheckbox`・`addSlider`・`addChoices`）は、窓の同じ操作と同じ文面・同じ順（先頭だけが `[oz] タブの <操作名>:`・`[oz] スクロールする領域の <操作名>:` に替わる）。タブのオブジェクトの `addScroll` は上の `addScroll` と同じ。エラーのときは何も足されない。
+タブのオブジェクト・領域のオブジェクトの5つの足す操作（`addButton`・`addValue`・`addCheckbox`・`addSlider`・`addChoices`）は、先頭を除いて、窓の同じ操作と同じ文面・同じ順。
