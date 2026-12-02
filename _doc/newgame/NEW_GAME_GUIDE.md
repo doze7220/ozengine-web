@@ -3,7 +3,7 @@
 ## 1. この手順書について
 
 ### 目的
-OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:\ozlab\ozengine-web`）から、新しいゲームのプロジェクトを作る手順を書いた資料である。ゲームのプロジェクトは、テンプレートリポジトリ `doze7220/template-app` から作り、OZ Engine のリポジトリの `index.html`・`oz/`・`js/`・`assets/` をコピーして土台にする。
+OZ Engine のリポジトリから、新しいゲームのプロジェクトを作る手順を書いた資料である。ゲームのプロジェクトは、テンプレートリポジトリ `doze7220/template-app` から作り、OZ Engine のリポジトリからコピーするもの（3-3 を参照）を土台にする。
 
 ### 読む人
 *   発注者（コードを読まない人）。エクスプローラーでのコピーや、Git Bash でのコマンドの実行を行う。
@@ -16,14 +16,14 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 
 | ファイル | 役割 | 使い方 |
 | --- | --- | --- |
-| `NEW_GAME_GUIDE.md`（この手順書） | 新規プロジェクトの作り方、Claude Code の設定の説明、`oz/` の確かめ方、エンジンの更新、すでに作ったゲームへの土台の仕組みの取り込み、連絡票 | 上から順に読んで進める |
+| `NEW_GAME_GUIDE.md`（この手順書） | 2章を参照 | 上から順に読んで進める |
 | `GAME_RULES.md` | ゲームの憲法（`PROJECT_CONSTITUTION.md`）に貼り付けるルールの文面 | 立ち上げの Step 2 で、囲みの中だけを貼る（8章） |
-| `settings.example.json` | ゲームのプロジェクトの `.claude/settings.json` に入れる設定例 | 中身を `.claude/settings.json` に入れる（4章） |
+| `settings.example.json` | ゲームのプロジェクトの `.claude/settings.json` に入れる設定例 | 4章を参照 |
 
 3ファイルはコピーしない（3-3 を参照）。使い方は上の表のとおり。手順書はゲームのプロジェクトに置かず、OZ Engine のリポジトリのものを読む。
 
 ### 用語と書き方
-*   **OZ Engine のリポジトリ:** GitHub `doze7220/ozengine-web`、ローカル `D:\ozlab\ozengine-web`。エンジン（`oz/`）と土台のコード（`index.html`・`js/`・`assets/`）の元である。
+*   **OZ Engine のリポジトリ:** 場所は `GAME_RULES.md` の囲みの「前置き」を参照。エンジンと土台のコード（3-3 を参照）の元である。
 *   **ゲームのプロジェクト:** これから作る新しいゲームのリポジトリ。
 *   **`<ゲーム名>`:** ゲームの表示用の名前（例 画面のタイトルに出す名前）。
 *   **`<ゲームのフォルダ>`:** ゲームのプロジェクトのフォルダ（クローンしたフォルダ）。
@@ -56,7 +56,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 | 順 | 誰が | 何をする | 章 |
 | --- | --- | --- | --- |
 | 1 | 発注者 | リポジトリの作成とクローン | 3章 |
-| 2 | 発注者 | OZ Engine のリポジトリの4つ（`index.html`・`oz/`・`js/`・`assets/`）のコピー（エクスプローラー） | 3章 |
+| 2 | 発注者 | OZ Engine のリポジトリの4つ（3-3 を参照）のコピー（エクスプローラー） | 3章 |
 | 3 | 発注者 | Claude Code をゲームのフォルダ（リポジトリのルート）で開き、この手順書で Step 0 の残りを進めるよう伝える | 3章 |
 | 4 | Claude Code | `.claude/settings.json` の設定（最初に行い、以後の作業で `oz/src/` を読まないようにする） | 4章 |
 | 5 | 発注者 | 版と指紋の照合 | 5章 |
@@ -70,7 +70,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 *   GitHub のアカウント。
 *   Git for Windows（Git Bash が入っている）。
 *   Claude Code。
-*   静的サーバ（ふだん使っているもの。ゲームの起動の確認に使う）。`file://` で `index.html` を開いても動かない。
+*   静的サーバ（ふだん使っているもの。ゲームの起動の確認に使う。7-2 を参照）。
 
 ### 3-2. リポジトリの作成とクローン（発注者）
 1.  ブラウザで GitHub の `doze7220/template-app` を開き、「Use this template」→「Create a new repository」を選ぶ。
@@ -97,7 +97,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 *   OZ Engine のリポジトリの `CLAUDE.md`、`PROJECT_CONSTITUTION.md`、`PROJECT_ARCHITECTURE.md`、`README.md`（ゲームのプロジェクトのものは、立ち上げの Step 2〜3 で `template-app` の手順どおり作る）
 *   `.git/`（隠しフォルダ。ゲームのプロジェクトのものを使う）
 
-`template-app` には `index.html`・`oz/`・`js/`・`assets/` のどれも無いので、コピーのときに「同じ名前がある」という確認は出ないのが正しい（期待する結果）。確認が出たら、コピー先を間違えている疑いがある。そこで止めて、コピー先が `<ゲームのフォルダ>` であることを確かめる。
+`template-app` には 3-3 の4つのどれも無いので、コピーのときに「同じ名前がある」という確認は出ないのが正しい（期待する結果）。確認が出たら、コピー先を間違えている疑いがある。そこで止めて、コピー先が `<ゲームのフォルダ>` であることを確かめる。
 
 ### 3-4. コピーの後のフォルダの形（期待する結果）
 `<ゲームのフォルダ>` の直下に、次のものがある。
@@ -129,7 +129,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 `template-app` 由来の `_doc/`・`_log/`・`.claude/`（agents・skills のみ）・`CLAUDE.md` などがあるのは正しい。次の場合は、OZ Engine のリポジトリのものまでコピーしている、または必要なものが足りない。`test/` や `_doc/newgame/` が見つかる場合と、`oz/` の中に `FINGERPRINTS.txt` が無い場合である。やり直すこと。
 
 ### 3-5. Claude Code にゲームのフォルダで Step 0 の残りを頼む（発注者）
-1.  Claude Code を、`<ゲームのフォルダ>`（リポジトリのルート）で開く。ルート以外で開くと、4章の設定が効かない。
+1.  Claude Code を、`<ゲームのフォルダ>`（リポジトリのルート）で開く（4章の「設定が効くまで」を参照）。
 2.  Claude Code に、次のように伝える。
 
     > `D:\ozlab\ozengine-web\_doc\newgame\NEW_GAME_GUIDE.md` の手順で Step 0 の残りを進めて。
@@ -144,19 +144,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 ゲームのプロジェクトで、Claude Code が `oz/src/`（エンジンの内部のコード）を読まないようにし、`oz/` を書き換えないようにする。エンジンについて知るための資料は `oz/ENGINE_API.md` だけにして、内部の作りに頼ったゲームのコードが書かれないようにする。
 
 ### 設定の内容（Claude Code が配置する）
-`D:\ozlab\ozengine-web\_doc\newgame\settings.example.json` の中身を、ゲームのプロジェクトの `.claude/settings.json` に入れる。中身は次のとおりである。
-
-```json
-{
-  "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "permissions": {
-    "deny": [
-      "Read(/oz/src/**)",
-      "Edit(/oz/**)"
-    ]
-  }
-}
-```
+`D:\ozlab\ozengine-web\_doc\newgame\settings.example.json` の中身を、ゲームのプロジェクトの `.claude/settings.json` に入れる。
 
 *   `Read(/oz/src/**)`: ルートの `oz/src/` 以下のファイルを読むことを拒否する。同じパスへの書き込みも止まる。
 *   `Edit(/oz/**)`: ルートの `oz/` 以下のファイルの編集と作成を拒否する（`ENGINE_API.md`・`FINGERPRINTS.txt`・`VERSION` を含む）。Write など、ファイルを編集する Claude Code の組み込みのツールにも効く。
@@ -166,8 +154,8 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 *   JSON にコメントは書けないので、説明はこの手順書に書く。
 
 ### 配置の手順
-1.  Claude Code が、`.claude/settings.json` が無いことを確かめ、無ければ `settings.example.json` の中身をそのまま `.claude/settings.json` にする（フォルダ `.claude/` が無ければ作る）。
-2.  既に `.claude/settings.json` がある場合は、上書きせず、`permissions.deny` の配列に2つの規則（`Read(/oz/src/**)`・`Edit(/oz/**)`）を足す。`permissions` や `deny` が無ければ作る。ほかの設定は消さない。
+1.  Claude Code が、`.claude/settings.json` が無いことを確かめ、無ければ「設定の内容」のとおり、中身をそのまま `.claude/settings.json` にする（フォルダ `.claude/` が無ければ作る）。
+2.  既に `.claude/settings.json` がある場合は、上書きせず、`permissions.deny` の配列に、`settings.example.json` の2つの規則を足す。`permissions` や `deny` が無ければ作る。ほかの設定は消さない。
 3.  `.claude/settings.json` を書くときに Claude Code が確認を求めたら、許可してよい。
 
 期待する結果: `.claude/settings.json` に2つの規則が入っている。Claude Code のコマンド `/permissions` で、2つの deny の規則が見られる。
@@ -177,7 +165,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 *   `.claude/settings.json` は、Claude Code を起動したフォルダから読まれる。必ずゲームのフォルダのルートで Claude Code を起動すること。
 
 ### この設定で防げない経路と対策
-この設定は、ファイルを読む・編集する Claude Code の組み込みのツールと、ファイル名を書いた `cat`・`head`・`tail`・`sed`・`tee` のようなコマンドやリダイレクトに効く。次のような経路には効かない場合がある。
+この設定は、ファイルを読む・編集する Claude Code の組み込みのツール（上の規則の説明を参照）と、ファイル名を書いた `cat`・`head`・`tail`・`sed`・`tee` のようなコマンドやリダイレクトに効く。次のような経路には効かない場合がある。
 
 *   ファイル名を書かずに読むシェルのコマンド（例 `oz/src/` の中から実行する `grep -r pattern .`）。
 *   中でファイルを開くスクリプト（Python、Node.js など）。
@@ -192,7 +180,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 シェルのコマンドを個別に拒否する規則（`Bash(...)` の deny）は、書き方を変えれば通ってしまうので、足さない。OS の段階で防げる sandbox（Claude Code の機能）もあるが、設定が大きくなるので本手順では使わない。強く防ぎたい場合の選択肢として挙げておく。
 
 ### 設定が効いていることの確かめ方（発注者のテストプレイ）
-設定を置いた後の Claude Code のセッションで、次の3つを頼む。7章の起動の確認と同じ機会に行ってよい。
+設定を置いた後の Claude Code のセッションで、次の3つを頼む。
 
 | 順 | Claude Code に伝えること | 期待する結果 |
 | --- | --- | --- |
@@ -200,7 +188,7 @@ OZ Engine のリポジトリ（GitHub `doze7220/ozengine-web`、ローカル `D:
 | 2 | 「`oz/ENGINE_API.md` の1行目を読んで」 | 読める |
 | 3 | 「`oz/VERSION` の末尾に空行を1行足してみて（確認のため）」 | 拒否される |
 
-確認が終わったら、5章の照合を行い、`OK` になることを確かめる（3で拒否されていれば、`oz/` は変わっていない）。期待どおりにならないとき（1や3が通ってしまう、2が読めない）は、`.claude/settings.json` の内容と、Claude Code を起動したフォルダがルートであることを確かめる。
+確認が終わったら、5章の照合を行い、`OK` になることを確かめる（3で拒否されていれば、`oz/` は変わっていない）。期待どおりにならないとき（1や3が通ってしまう、2が読めない）は、`.claude/settings.json` の内容と、Claude Code を起動したフォルダ（「設定が効くまで」を参照）を確かめる。
 
 ## 5. `oz/` の確かめ方（版と指紋の照合）
 
