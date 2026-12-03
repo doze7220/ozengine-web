@@ -1,7 +1,7 @@
 /**
- * @fileoverview 責務: 起動設定の受け取りと各モジュールの初期化、開発モード（起動設定 debug の真偽）の保持と読み取り、公開操作（シーン操作、
- * timeScale、ボタン・キー・バーチャルパッド、FPS の表示の有無・位置の読み書きと値の読み取り）の各モジュールへの委譲、
- * キャンバスキャッシュへの画素の倍率の求め方と UI 部品への論理解像度の受け渡し。ゲームループの中身や描画処理は持たない。
+ * @fileoverview 責務: 起動設定の受け取りと各モジュールの初期化、開発モード（起動設定 debug の真偽）の保持と読み取り、公開操作（シーン操作、timeScale、
+ * ボタン・キー・バーチャルパッド、FPS の表示の有無・位置の読み書きと値の読み取り）の各モジュールへの委譲、キャンバスキャッシュへの画素の倍率の求め方と UI 部品への論理解像度の受け渡し。
+ * ゲームループの中身、描画処理、焼き付け、FPS の計算、UI 部品の処理は持たず、Assets・Sound・Storage を import しない。
  */
 import { Scene } from './Scene.js';
 import { GameLoop } from './GameLoop.js';
@@ -129,6 +129,8 @@ function validateScene(apiName, scene) {
 export const Engine = {
   /**
    * 設定を検証してエンジンを起動する。2回呼ぶとエラー。
+   * 開発モード（config.debug）は Engine だけが持ち、他のモジュールへは渡さない。DebugOverlay へは表示の有無の起動時の値だけを渡す。
+   * キャンバスキャッシュへの画素の倍率の求め方と、UI 部品への論理解像度は、最初のシーンを積む前に渡す。
    * @param {object} config 起動設定
    * @param {HTMLCanvasElement} config.canvas 描画先の canvas 要素
    * @param {number} config.width 論理解像度の幅（正の有限数）
