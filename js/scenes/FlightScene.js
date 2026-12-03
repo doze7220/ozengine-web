@@ -141,6 +141,7 @@ export class FlightScene extends Scene {
 
   /**
    * 機体の焼き付けを位置と向きを設定して描く。
+   * 機体の向き ship.angle が 0 のとき、機体は +X を向く。スプライトも機首を +X に向けて描く（OZ Vector Editor で描くときも）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {Camera} camera カメラ
    * @returns {void}

@@ -12,6 +12,7 @@ const screen = { width: 1280, height: 720 };
  * 開発モードで起動するか。真なら Engine.debug が true になり、FPS を表示した状態で始まる。
  * URL に ?debug を付けて開くと真になる（?debug=1 など、0 以外の値も真）。付けないときと ?debug=0 のときは偽。大文字の ?DEBUG は指定とみなさない。
  * 偽に固定するなら、右辺を false に書き換える。
+ * この定数はサンプルコードの目印の外に置く（目印の部分を消しても残す）。
  * @type {boolean}
  */
 const debug = ![null, '0'].includes(new URLSearchParams(location.search).get('debug'));
