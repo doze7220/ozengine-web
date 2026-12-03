@@ -1,6 +1,6 @@
 /**
  * @fileoverview 責務: シーンの基底クラス（init / update / draw / destroy / onPointer / onKeyDown のインターフェース）。
- * 共通のゲーム処理は持たない。
+ * 共通のゲーム処理は持たず、他のエンジンモジュールを import しない。
  */
 
 /**

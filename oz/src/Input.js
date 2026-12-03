@@ -1,7 +1,7 @@
 /**
  * @fileoverview 責務: ポインタ（タッチは指ごと）とキーボードの受信、論理座標への変換、パッドへの振り分け → キーの確定 → 配信の流れを担う。
  * ポインタの押下の追跡（単一ポインタの選び出し、ボタンが消費した押下の管理）と、ボタン → 最前面のシーンの順の配信も担う。
- * ゲーム固有の分岐、パッドの当たり判定、キーの確定の中身、ボタンの描画、時間の取得は行わない。
+ * ゲーム固有の分岐、パッドの当たり判定、キーの確定の中身、ボタンの描画、時間の取得は行わず、キー割り当ての固定値は持たず、他のエンジンモジュールを import しない。
  */
 
 /**
@@ -52,6 +52,7 @@ export class Input {
 
   /**
    * 入力のイベントを登録する。解除の処理は持たない。
+   * canvas にタッチ向けの設定（style の touchAction・userSelect・webkitUserSelect・webkitTouchCallout を 'none'）をし、タッチの長押しのメニューを止める contextmenu の処理を登録する。
    * @param {Object} deps 依存するインスタンス。
    * @param {HTMLCanvasElement} deps.canvas 利用側から渡された canvas。
    * @param {{toLogical: (clientX: number, clientY: number) => {x: number, y: number}}} deps.screen 座標変換を行う Screen。
