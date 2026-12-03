@@ -171,7 +171,7 @@
         *   `node --input-type=module --check < tools/checkScan.mjs` と `node --test`（`fail 0`）で確かめる。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、本RESの「4. 詳細作業内容」のタスク1を記載する。開発資料に影響が出る場合は、資料本体は直さず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: ファイルの書き方と置き場の検査（`tools/checkSource.mjs`）
+*   [x] タスク2: ファイルの書き方と置き場の検査（`tools/checkSource.mjs`）
     *   **監査** : あり（新しい仕組み。今のソースを違反と誤判定しない範囲の決め方を含む）
     *   **対象ファイル** :
         *   `./tools/checkSource.mjs` :（新規）
@@ -304,7 +304,12 @@
 
 ### タスク2: ファイルの書き方と置き場の検査（`tools/checkSource.mjs`）
 *   **作業内容** :
-    *   (未記入)
+    *   `tools/checkSource.mjs` を新規作成。`./checkScan.mjs`（`lineOf`・`matchGlob`）だけを import。`checkHead`・`checkDocComments`・`checkSampleMarkers`・`checkReexportOnly`・`checkTestPlacement` を export し、各 JSDoc に判定の範囲と対象にしないものを書いた。ファイル名・印・目印の文字は引数で受け取る（決まりの名前の文字列だけはこのファイルの定数）。
+    *   `checkDocComments` の第3引数 `{ consts }` は真偽値（0字下げの const・let を対象にするか。範囲の判定は呼ぶ側が `RULES.DOC_COMMENT_CONSTS` で行う）。メソッドの式は 2章どおりの `^ {2}(?! )…(\*\s*)?…`。const の式は、初期値が `{`・`[`・`Object.freeze(`・`function`・`async function`・アロー関数（`async` 付き含む）。
+    *   `checkSampleMarkers` は、目印が1つも無いファイルは違反にしない。whole は責務定義（先頭のコメントが位置0から始まる `/**`）の閉じる行の次の行になければ違反。`checkTestPlacement` の行番号は 1。
+    *   確認: `node --input-type=module --check < tools/checkSource.mjs` 成功。仮のスクリプトで、`oz/`・`js/`・`test/`・`tools/` の `.js`・`.mjs` と `index.html` の 87 ファイルに 5つの検査を2章の範囲どおりに当て、違反 0 件（`tools/checkSource.mjs` 自身を含む）。違反を含む小さな入力で、責務定義・ドキュメントコメント（関数・クラス・メソッド・const。4字下げのメソッドは当たらない）・サンプルの目印（閉じていない begin）・入口の再export が違反になることも確かめた。`node --test` は fail 0（514 件）。
+    *   監査の修正: (1) `RE_TOP_CONST` のアロー関数の枝の括弧の中身を `.*` から `[^()]*` に変えた（`const a = (b + c) || d.map((x) => x);` が違反にならない）。(2) `checkTestPlacement` の違反の中身から `<名前>.test.js` の直書きを除き、「テストの名前の規則（testName）に合いません」にした。(3) 実装統括AIの指示により、メソッドの式 `RE_METHOD` の引数の部分を `\([^)]*\)` から `\([^()]*\)` に絞った（2章の式から安全側に絞った。2章は書き換えない）。`setTimeout(function () {`・`it('x', function () {` のような2字下げの呼び出しに当たらない。漏れるのは引数の括弧の中に括弧を含むメソッド・アロー関数（既定値に括弧を含む書き方）で、`checkDocComments` の JSDoc の「対象にしないもの」に足した。確認: 上の3入力は違反0、JSDoc の無い2字下げの普通のメソッドと `const f = (a) => a;` は違反1、`oz/`・`js/`・`test/`・`tools/` の `.js`・`.mjs` と `index.html`（87 ファイル、検査用の仮ファイルを除く）で違反0、`--check` 成功、`node --test` は fail 0（514 件）。
+    *   監査の修正（2回目）: (1) `RE_TOP_CONST` の `function` の枝を `function(?![\w$])`、`async\s*function` の枝を `async\s+function(?![\w$])` にした（`const a = functionTable[0];`・`const a = asyncfunctionX;` が違反にならない）。(2) `RE_TOP_DECL` の `function\s*\*?\s*[\w$]+` を `function(?![\w$])\s*\*?\s*[\w$]+` に絞った（2章 (2) の式から `RE_METHOD` と同じ理由で安全側に絞った。2章は書き換えない）。0字下げの呼び出し `functionsInit();` が関数の宣言として違反にならない。`class` の枝は `class\s+` で空白を求めるので語の区切りがあり、変えていない（`classify();` は当たらない）。ほかの式の語（`export`・`default`・`async`・`const`・`let`・`static`・`get`・`set`・`as`・`from`）も見直し、いずれも後ろに `\s+`・`\s*` と記号（`(`・`{`・`*`・引用符）を求めるので同じ穴は無かった。確認: 2章の範囲と値（`HEAD`・`DOC_COMMENT_CONSTS`・`SAMPLE_MARKERS`・`SAMPLE_MARKER_TEXTS`・`REEXPORT_ONLY`・`TEST_PLACEMENT`）で5つの検査を当て、`oz/`・`js/`・`test/`・`tools/` の `.js`・`.mjs`（86 本）と `index.html` の 87 ファイルで違反0。`const a = functionTable[0];`・`const a = asyncfunctionX;`・0字下げの `functionsInit();`・`classify();` は違反0、JSDoc の無い `function f() {}`・`async function g() {}`・`class A {}`・`const h = function () {};`・`const k = async function () {};` は各違反1。`--check` 成功、`node --test` は fail 0（514 件）。仮スクリプトは OS の一時フォルダに置き、確認後に消した。
 
 ### タスク3: import の向きの検査（`tools/checkDeps.mjs`）
 *   **作業内容** :
