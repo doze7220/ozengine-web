@@ -1,6 +1,6 @@
 /**
  * 責務: タブの列の設定の検証と写し、タブごとの矩形（等分）、当たり判定、押されているタブの状態、離したときの切り替え、選ばれているタブの保持、描くための情報。
- * Canvas の操作と窓の外の判定は行わず、UiSpec・UiMetrics・UiRect だけを import する。
+ * Canvas の操作と窓の外の判定は行わず、タブに入れた部品の扱いは持たず、UiSpec・UiMetrics・UiRect だけを import する。
  */
 
 import {

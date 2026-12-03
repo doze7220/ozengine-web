@@ -1,7 +1,7 @@
 /**
  * 責務: 渡された描く処理を、ページに追加しない Canvas に範囲と倍率を決めて焼き付け、その画像を描くこと
  * （画素の倍率が変わったときの焼き直し、明示の焼き直し、手放しを含む）。
- * 絵の中身の解釈、画素の加工、表示サイズの調整は行わず、他のエンジンモジュールを import しない。
+ * 絵の中身の解釈、画素の加工、複数の絵を1枚にまとめること（アトラス）、表示サイズの調整は行わず、他のエンジンモジュールを import しない。
  */
 
 /**
@@ -67,6 +67,7 @@ export function setPixelRatioSource(ratioXGetter, ratioYGetter) {
 
 /**
  * `create` の引数を検証して正規化する（Canvas を使わない）。
+ * 絵の中身は解釈しない。source は draw 以外のキーを読まず、範囲は options.bounds だけから受け取り、描く処理の中身に応じた分岐もしない。
  * @param {*} source draw(ctx) を持つオブジェクト、または ctx を受け取る関数
  * @param {*} options 設定オブジェクト `{ bounds, scale? }`
  * @returns {{ bounds: Bounds, scale: number }} 正規化した値（bounds は写し、scale の既定値は 1）

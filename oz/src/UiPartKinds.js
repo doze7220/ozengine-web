@@ -1,6 +1,6 @@
 /**
  * 責務: 5種類の部品の足す操作の名前と、設定の検証・部品を作る処理の対応表（窓とスクロールする領域で共有する）。
- * Canvas の操作と位置の計算は行わず、5つの部品のファイルだけを import する。
+ * 部品ごとの処理の中身は持たず、Canvas の操作と位置の計算は行わず、5つの部品のファイルだけを import する。
  */
 
 import { UiButton, validateButtonSpec } from './UiButton.js';
