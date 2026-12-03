@@ -1,6 +1,7 @@
 /**
  * @fileoverview 責務: oz/src/Storage.js の自動テスト（保存データの読み込み、localStorage が使えないとき、保存に失敗したとき）。
  * テストごとにクエリ付きの動的 import で Storage を読み込み直し、偽の localStorage を持つ偽の window を使う。
+ * console.warn は t.mock.method で抑止する。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,6 +33,7 @@ function createFakeLocalStorage(initial = {}, failOnSet = false) {
 
 /**
  * 偽の window を globalThis.window に置き、テストの終了時に元の状態へ戻す。
+ * t.after は登録した順に動くため、1つのテスト（t）で偽の window を置くのは1回だけにし、ケースを繰り返すときはサブテストに分ける。
  * @param {import('node:test').TestContext} t テストのコンテキスト
  * @param {object} fakeWindow 置く偽の window
  * @returns {void}

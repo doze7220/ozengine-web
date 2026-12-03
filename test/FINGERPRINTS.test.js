@@ -15,8 +15,15 @@ const OZ_DIR = fileURLToPath(new URL('../oz/', import.meta.url));
 /** 一覧ファイルの名前（oz/ の最上位）。 */
 const LIST_NAME = 'FINGERPRINTS.txt';
 
-/** 失敗時に添えるメッセージ。 */
-const HINT = 'oz/ を変えたら一覧を作り直す（開発資料4章の作り直しのコマンド）';
+/**
+ * 失敗時に添えるメッセージ。
+ * 一覧（oz/FINGERPRINTS.txt）は、oz/ の中のファイルを変更・追加・削除したタスクの最後に作り直す（oz/ENGINE_API.md だけの変更も含む）。
+ * 作り直した後に、リポジトリのルートで node --test（引数なし）を実行して合格（fail 0）を確かめる。一覧を手で編集しない。
+ * 作り直しのコマンド（Git Bash、リポジトリのルートで実行）:
+ *
+ *   (cd oz && find . -type f ! -path ./FINGERPRINTS.txt | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r f; do printf '%s  %s\n' "$(tr -d '\r' < "$f" | sha256sum | cut -c1-64)" "$f"; done > FINGERPRINTS.txt)
+ */
+const HINT = 'oz/ を変えたら一覧を作り直す（作り直しのコマンドは test/FINGERPRINTS.test.js の HINT のドキュメントコメント）';
 
 /**
  * oz/ 以下の通常のファイルを再帰的に列挙する（最上位の一覧ファイルは除く）。

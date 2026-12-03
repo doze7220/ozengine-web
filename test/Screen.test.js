@@ -29,6 +29,7 @@ function createFakeWindow(innerWidth, innerHeight, devicePixelRatio) {
 
 /**
  * 偽の window を globalThis.window に置き、テストの終了時に元の状態へ戻す。
+ * t.after は登録した順に動くため、1つのテスト（t）で偽の window を置くのは1回だけにし、ケースを繰り返すときはサブテストに分ける。
  * @param {import('node:test').TestContext} t テストのコンテキスト
  * @param {object} fakeWindow 置く偽の window
  * @returns {void}
