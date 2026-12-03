@@ -97,7 +97,7 @@ function removeGestureListeners() {
 /**
  * AudioContext の statechange のハンドラ。running なら解除の条件を確認し、
  * running でも closed でもなければ（suspended・interrupted など）再開用のイベントを登録し直す。
- * 入力のイベントの外では resume() を呼ばない。
+ * この関数は resume() を呼ばない（再開は、登録し直した入力のイベントの中で行う）。
  * @returns {void}
  */
 function onStateChange() {
