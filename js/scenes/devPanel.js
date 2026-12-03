@@ -1,6 +1,7 @@
 /**
- * 責務: 開発用パネルの雛形の窓の中身（窓の設定、「基本」の部品の並びと位置、値のつなぎ方、呼ぶ側の部品とタブの受け入れ）と開き方、
+ * 責務: 開発用パネルの雛形の、標準の見た目の窓の中身（窓の設定、「基本」の部品の並びと位置、値のつなぎ方、呼ぶ側の部品とタブの受け入れ）と開き方、
  * FPS の位置の選択肢と、FPS・速度の文字（土台も読む）。
+ * Storage は直接扱わず、保存はしない。
  */
 import { Engine, Ui } from 'oz';
 import { openWindow } from './WindowScene.js';
@@ -69,7 +70,7 @@ import { openWindow } from './WindowScene.js';
 
 /**
  * @typedef {Object} DevPanelOptions openDevPanel に渡すオプション
- * @property {string} layer 窓を描くレイヤー名
+ * @property {string} layer 窓を描くレイヤー名（呼ぶ側から受け取る。LAYER は参照しない）
  * @property {(area: object, start: PartsStart) => void} [addParts] 「基本」に続けて部品を足す関数。area は「基本」のスクロールする領域のオブジェクト
  * @property {DevPanelTab[]} [tabs] 「基本」の右に足すタブ（配列の順に並ぶ）
  */

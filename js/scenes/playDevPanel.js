@@ -1,6 +1,7 @@
 /**
  * 責務: 土台の開発用パネルの項目（「基本」に足す部品、タブ「情報」の中身）と、レイヤー名を指定した開き方。
  * 窓と「基本」は devPanel.js が持つ。
+ * Storage は直接扱わない（保存が要るときは soundSettings.js の関数を呼ぶ）。
  */
 /* ozengine sample */
 import { Engine, Sound } from 'oz';

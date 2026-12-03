@@ -10,7 +10,7 @@ import { SOUND } from '../names.js';
 /**
  * @typedef {Object} BootOptions BootScene に渡すオプション
  * @property {{ width: number, height: number }} screen 解像度（背景を塗る範囲と文字の中央の位置に使う）
- * @property {string} layer 背景と文字を描くレイヤー名
+ * @property {string} layer 背景と文字を描くレイヤー名（呼ぶ側から受け取る。LAYER は参照しない）
  * @property {() => Scene} next 次の画面のシーンを作る関数（進むときに呼ぶ。新規プロジェクトでは自分の最初のシーンを作る関数に書き換える）
  */
 

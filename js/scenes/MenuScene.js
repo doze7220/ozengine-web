@@ -18,7 +18,7 @@ import { Engine, Scene } from 'oz';
 /**
  * @typedef {Object} MenuOptions MenuScene と openMenu に渡すオプション
  * @property {Screen} screen 解像度
- * @property {string} layer 暗幕と項目を描くレイヤー名
+ * @property {string} layer 暗幕と項目を描くレイヤー名（呼ぶ側から受け取る。LAYER は参照しない）
  * @property {MenuItem[]} items 項目の配列（コピーして持つ）
  */
 

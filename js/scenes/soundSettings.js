@@ -1,5 +1,6 @@
 /**
  * 責務: 土台の音の設定（ミュート・BGM の音量・効果音の音量）の保存と、Sound への反映。
+ * 土台で Storage を扱うのはこのファイルだけ。
  */
 /* ozengine sample */
 import { Sound, Storage } from 'oz';

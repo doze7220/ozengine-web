@@ -13,7 +13,7 @@ import { VIRTUAL_PAD_LAYOUT } from '../ui/virtualPadConfig.js';
 
 /**
  * @typedef {Object} WindowSceneOptions WindowScene と openWindow に渡すオプション
- * @property {string} layer 窓を描くレイヤー名
+ * @property {string} layer 窓を描くレイヤー名（呼ぶ側から受け取る。LAYER は参照しない）
  * @property {() => PlacedWindow} createWindow 窓を作って返す関数（init で1回呼ぶ）。窓の onClose で Engine.popScene() すると閉じる
  */
 
