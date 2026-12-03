@@ -1,6 +1,7 @@
 /**
  * @fileoverview 責務: requestAnimationFrame による1フレームの処理順序（入力の配信、更新、描画、デバッグ表示）の制御。
  * 時間の計算、シーンの管理、描画の中身は持たず、引数で受け取ったモジュールを呼ぶだけとする。
+ * 他のエンジンモジュールを import しない。
  */
 
 /**
@@ -49,6 +50,14 @@ export class GameLoop {
   /**
    * 1フレーム分の処理を行い、最後に次のフレームを予約する。
    * 途中で例外が起きた場合は予約されず、ループは止まる。
+   * 呼ぶ順は次のとおりで、この順を変えてはならない。
+   * 1. Time.beginFrame（時間を進め、蓄積する）
+   * 2. Input.dispatch（溜めた入力の確定と配信）
+   * 3. 蓄積がティック長に達している間（Time.consumeTick が真の間）、Scenes.update(tickLength) を繰り返す（固定ティック）
+   * 4. Layers.render（描画）
+   * 5. DebugOverlay.update と draw（FPS の計算と表示）
+   * シーン操作（切り替え、積む、戻す）があったら（Scenes.consumeChanged が真なら）Time.discardAccumulated で蓄積を捨てる。
+   * 確かめるのはフレームの始め・入力の配信の後・ティックごとの update の後の3か所で、ティックの途中で捨てたときはティックのループを抜ける。
    * @param {number} now requestAnimationFrame のコールバック引数の時刻（ミリ秒）
    * @returns {void}
    */

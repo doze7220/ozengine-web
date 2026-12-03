@@ -1,6 +1,6 @@
 /**
  * @fileoverview 責務: realDelta・gameTime・timeScale の管理と、固定ティックの蓄積。
- * 入力・描画・DOM には依存しない。
+ * 入力・描画・DOM には依存せず、他のエンジンモジュールを import しない。
  */
 
 /** 1フレームで回すティック数の上限。 */
@@ -81,6 +81,7 @@ export class Time {
 
   /**
    * フレームの開始を通知し、時間を進める。
+   * realDelta は前回の now との差（初回は 0、負になるときは 0）で、毎回求める。discardAccumulated の直後の1回は、蓄積と gameTime を進めない。それ以外のときは realDelta × timeScale を蓄積に足し（1フレームの上限は tickLength × MAX_TICKS_PER_FRAME）、gameTime にも同じ量を足す。
    * @param {number} now requestAnimationFrame のコールバック引数の時刻（ミリ秒）
    * @returns {void}
    */

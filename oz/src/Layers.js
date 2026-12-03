@@ -1,6 +1,6 @@
 /**
  * @fileoverview 責務: レイヤー順の走査、画面の消去と論理座標への拡大の設定、呼び出しごとの save / restore だけを担う。
- * レイヤー名の固定値やゲーム固有の描画は持たない。
+ * レイヤー名の固定値やゲーム固有の描画は持たず、他のエンジンモジュールを import しない。
  */
 
 /**
@@ -25,6 +25,7 @@ export class Layers {
    * 画面全体（画素数）を透明に消去し、論理座標への拡大の変換を設定してから、
    * レイヤーごとに下のシーンから順に draw を呼ぶ。全体を save / restore で閉じるため、
    * 拡大の変換は render の外へ残らない。
+   * 消去の前に変換を初期化する。拡大の変換は、縦横それぞれ Canvas の画素数 ÷ 論理解像度。
    * @param {CanvasRenderingContext2D} ctx 描画先。
    * @param {{forEachFromBottom: function(function(object): void): void}} scenes シーンスタック。
    * @param {object} time draw に渡す読み取り専用の時間情報。
