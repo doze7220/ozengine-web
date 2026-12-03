@@ -240,7 +240,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   エディタで `oz/` のファイルを開いて保存して、検出される変更（5-6 を参照）が入ったときも失敗する。そのときは置き換え直す。
 
 ### 5-6. 改行コードの扱い
-指紋を求めるときの CR（改行コードの一部、`\r`）の扱いは、`PROJECT_ARCHITECTURE.md` 4章「指紋一覧（`oz/FINGERPRINTS.txt`）の規則」を参照。一覧を読むときも、CR を取り除いてから比べる。
+指紋は、各ファイルの中身から CR（改行コードの一部、`\r`）を取り除いてから求める（5-3 のコマンドの `tr -d '\r'`）。一覧を読むときも、CR を取り除いてから比べる。
 
 *   Windows の Git は、ファイルの改行を LF と CRLF の間で自動で変えることがある（`core.autocrlf`）。コピーやクローンで改行が変わっても、同じ指紋になるので、改変していないのに照合が失敗することはない。
 *   見逃すのは、CR だけを足した・消した変更だけである。改行コードの違いはブラウザでの動作に影響しないので、許容している。
@@ -387,7 +387,7 @@ grep -rn "ozengine sample" index.html js assets
 6章で目印を消した後も、次の仕組みは `js/` に残る。ゲームの Phase の REQ で使い方を指示する（コードを書くのは Claude Code である）。
 
 **名前の置き場所（`js/names.js`）**
-*   複数の場所で使う名前を、1か所にまとめて書くファイルである。名前の4つの内訳と、書かない物（使う側のファイルに書く）は `PROJECT_ARCHITECTURE.md` 4章（`js/names.js` の行）を参照。
+*   複数の場所で使う名前を、1か所にまとめて書くファイルである。名前の4つの内訳と、書かない物（使う側のファイルに書く）は `js/names.js` の先頭の責務定義を参照。
 *   6章で見本を消した後は、`LAYER` に `main`、`KEY` に `left`・`right`・`boost` が残り、`IMAGE` と `SOUND` は空である。`main` は boot 画面が、`left`・`right`・`boost` は `js/ui/virtualPadConfig.js` が使っているので、消さずに残し、ゲームの名前を足していく。
 *   ゲームの REQ で「ブーストのキーを〇〇に変える」のように、名前の値を変えるよう指示する → 値は `js/names.js` の1か所だけが直り、その名前を使うすべての場所が変わる。
 *   レイヤーを足すときは、名前を `LAYER` に書き、奥から手前への順を `js/main.js` の `layers` に書く（`layers` に無いレイヤーには何も描かれない）。
@@ -395,7 +395,7 @@ grep -rn "ozengine sample" index.html js assets
 *   注意: 綴りを間違えて、無い名前を書く（例 `LAYER.mian`）と、書いた所ではエラーにならず、`undefined`（値が無い）になる。描かれない、鳴らない、キーが効かない、名前を渡した先で別のエラーが出る、といった形で表れる。そうなったときは、名前の綴りを確かめるよう Claude Code に伝える。
 
 **boot 画面（`js/scenes/BootScene.js`）**
-*   boot 画面の責務は `PROJECT_ARCHITECTURE.md` 4章を参照。起動したときの画面と次の画面へ進む動きは 7-2 を参照（入力の種類は `oz/ENGINE_API.md` 21章「最初の入力まで」を参照）。
+*   boot 画面の責務は `js/scenes/BootScene.js` の先頭の責務定義を参照。起動したときの画面と次の画面へ進む動きは 7-2 を参照（入力の種類は `oz/ENGINE_API.md` 21章「最初の入力まで」を参照）。
 *   表示の内容（文字、色、フォント）は `BootScene.js` の先頭の値を、次に進む画面は `js/main.js` の `next` を、ゲームの Phase の REQ で「文字を〇〇にする」「次の画面は〇〇にする」と指示して書き換える → 起動したときの画面と、押したあとの画面が変わる。
 *   ロードの画面を作るなら、ロード → boot → 本編、または boot → ロード → 本編のどちらの順にもできる（boot 画面で音を鳴らすときのロードの順と、boot 画面を離れたあとの BGM は `oz/ENGINE_API.md` 21章「最初の入力まで」を参照）。
 
@@ -405,7 +405,7 @@ grep -rn "ozengine sample" index.html js assets
 *   パッドを使わないゲームは `false` にしてよい。このときも、下の「使わないゲームでは」に挙げた5つの `.js` と画像は消さずに残してよい。
 
 **パッドの定義と描画を使う（`js/ui/virtualPadConfig.js` と `js/ui/virtualPadView.js`）**
-*   `virtualPadConfig.js` に書かれるものは `PROJECT_ARCHITECTURE.md` 4章（`js/ui/` の行の「バーチャルパッドの定義」）を参照。ゲームの REQ で「プレイのシーンでこの定義を使ってパッドを出す」と指示する → そのシーンでパッドが動く（押したときの動きは `oz/ENGINE_API.md` 24章「キーとの関係」を参照）。
+*   `virtualPadConfig.js` に書かれるものは、そのファイルの先頭の責務定義を参照。ゲームの REQ で「プレイのシーンでこの定義を使ってパッドを出す」と指示する → そのシーンでパッドが動く（押したときの動きは `oz/ENGINE_API.md` 24章「キーとの関係」を参照）。
 *   `virtualPadView.js` は、画像の読み込みと描画を担う。ロード画面で画像を読み込み、プレイのシーンの描画で呼ぶ、という使い方を REQ で指示する（流れは `oz/ENGINE_API.md` 24章「描き方の例」を参照）。
 *   配置を変えたいとき → REQ に「スティックを右へ寄せる」などと書く。`virtualPadConfig.js` の値が直り、見た目と位置が変わる。
 *   キーを変えたいとき → 指示の仕方と変わる範囲は、上の「名前の置き場所（`js/names.js`）」のとおり。割り当てるキーを増やすときは、`KEY` に名前を足し、`virtualPadConfig.js` からその名前を使う。
@@ -425,13 +425,13 @@ grep -rn "ozengine sample" index.html js assets
 *   使い方は `openWindow({ layer, createWindow })` である。`layer` には窓を描くレイヤー名を（`js/names.js` の `LAYER` の名前で渡す。例 `LAYER.main`）、`createWindow` には窓を作って返す関数（`Ui.createWindow` で窓を作り、部品を足して返す）を渡す → シーンが積まれて窓が開く。
 *   窓を閉じるやり方は `oz/ENGINE_API.md` 26章「シーンへの置き方」を参照 → 窓が閉じて、下の画面に戻る。閉じるための関数は別に無い。
 *   窓は `Engine.pushScene` で積まれる（積んだときの背面のシーンの動きは `oz/ENGINE_API.md` 6章を参照）。
-*   このシーンのパッドの登録は `PROJECT_ARCHITECTURE.md` 4章を参照（配置は `js/ui/virtualPadConfig.js` の `VIRTUAL_PAD_LAYOUT`。登録する理由は `oz/ENGINE_API.md` 26章「注意」を参照）。背面の配置が違う画面の上に置くときは、REQ でこのシーンを直すよう指示する。`virtualPad: false` のときも、そのまま使える。
+*   このシーンのパッドの登録は `js/scenes/WindowScene.js` の `init` のドキュメントコメントを参照（配置は `js/ui/virtualPadConfig.js` の `VIRTUAL_PAD_LAYOUT`。登録する理由は `oz/ENGINE_API.md` 26章「注意」を参照）。背面の配置が違う画面の上に置くときは、REQ でこのシーンを直すよう指示する。`virtualPad: false` のときも、そのまま使える。
 *   土台の設定画面と、土台が開発用パネルに足した項目は見本なので、6章で消える。開発用パネルの雛形（`js/scenes/devPanel.js`）は残る。ゲームでは自分の窓を作る関数を渡して使う。
 *   UI 部品の既定の大きさは、横長のゲームを縦に持ったスマートフォンでは小さい。26章「既定の大きさ」を見る。
 
 **開発用パネルの雛形（`js/scenes/devPanel.js`）**
 *   開発モード（7-5）のときだけ開く、開発用の窓である。開発モードでないときの動きは 7-5 を参照。
-*   はじめからあるタブ「基本」と、ゲームの部品・タブの受け入れの責務は `PROJECT_ARCHITECTURE.md` 4章を参照。「基本」では、次のことができる。
+*   はじめからあるタブ「基本」と、ゲームの部品・タブの受け入れの責務は `js/scenes/devPanel.js` の先頭の責務定義と、その下の「足し方」のコメントを参照。「基本」では、次のことができる。
     *   FPS: 今の値を見る。画面の隅への表示を出す・消す。表示の位置（左上・右上・右下・左下）を変える。
     *   速度: 今の速度を見る。停止・×0.25・×0.5・×1・×2 から選ぶ。
 *   「基本」の部品の下にゲームの部品を、「基本」の右に自分のタブを足せる。ゲームの部品は `oz/ENGINE_API.md` 26章のもの（ボタン、数値の表示など）を使う。ゲームの REQ で「開発用パネルの『基本』に、『敵を消す』のボタンを足す」「タブ『音』を足して、音量を表示する」のように指示する → パネルにその部品とタブが出る。`devPanel.js` は書き換えず、パネルを開く側のコードに書く。
@@ -635,12 +635,11 @@ import { FirstScene } from './scenes/FirstScene.js';
 *   エンジンの使い方を知るには、`oz/ENGINE_API.md` だけを見る。
 
 ### 8-2. Step 3（開発資料 `PROJECT_ARCHITECTURE.md`）
-開発資料に、次のことを書く。
-*   **フォルダ構造:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
-*   **import map:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を書く。
-*   **責務の表:** `oz/` を 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりに載せる。
+開発資料は、`template-app` の雛形の3章立て（1章「層の地図」・2章「責務の持ち主」・3章「ソースの引き方」）で書く。そのうち、エンジンについて次のことを書く。
+*   **フォルダ構造（1章）:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記（フォルダの1行の責務。雛形にはファイルごとの責務の表が無いので、`oz/` の責務はここに書く）は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
+*   **import map（1章）:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を、import してよい向きとして書く。
 *   **書き写さない:** `oz/ENGINE_API.md` の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
-*   **ゲームの REQ:** 参照してよい資料として、`oz/ENGINE_API.md` を挙げる。
+*   **ゲームの REQ（3章）:** 参照してよい資料として、`oz/ENGINE_API.md` を挙げる（ソースに置き場のない、プロジェクト全体の約束）。
 
 ### 8-3. Step 4（初回コミット）
 初回コミットに、コピーしたもの（`index.html`・`oz/`・`js/`・`assets/`）と `.claude/settings.json` を含める。コミットのメッセージに、エンジンの版を書く（例 `OZ Engine 0.1.0 を取り込む`。版の確かめ方は5章）。
