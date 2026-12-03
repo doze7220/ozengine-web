@@ -159,7 +159,7 @@
 *   各箇条は 300 字以下、本文は 5,000 字以下に収める（反映後に `node tools/check.mjs` で確かめる。今の最長は上の 291 字、次が「ファイルの一覧と責務」の 205 字で、`'tools/*.mjs'` を足しても 300 字に収まる）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: JS のソースの切り分けと共通の口（`tools/checkScan.mjs`）
+*   [x] タスク1: JS のソースの切り分けと共通の口（`tools/checkScan.mjs`）
     *   **監査** : あり（新しい仕組み。字句の切り分けの誤りが全検査の誤検出につながる）
     *   **対象ファイル** :
         *   `./tools/checkScan.mjs` :（新規）
@@ -297,7 +297,10 @@
 
 ### タスク1: JS のソースの切り分けと共通の口（`tools/checkScan.mjs`）
 *   **作業内容** :
-    *   (未記入)
+    *   `tools/checkScan.mjs` を新規作成。責務定義（2行）と、型 `SourceFile`・`Violation`・`CommentToken`・`LiteralToken`・`JsScan` の `@typedef`、`scanJs`・`lineOf`・`matchGlob` を export。内部の補助関数（`isWordChar`・`findQuoteClose`・`findExprClose`・`findTemplateClose`・`findRegexClose`）にも JSDoc を付けた。
+    *   `scanJs`: 1文字ずつ進め、行コメント・ブロックコメント・引用符の文字列（閉じる前に改行で止める）・テンプレートリテラル（`${}` は深さと入れ子の引用符・テンプレート・コメントを数えて飛ばす）・正規表現リテラルを見分ける。`code` は元と同じ長さで、コメント全体とリテラルの中身を空白にし、区切りと改行は残す。正規表現の `LiteralToken.end` はフラグを含み、`value` は区切りとフラグを除く中身（フラグも `code` では空白にした）。正規表現の判定の決め方と判定できない書き方（`)` の直後、`++`/`--` の直後、`${}` の中の正規表現）は `scanJs` の JSDoc に書いた。
+    *   確認: `node --input-type=module --check < tools/checkScan.mjs` 成功、`node --test` は `fail 0`（514 件）。`oz/`・`js/`・`test/` の全 `.js` に `scanJs` を当て、`code` の長さが元と同じことを確かめた。ネストしたテンプレート・`[/]` を含む正規表現・`a / b / c` の割り算も手で確かめた。
+    *   監査の修正: (1) 引用符の文字列の中の行継続（`\` の直後の改行）で行番号がずれる不具合を、引用符の分岐に `countLines(i, end)` を足して直した（入力 `const s = 'a\<LF>b';<LF>// c<LF>/* d */<LF>` で comments の行が `[3, 4]`）。(2) `scanJs` の JSDoc の「判定できず誤る書き方」に ASI（前の行が識別子で終わり次の行の先頭が正規表現）を足した。`oz/`・`js/`・`test/`・`tools/` の全 85 ファイルで `code` の長さが元と同じ、`--check` 成功、`node --test` は fail 0（514 件）。
 
 ### タスク2: ファイルの書き方と置き場の検査（`tools/checkSource.mjs`）
 *   **作業内容** :
