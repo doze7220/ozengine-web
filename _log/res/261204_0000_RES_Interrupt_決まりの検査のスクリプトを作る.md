@@ -215,7 +215,7 @@
         *   `node --input-type=module --check < tools/checkDocs.mjs` と `node --test`（`fail 0`）で確かめる。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、本RESの「4. 詳細作業内容」のタスク5を記載する。開発資料に影響が出る場合は、資料本体は直さず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 入口・決まりの表・ファイルの集め方（`tools/check.mjs`）
+*   [x] タスク6: 入口・決まりの表・ファイルの集め方（`tools/check.mjs`）
     *   **監査** : あり（新しい仕組み。プロジェクト固有の決まりの表と、各検査の当てはめ方）
     *   **対象ファイル** :
         *   `./tools/check.mjs` :（新規）
@@ -354,7 +354,17 @@
 
 ### タスク6: 入口・決まりの表・ファイルの集め方（`tools/check.mjs`）
 *   **作業内容** :
-    *   (未記入)
+    *   `tools/check.mjs` を新規作成（`tools/check*.mjs` の5ファイルは変えていない）。先頭は責務定義（3行以内）と、その直後のブロックコメント（使い方・書き足す手順・検査しないもの）。import は `node:fs`・`node:path`・`node:url` と `./check*.mjs` だけ。export は `RULES`・`checkFiles`・`formatViolation`・`collectFiles`・`main`（2章の口の `checkFiles`・`formatViolation` は変えていない。`collectFiles`・`main`・`RULES` は追加の export で、2章は `RULES` の export を任意としている）。
+    *   `RULES`: 2章 要件3の項目を `deepFreeze`（RegExp 以外を深く凍結）で凍結して1か所に書いた。`FORBIDDEN_TOKENS` は 12 行（責務の持ち主 5 行、利用側の基礎処理 1 行、時間の取得 3 行、windowへの追加 1 行、エンジンのDOM操作 1 行、テストのグローバル 1 行）。語の式は `(?<![\w$])語(?![\w$])` を基本にし、前に `.` を許さない `(?<![\w$.])` は、2章で「前に `.` が無い」と書いた行の語だけ（`location`（URL の行）・`Storage`・`window`（windowへの追加の行））。`localStorage`・`AudioContext`・`URLSearchParams`・`requestAnimationFrame`・`addEventListener`・`getContext`・DOM操作の語・`performance.now`・`Date.now`・`new Date()`・`Sound` の音量・`Object.assign` などは `(?<![\w$])`。`.timeStamp`・`.currentTime` は前が `.` であることを式で求める。代入は `(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])`（`==`・`===`・`=>`・`<=`・`>=`・`!=` に当たらない）。`\s*` は語と `.` の間と代入記号の前だけで、`.*` は使っていない。`NAMES` には違反の決まりの名前 `rule: '責務の持ち主'` の項目を1つ足した（2章の `{ file, scope }` に加えた。`checkNameLiterals` の第4引数に渡すため）。
+    *   `checkFiles`: 入口で BOM を除き、`\r\n` と `\r` を `\n` にそろえ、パスの `\` を `/` にそろえる。拡張子 `.js`・`.mjs` を1回だけ `scanJs` し、`checkHead`・`checkDocComments`・`checkSampleMarkers`・`checkReexportOnly`・`checkImports`（`DEPENDENCIES` の最初に合った行）・`checkForbiddenTokens`（`scope` に合い `allowedIn` に合わない）・`checkNameLiterals`・`checkTestPlacement`（JS のパスだけ）、`index.html` に `checkHead`・`checkHtmlRefs`、開発資料に `checkArchitectureDoc` を当て、パス・行の順（同じなら出た順）に並べる。`formatViolation` は `パス:行 決まりの名前: 中身`（中身の改行は空白1つ）。
+    *   `collectFiles`（`readdirSync`・`readFileSync`）は `SOURCE_ROOTS` の下の `.js`・`.mjs`、ルートの `index.html`、ルートの開発資料を集めてパスの順に並べる。`main` は合格なら `check: OK（N ファイル）` の1行、違反があれば1件1行を出して `process.exitCode = 1`。`isDirectRun` は `realpathSync.native` で比べ（win32 は大文字・小文字を区別しない）、直接実行のときだけ `main` を呼ぶ。ルートは `tools/check.mjs` の1つ上。
+    *   確認: `node --input-type=module --check < tools/check.mjs` 成功。ルートで `node tools/check.mjs` は `check: OK（92 ファイル）` の1行・終了コード 0（内訳: `oz/` 34・`js/` 25・`test/` 25・`tools/` 6・`index.html` 1・`PROJECT_ARCHITECTURE.md` 1。ファイル数は集めた数で、今のソースは1件も直していないのに合格した）。Git Bash と PowerShell（`pwsh -NoProfile -Command "node tools/check.mjs; exit $LASTEXITCODE"`）で同じ出力・終了コード 0（`| Out-Host` に通したときだけ pwsh 側の出力のコードページで日本語が化けたが、直接の出力は同じ）。所要時間は約 0.15〜0.16 秒（Git Bash の time と pwsh の Measure-Command）。`node --test` は pass 514・fail 0。
+    *   違反の確認（リポジトリは書き換えず、OS の一時フォルダに `oz/`・`js/`・`test/`・`tools/`・`index.html`・開発資料の写しを作って違反を入れ、確認後にフォルダごと消した）: `js/scenes/bad.js` に `window.localStorage`・`window.foo = 1`・JSDoc の無い関数・`performance.now()`、`oz/src/bad2.js`（CRLF の行を含む）に `oz/src/Engine.js` の import と `appendChild`、`test/helper.js`（責務定義なし）を入れて実行し、8 件が `ファイル:行 決まりの名前: 中身` の形・パスの区切り `/`・パス・行の順で出て、終了コードは 1（Git Bash と PowerShell の両方で同じ）。写しから `import` しても何も出力されず、export は `RULES,checkFiles,collectFiles,formatViolation,main`。
+    *   監査の指摘による修正（`tools/check.mjs` のみ）: (1) BOM を除く正規表現を、U+FEFF の文字そのままから `/^\uFEFF/`（バックスラッシュと u の文字）に直した。(2) 先頭のコメントの動的 import の項を、「`${` を含み、その前に `?`・`#` の無いテンプレートリテラルの動的 import（指定の全体を見ない）」と動きどおりに書き直した。(3) 名前の値の項に三項演算子の値・タグ付きテンプレートを足し、「各検査の細かい対象外は JSDoc『対象にしないもの』に書いた」と開発資料の検査の区切り（``` の囲み・`>` の引用・横線）の1項を足した。(4) 時間の取得の項に「括弧の無い new Date も拾わない」を足した。RULES・関数の口・判定は変えていない。
+    *   修正後の確認: `tools/check.mjs` と本RESに U+FEFF 0個・CR 0個。`tools/check.mjs` 247行目に `/^\uFEFF/` が文字のまま入っていることを od -c で確認。`node tools/check.mjs` は `check: OK（92 ファイル）` の1行・終了コード 0。`node --input-type=module --check < tools/check.mjs` 成功。`node --test` は fail 0。
+    *   2回目の監査の指摘による修正: (1) 上の2項目がタスク3の欄の末尾に入っていたのを、この欄へ移した（タスク3の欄は HEAD と同じに戻したことを diff で確認）。(2) `tools/check.mjs` の先頭のコメントの「名前の値の直書き」の項で、三項演算子の値を「名前の値の置き場（js/names.js）の三項演算子の値（名前の値として集めない）」と集める側に限った書き方にした（js/ で三項演算子の値として直書きすれば違反になる）。表 `RULES` と関数の処理は変えていない。
+    *   2回目の修正後の確認: `tools/check.mjs` と本RESに U+FEFF 0個・CR 0個。`node tools/check.mjs` は `check: OK（92 ファイル）` の1行・終了コード 0。`node --input-type=module --check < tools/check.mjs` 成功。`node --test` は fail 0。
+    *   開発資料への影響: なし（`tools/` の追加は最終タスクの更新予定のとおり）。
 
 ### タスク7: 自動テストの前半（`test/check.test.js` を作る。書き方と置き場・開発資料）
 *   **作業内容** :
@@ -383,4 +393,5 @@
 * **ファイルの責務定義にある細かい import の制限は表に入れない**: `UiButton` などの「UiSpec・UiMetrics・UiRect だけを import する」や、`Engine` の「Assets・Sound・Storage を import しない」は、開発資料の層の地図に無いファイル単位の決まりなので、表 `DEPENDENCIES` には入れない（層の地図の範囲だけを検査する）。必要なら後で表に行を足せる。ただし、開発資料2章の「ほかで `Storage` を呼ばず、`Sound` の音量に代入しない」は、`責務の持ち主` の語の検査で `oz/` も見る（2章 要件2 (4)）ので、Engine.js などが `Storage` を使えばそちらで違反になる。
 * **字句の切り分けの限界**: 正規表現リテラルと割り算の `/` は直前の文字・語で見分けるため、`if (x) /re/.test(s)` のような書き方は誤って割り算とみなす。今のソースと検査のスクリプト・テストにはその書き方が無い。テンプレートリテラルの `${}` の中はテンプレートの中身として扱い、検査しない。
 * **関係する範囲の外で読んだもの**: 表を持つファイルの先頭のコメントの書き方を見るため `oz/src/UiPartKinds.js` の1〜40行、サンプルの目印と宣言の並びを確かめるため `js/scenes/BootScene.js` の20〜32行・70〜92行を読んだ。また、今のソースが各検査に合格するかを確かめるため、`oz/`・`js/`・`test/` の全体に対して語（`localStorage`・`AudioContext`・`location`・`performance`・`window.`・`appendChild` など）と import 文と宣言の行を grep し、当たった行だけを見た（中身の動きは読んでいない）。
+* **(タスク6) 表の式の目視推奨**: `URL の読み取り` の `window|document|globalThis|self` の `.location` は前に `.` を許す（`this.self.location` や `a.document.location` にも当たる。2章でこの行に「前に `.` が無い」と書いていないため）。`window[…]` への代入は括弧の中に `]` を含む書き方（`window[a[0]] = 1`）を拾わない。`NAMES` に `rule` を足したので、`NAMES` の形を変えるときは `checkFiles` と合わせる。`tools/check.mjs` 先頭のコメントの「検査しないもの」にこれらを書いた。
 * **`tools/` と指紋の一覧**: `tools/` は `oz/` の外なので、`oz/FINGERPRINTS.txt` とそのテストには影響しない。
