@@ -15,6 +15,9 @@
  *  - index.html の import map を変えたら IMPORT_MAP。
  *  - 開発資料の大きさの目安・本文の始まりの見出しの形を変えたら DOC_LIMITS。
  *  - 自動テストの名前の規則を変えたら TEST_PLACEMENT。
+ *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENT_CONSTS。
+ *  - 開発資料の分冊の名前（PROJECT_ARCHITECTURE_<領域>.md）を変えたら DOC_FILE_PATTERN。
+ *  - ルートの HTML の入口（index.html のような起動ページ）を足したら HTML_FILES。
  *  - 語の式を書くときは、語の前後に区切り (?<![\w$]) と (?![\w$]) を付ける（\b は $ を語の文字として扱わない）。
  *    前に `.` を許さないのは、`Storage`・`location`・`window`（windowへの追加の行）のように、`.` の後ろの同名のプロパティを使っていても違反にしない語だけ。
  *  - 決まりを足した・変えたときは、test/check.test.js に違反あり・なしのテストを足す。
