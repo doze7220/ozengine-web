@@ -193,7 +193,7 @@
         *   `node --input-type=module --check < tools/checkDeps.mjs` と `node --test`（`fail 0`）で確かめる。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、本RESの「4. 詳細作業内容」のタスク3を記載する。開発資料に影響が出る場合は、資料本体は直さず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 語の検査（`tools/checkTokens.mjs`）
+*   [x] タスク4: 語の検査（`tools/checkTokens.mjs`）
     *   **監査** : あり（新しい仕組み。責務の持ち主の判定）
     *   **対象ファイル** :
         *   `./tools/checkTokens.mjs` :（新規）
@@ -331,7 +331,14 @@
 
 ### タスク4: 語の検査（`tools/checkTokens.mjs`）
 *   **作業内容** :
-    *   (未記入)
+    *   `tools/checkTokens.mjs` を新規作成。責務定義（2行）。`./checkScan.mjs`（`lineOf`）だけを import。`checkForbiddenTokens`・`collectNameValues`・`checkNameLiterals` を export し、内部の補助関数（`shown`・`prevNonSpace`・`wordEndingAt`・`isModuleSpecifier`・`isPlainString`）と定数にも JSDoc を付けた。語の一覧・ファイル名・範囲は持たない（式・決まりの名前・説明・名前の値・規則名は引数）。
+    *   `checkForbiddenTokens`: `row.patterns` を `g` 付きの写し（`new RegExp(source, flags)`）にして `scan.code` に `matchAll` で当て、当たった位置の行に `rule`＝`row.rule`、中身＝`row.message: 当たった文字列`（空白は1つにし 60 字で切る）の違反を出す。位置の順に返す。語の前後の区切り・前に `.` を許すかは行ごとに式を書く側（タスク6の `FORBIDDEN_TOKENS`）が決め、このモジュールは区切りを足さない（特定の式の形を前提にしない）。当たるたびにその位置の行に1件出す。コメント・文字列・テンプレート・正規表現の中は `code` で空白なので使っていることにしない。
+    *   `collectNameValues`: 直前（空白・コメントを除く）が `:` の、`${` を含まない引用符・テンプレートの文字列（空でないもの）の中身を集める。`:` から前へ `{`・`,`・`;`・`(`・`[`・`}` までの間に `?` があれば三項演算子の `:` とみなして集めない（RES 2章の「直前が `:`」から拾わない側に絞った。2章は書き換えない）。タグ付きテンプレート（開きの直前、空白・改行・コメントを除いた文字が識別子・`)`・`]`）も集めない。
+    *   `checkNameLiterals`: 引用符の文字列と `${` を含まないテンプレート（タグ付きを除く）の中身の全体が `values` にあれば違反（中身は `名前の値 "…" を直書きしています`）。import・export の指定（直前の語が `from`・`import`、または `import(`。前が `.` の `Array.from(` は指定でない）と、import 属性の値 `with { type: 'json' }`（`assert` も）は除く。`values` が空なら何も出さない。
+    *   JSDoc の「対象にしないもの」に書いたもの: コメント・文字列・テンプレート（`${}` の中）・正規表現の中の語、組み立てた語、式が拾わない書き方（別名経由の参照・`window['local' + 'Storage']` など）、配列の要素・`=` で代入した文字列・キー・組み立てた文字列・三項演算子の値・正規表現（名前の値の収集）、一部だけ一致する文字列・組み立てた文字列・`${}` を含むテンプレート・タグ付きテンプレート・import の指定・import 属性（直書きの判定）。エスケープは解かず元の文字のまま比べること、別の意味で同じ文字列・引用符で書いたキーも違反になることも書いた。
+    *   確認（仮スクリプトは OS の一時フォルダに置き、確認後に消した）: RES 2章の範囲と表の値（`FORBIDDEN_TOKENS` の (4)・(5) の 12 行に相当する式と `scope`・`allowedIn`、`NAMES`）を引数にして、`oz/`・`js/`・`test/`・`tools/` の `.js`・`.mjs` 88 本（`tools/checkTokens.mjs` 自身を含む）に当て、違反 0 件（`js/names.js` から集めた名前の値は 13 個）。違反になる小さな入力: `window.localStorage`・`canvas.getContext`・`window.addEventListener`・`el.appendChild`・`el.innerHTML`（前に `.` を許す語の式）、`localStorage` の使用・同じ式が2行に出る入力（2件）、`location.search`、`Sound.bgmVolume = 1`・`Sound.seVolume += 2`、`window.foo = 1`・`window["a"] ||= 2`・`Object.assign(window, {})`、`globalThis.foo = 1`、`new Date()`・`Date.now()`、直書きの `'ArrowLeft'`・`` `ui` ``、`from('ui')`（関数呼び出しは指定でない）、`Array.from('ui')`。違反にならない似た入力: `x.localStorage`（前の `.` を許さない形の式でのテスト結果）・`localStorageFake`・`$localStorage`、コメント・文字列・テンプレート・正規表現の中の `localStorage`、`location.x`・`foo.location.search`、`Sound.bgmVolume === 1`・アロー関数の引数・読み取り、`this.window.x = 1`・`a.window.x = 1`・`mywindow.x = 1`・`window.foo === 1`、`globalThis.window = {}`、`new Date(0)`・`myDate.now()`、`'ArrowLeft2'`・`'u' + 'i'`・`` `ui${1}` ``・`'x ui'`、`import a from 'ui'`・`import 'main'`・`export * from 'ui'`・`import('main')`・`with { type: 'json' }`、コメント・正規表現の中、タグ付きテンプレート（`String.raw` のもの・タグと開きの間に改行・コメントがあるもの）、値の集合が空。収集は `{ a: 'x', b: { c: `y` }, 'd': "z" }` が x・y・z、三項演算子・配列・`=`・コメント・空文字・`${}` 付き・タグ付きは集めない。表の正規表現（`g` なしの式）の `lastIndex` が動かないことも確認。全 26 項目が期待どおり。`--check` 成功、`node --test` は pass 514・fail 0。
+    *   監査後の修正: (1) 語の式の前の `.` の扱いは、2章で「前に `.` が無い」と書いた行（`Storage`・`location`・`window` など）だけ `(?<![\w$.])`、ほかの語（`localStorage`・`AudioContext`・`URLSearchParams`・`requestAnimationFrame`・`addEventListener`・`getContext`・DOM操作の語）は `(?<![\w$])` とし、行ごとに表が決める形にした（JSDoc の書き方も中立にした）。(2) `isPlainString` はタグの判定に `prevNonSpace` の文字を使い、`String.raw` 付き・タグと開きの間に改行やコメントがあるものもタグ付きとして扱う。(3) `checkForbiddenTokens` の JSDoc を「当たるたびに1件」に直した。確認（仮スクリプトはリポジトリの外、確認後に消した）: 2章 (4)・(5) の各行を2章の文面どおりの式（前に `.` を許すかは行ごと）にして `oz/`・`js/`・`test/`・`tools/` の 88 本に当て違反 0 件。`js/` で `window.localStorage`・`canvas.getContext`・`window.addEventListener` は各1件、`oz/` の `el.appendChild`・`el.innerHTML` は各1件、`String.raw` 付き・タグ直後の改行・`x /* c */` の後のテンプレートは 0 件（素のテンプレートと引用符の文字列は各1件）、`js/names.js` の名前の値は 13 個。`--check` 成功、`node --test` は pass 514・fail 0。
+    *   開発資料への影響: なし。
 
 ### タスク5: 開発資料の大きさの検査（`tools/checkDocs.mjs`）
 *   **作業内容** :
@@ -358,6 +365,7 @@
     *   (未記入)
 
 ## 5. 懸念事項・要確認ポイント
+* **(タスク4) 語の式の区切りはタスク6の表で守る**: `checkForbiddenTokens` は区切りを足さず、表の式をそのまま `code` に当てる。タスク6の `FORBIDDEN_TOKENS` の式は、前に `.` を許すかを行ごとに書くこと。2章 (4)・(5) で「前に `.` が無い」と書いた行の語（`Storage`・`location`・`window` など）だけ `(?<![\w$.])…(?![\w$])`、ほかの語（`localStorage`・`AudioContext`・`webkitAudioContext`・`URLSearchParams`・`requestAnimationFrame`・`addEventListener`・`getContext`・DOM操作の語など。持ち主自身が `window.localStorage` や `new window.AudioContext()` と書く）は `(?<![\w$])…(?![\w$])`（`window.localStorage`・`canvas.getContext` にも当たる）で書くこと。`.timeStamp`・`.currentTime` のように前が `.` であることを求める語は式の側で書く。目視推奨: 収集の三項演算子の除外は粗い（`?` が `:` の前の区切りまでにあれば除く）。
 * **`resume()` は検査しない**: 開発資料2章の「`resume()` を呼ばない」は、メソッド名が一般的（ゲームの一時停止の再開などにも使える名前）で、呼ぶ相手が `AudioContext` かをコードから判定できないため、検査しない（`AudioContext` の作成は語 `AudioContext` で見る）。先頭のコメントの「検査しないもの」に書く。
 * **名前の値の直書きは、別の意味で同じ文字列を書いても違反になる**: `js/names.js` の値（今は `'main'`・`'ui'`・`'se'`・`'ArrowLeft'` など）と文字列リテラルの全体が一致すると、意味が違っても違反になる。今の `js/` には無いが、`'main'`・`'ui'` のような短い値は将来ぶつかりうる。範囲は `js/` の文字列リテラルの全体の一致（import の指定を除く）に絞った。ぶつかって作業が止まるようなら、この行を「検査しないもの」に移す判断が要る。
 * **`test/` を責務の持ち主の対象にしない**: `test/Storage*.test.js` は偽の `localStorage` を変数名・プロパティ名に使う（`const localStorage = createFakeLocalStorage()` など）。開発資料2章の「ほかで使わない」を、持ち主のテストを除くと読んで、責務の持ち主・時間の取得・`window` への追加の検査を `oz/`・`js/` だけに当てる。開発資料の文面にはテストの扱いが書かれていない（決まりの側に書き足すかは発注者の判断）。
