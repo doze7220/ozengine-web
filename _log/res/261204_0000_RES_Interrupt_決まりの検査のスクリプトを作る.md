@@ -253,7 +253,7 @@
             *   どの場合も、直したファイル・理由を「4. 詳細作業内容」のタスク7に書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、本RESの「4. 詳細作業内容」のタスク7を記載する。開発資料に影響が出る場合は、資料本体は直さず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 自動テストの後半（`test/check.test.js` に足す。import の向き・語の検査）
+*   [x] タスク8: 自動テストの後半（`test/check.test.js` に足す。import の向き・語の検査）
     *   **監査** : あり（新しいテスト。責務の持ち主と import の向きの確かめ方）
     *   **対象ファイル** :
         *   `./test/check.test.js` :（更新。タスク7のテストと補助関数は変えずに足す）
@@ -386,7 +386,17 @@
 
 ### タスク8: 自動テストの後半（`test/check.test.js` に足す。import の向き・語の検査）
 *   **作業内容** :
-    *   (未記入)
+    *   `test/check.test.js` に足した（タスク7のテストと補助関数は変えていない。`tools/` は変えていない）。補助関数 `flagged`・`importHits`・`ownerHits`（JSDoc 付き。違反が出た本文の行の中身を取り出す）を足した。import は変えていない。
+    *   テストは 22 件増え、`test/check.test.js` は 58 件（`node --test` 全体は 550 件から 572 件になり、pass 572・fail 0）。期待値は本RES 2章と、4章・5章に記録した狭め・扱いに合わせた。
+        *   `importの向き`（8件）: `js/` → `oz`・`./names.js`・`assets/sprites/ship.js`・`/js/…`・`export … from` で合格／`../../oz/src/Engine.js`・`node:fs`・`lodash`・`oz/src/Time.js`（解決できない）・`test/` は違反（行も確認）。`oz/src/` の層（Time → Scene 違反、UiButton → UiRect 合格・Engine 違反、Assets → Sound 合格・Time 違反、Engine → Ui・CanvasCache 合格）。`test/` → `oz/src/`・`tools/`・`node:test`・`node:assert/strict` で合格、`oz/index.js`・`js/` は違反。`tools/` → `oz/index.js` と `oz/` → `test/` は違反。複数行の import・`import { from } from`・セミコロン無しの `export { a }` の次の行。動的 import: クエリ付きのテンプレート（`?v=${x}`・`#h${x}`）は前までで照合して違反、`./Ui${n}.js`・`../${dir}/x.js`・`${a}/x.js`・`?${x}`・式だけ・`+` のつなぎは取り出さず合格。コメント・JSDoc の `import(…)`・文字列・テンプレート・正規表現の中、`import.meta`・`x.import(…)`・`important(…)`・`export const from` は取り出さない。`index.html` は `src`・`href`・引用符の無い値・大文字の `SRC`・`type=importmap`（引用符の有無）が `test/`・`tools/` を指すと違反（行も確認）、HTML コメント・`data-src`・`importmap-x`・スキーム付き URL・`./testing/` は合格。
+        *   `責務の持ち主`（6件）: `localStorage`（`js/`・`oz/src/Engine.js` で違反、`window.localStorage`・`x.localStorage` も違反、`oz/src/Storage.js`・`test/` で合格、コメント・文字列・テンプレート・正規表現・`localStorageFake` で合格）、`AudioContext`（`new window.AudioContext()`・`webkitAudioContext` を含む。`js/`・`oz/src/Assets.js` で違反、`oz/src/Sound.js` で合格）、URL（`URLSearchParams`・`location.search` など8通り。`js/main.js` と `test/` で合格、`location.x`・`foo.location.search` は合格）、`Storage`（`js/`・`oz/src/Engine.js` で違反、`soundSettings.js`・`oz/src/Storage.js`・`oz/index.js` の再export で合格、`x.Storage`・`myStorage`・`Storage2`・文字列・コメントは合格、`localStorage` は `localStorage` の1件だけ）、`Sound` の音量（`=`・`+=`・`??=`・空白入りで違反、`oz/src/Sound.js`・`soundSettings.js` で合格、`===`・`==`・`>=`・`<=`・`!=`・読み取り・`MySound` は合格）、名前の値の直書き（`'ArrowLeft'`・`"ui"`・`` `main` ``・`Array.from('ui')`・`from('ui')` と、`js/` の三項演算子の値が違反。`KEY.left`・`'ArrowLeft2'`・`` String.raw `ui` ``・`${` 付き・組み立て・import の指定・コメント・正規表現の中は合格。`oz/`・`test/`・`js/names.js` が入力に無いときは判定しない。名前の置き場の三項演算子の値は集めない）。
+        *   語の検査（6件）: `利用側の基礎処理`（`js/` の `requestAnimationFrame`・`window.addEventListener`・`canvas.getContext` は違反、`oz/src/` は対象外、`js/` の `requestAnimationFrame` は `時間の取得` に出ない）、`時間の取得`（`performance.now`・`Date.now`・`new Date()`・`new Date( )`・`.timeStamp` は `js/`・`oz/src/Engine.js` で違反、`GameLoop.js`・`Time.js`・`test/` で合格、`new Date(0)`・`myDate.now()` は合格／`.currentTime` は `Sound.js` で合格・ほかで違反／`oz/` の `requestAnimationFrame`）、`windowへの追加`（7通りの違反、比較・`this.window.x = 1`・`a.window.x = 1`・`mywindow.x` は合格、`test/` は対象外）、`エンジンのDOM操作`（9通りの違反、`document.createElement('canvas')`・`innerHTMLFake` は合格、`js/`・`test/` は対象外）、`テストのグローバル`（`globalThis.foo = 1`・`windowX` は違反、`globalThis.window = {}` は合格、`js/` は対象外）。
+        *   共通（2件）: 前に `.` を許す語（`window.localStorage`・`canvas.getContext`）は違反にし、コメント・文字列・テンプレート・正規表現・`String.raw` 付きの語は `js/`・`oz/src/` のどちらでも使っていることにしない。CRLF・CR・BOM・BOM 付き CRLF の入力で、import・語の検査の結果と行番号が LF と同じ。
+    *   確認: `node --input-type=module --check < test/check.test.js` 成功。`node --test`（引数なし）は tests 572・pass 572・fail 0。`node tools/check.mjs` は `check: OK（93 ファイル）`（`test/check.test.js` 自身を含む）。`test/check.test.js` と本RESに U+FEFF 0個・CR 0個をバイトで確かめた。`'\n'`（`join('\n')`）・`'js\\a.js'`・正規表現の文字列の `\\/` は意図どおりのバックスラッシュで入っている（od -c で確認）。
+    *   `tools/` の更新: なし。最初の実行で22件すべてが期待どおり通り、2章と違う判定は見つからなかった（検査のモジュールの誤りも、テストの書き漏れの違反も無し）。
+    *   書き方で踏んだこと: ヒアドキュメントで書いたテストの `'\uFEFF'` のエスケープ2か所が、実際の U+FEFF に変わっていた（1行に2文字）。OS の一時フォルダの node スクリプトで、バックスラッシュを `String.fromCharCode(92)` で作って `\uFEFF` の6文字に直し、0個を確かめた。バックスラッシュを含む行は、ヒアドキュメント（引用符付きの区切り）で書くと崩れなかった。
+    *   開発資料への影響: なし（`tools/` の追加は最終タスクの更新予定のとおり）。
+    *   監査指摘の修正: `test/check.test.js` 2行目の責務定義に import の向き・語を加え、上の「語の検査（7件）」を6件に直した。
 
 ### タスク9: 憲法の検査コマンドを書き換える
 *   **作業内容** :

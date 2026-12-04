@@ -1,5 +1,5 @@
 /**
- * 責務: tools/check.mjs（checkFiles・formatViolation）の自動テスト。書き方と置き場・開発資料の検査を、文字列の入力だけで確かめる。
+ * 責務: tools/check.mjs（checkFiles・formatViolation）の自動テスト。書き方と置き場・import の向き・語・開発資料の検査を、文字列の入力だけで確かめる。
  * ファイルは書かず、入力は { path, text } の配列で渡す。
  */
 import { test } from 'node:test';
@@ -586,4 +586,407 @@ test('formatViolation: パス:行 決まりの名前: 中身 の1行になる', 
   const real = checkFiles([{ path: 'js/a.js', text: makeJs([PRELUDE, 'function f() {}']) }]);
   assert.equal(real.length, 1);
   assert.match(formatViolation(real[0]), /^js\/a\.js:5 ドキュメントコメント: [^\n]+$/);
+});
+
+/**
+ * 1つの JS のファイルを検査し、ある決まりの名前の違反が出た本文の行（文字列）を、結果の順に取り出す。
+ * @param {string} path ファイルのパス
+ * @param {string} rule 決まりの名前
+ * @param {string[]} body 責務定義の次から並べる本文の行
+ * @returns {string[]} 違反の行の中身（同じ行に2件あれば2回入る）
+ */
+function flagged(path, rule, body) {
+  return linesOf(path, makeJs(body), rule).map((n) => body[n - HEAD_LINES - 1]);
+}
+
+/**
+ * import の向きの検査で、違反が出た本文の行を取り出す。
+ * @param {string} path ファイルのパス
+ * @param {string[]} body 本文の行
+ * @returns {string[]} 違反の行の中身
+ */
+function importHits(path, body) {
+  return flagged(path, 'importの向き', body);
+}
+
+/**
+ * 責務の持ち主の検査で、違反が出た本文の行を取り出す。
+ * @param {string} path ファイルのパス
+ * @param {string[]} body 本文の行
+ * @returns {string[]} 違反の行の中身
+ */
+function ownerHits(path, body) {
+  return flagged(path, '責務の持ち主', body);
+}
+
+test('importの向き: js/ は oz・js/・assets/ だけを import してよい', () => {
+  const body = [
+    "import { Engine } from 'oz';",
+    "import { LAYER } from './names.js';",
+    "import ship from 'assets/sprites/ship.js';",
+    "import { a } from '../a.js';",
+    "import b from '/js/b.js';",
+    "import '../../oz/index.js';",
+    "export { c } from './c.js';",
+    "export * from './d.js';",
+  ];
+  assert.deepEqual(importHits('js/scenes/A.js', body), []);
+});
+
+test('importの向き: js/ から oz/src/・node:・知らない裸の指定・test/ は違反（その行）', () => {
+  const body = [
+    "import { E } from '../../oz/src/Engine.js';",
+    "import fs from 'node:fs';",
+    "import _ from 'lodash';",
+    "import t from '../../test/x.test.js';",
+    "import u from 'oz/src/Time.js';",
+    "export * from '../../oz/src/Time.js';",
+    "import ok from './ok.js';",
+  ];
+  assert.deepEqual(importHits('js/scenes/A.js', body), body.slice(0, 6));
+  assert.deepEqual(linesOf('js/scenes/A.js', makeJs(body), 'importの向き'), [4, 5, 6, 7, 8, 9]);
+  const vs = checkFiles([{ path: 'js/scenes/A.js', text: makeJs(body.slice(0, 1)) }]).filter((v) => v.rule === 'importの向き');
+  assert.equal(vs.length, 1);
+  assert.equal(vs[0].path, 'js/scenes/A.js');
+  assert.equal(vs[0].line, 4);
+  assert.equal(typeof vs[0].message, 'string');
+});
+
+test('importの向き: oz/src/ の層（Time・Ui*・Assets・Engine・index.js）の向き', () => {
+  assert.deepEqual(importHits('oz/src/Time.js', ["import { S } from './Scene.js';"]), ["import { S } from './Scene.js';"]);
+  assert.deepEqual(importHits('oz/src/UiButton.js', ["import { R } from './UiRect.js';"]), []);
+  assert.deepEqual(importHits('oz/src/UiButton.js', ["import { E } from './Engine.js';"]), ["import { E } from './Engine.js';"]);
+  assert.deepEqual(importHits('oz/src/Assets.js', ["import { S } from './Sound.js';"]), []);
+  assert.deepEqual(importHits('oz/src/Assets.js', ["import { T } from './Time.js';"]), ["import { T } from './Time.js';"]);
+  assert.deepEqual(importHits('oz/src/Engine.js', ["import { Ui } from './Ui.js';", "import { C } from './CanvasCache.js';"]), []);
+  assert.deepEqual(importHits('oz/index.js', ["export { Engine } from './src/Engine.js';"]), []);
+  assert.deepEqual(importHits('oz/src/Time.js', ["import { x } from '../index.js';"]), ["import { x } from '../index.js';"]);
+});
+
+test('importの向き: test/ は oz/src/・tools/・node: に向けてよく、oz/index.js は違反。tools/・oz/ は向きが限られる', () => {
+  const ok = [
+    "import { T } from '../oz/src/Time.js';",
+    "import { c } from '../tools/check.mjs';",
+    "import { test } from 'node:test';",
+    "import assert from 'node:assert/strict';",
+  ];
+  assert.deepEqual(importHits('test/a.test.js', ok), []);
+  assert.deepEqual(importHits('test/a.test.js', ["import { Engine } from '../oz/index.js';", "import { N } from '../js/names.js';"]), [
+    "import { Engine } from '../oz/index.js';",
+    "import { N } from '../js/names.js';",
+  ]);
+  assert.deepEqual(importHits('tools/x.mjs', ["import { a } from './checkScan.mjs';", "import fs from 'node:fs';"]), []);
+  assert.deepEqual(importHits('tools/x.mjs', ["import { Engine } from '../oz/index.js';"]), ["import { Engine } from '../oz/index.js';"]);
+  assert.deepEqual(importHits('oz/src/Time.js', ["import { a } from '../../test/a.test.js';"]), ["import { a } from '../../test/a.test.js';"]);
+  assert.deepEqual(importHits('oz/index.js', ["export * from '../test/a.test.js';"]), ["export * from '../test/a.test.js';"]);
+});
+
+test('importの向き: 複数行の import も取り出し、from という名前の取り込みも見る', () => {
+  const multi = ['import {', '  a,', '  b,', "} from '../../oz/src/Engine.js?x=1';", 'const z = 1;'];
+  assert.equal(linesOf('js/scenes/A.js', makeJs(multi), 'importの向き').length, 1);
+  assert.deepEqual(importHits('js/scenes/A.js', ['import {', '  a,', "} from '../../oz/index.js';"]), []);
+  assert.deepEqual(importHits('js/scenes/A.js', ["import { from } from '../../oz/index.js';", "export { from } from './x.js';"]), []);
+  assert.deepEqual(importHits('js/scenes/A.js', ["import { from } from '../../oz/src/C.js';"]), ["import { from } from '../../oz/src/C.js';"]);
+  const noSemi = ['export { a }', "import b from '../../oz/src/C.js'"];
+  assert.deepEqual(importHits('js/scenes/A.js', noSemi), ["import b from '../../oz/src/C.js'"]);
+});
+
+test('importの向き: 動的 import はクエリ付きのテンプレートだけ前までで照合し、${ を含む指定はそれ以外では取り出さない', () => {
+  const bad = [
+    'const a = await import(`../../oz/src/Engine.js?v=${x}`);',
+    'const b = await import(`../../oz/src/Engine.js#h${x}`);',
+    "const c = await import('../../oz/src/Engine.js');",
+    'const d = await import(`../../oz/src/Engine.js`);',
+  ];
+  assert.deepEqual(importHits('js/scenes/A.js', bad), bad);
+  const ok = [
+    'const a = await import(`../../oz/index.js?v=${x}`);',
+    'const b = await import(`./B${n}.js`);',
+    'const c = await import(`?${x}`);',
+    'const d = await import(name);',
+    "const e = await import('../../oz/src/E.js' + x);",
+    'const f = await import(`${a}/x.js`);',
+  ];
+  assert.deepEqual(importHits('js/scenes/A.js', ok), []);
+  assert.deepEqual(importHits('oz/src/Time.js', ['const n = await import(`./Ui${n}.js`);']), []);
+  assert.deepEqual(importHits('js/main.js', ['const m = await import(`../${dir}/x.js`);', 'const o = await import(`../../oz/src/${n}.js`);']), []);
+  assert.deepEqual(importHits('test/a.test.js', ['const m = await import(`../oz/src/Storage.js?v=${n}`);']), []);
+  assert.deepEqual(importHits('test/a.test.js', ['const m = await import(`../oz/index.js?v=${n}`);']), ['const m = await import(`../oz/index.js?v=${n}`);']);
+});
+
+test('importの向き: コメント・JSDoc の型・文字列・正規表現・別の語の中の import は取り出さない', () => {
+  const body = [
+    "// import x from '../../oz/src/E.js';",
+    "/* import y from '../../oz/src/E.js'; */",
+    "/** @type {import('../../oz/src/Scene.js').Scene} */",
+    "const s = \"import x from '../../oz/src/E.js'\";",
+    "const t = 'import(\"../../oz/src/E.js\")';",
+    'const u = `import z from "../../oz/src/E.js"`;',
+    "const r = /import q from '..\\/..\\/oz\\/src\\/E.js'/;",
+    'const m = import.meta.url;',
+    "const o = x.import('../../oz/src/E.js');",
+    "important('../../oz/src/E.js');",
+    "reimport('../../oz/src/E.js');",
+    "exportable('../../oz/src/E.js');",
+    "export const from = 'x';",
+    'export function from2() {}',
+    "const obj = { import: 'a', export: 'b' };",
+  ];
+  assert.deepEqual(importHits('js/scenes/A.js', body), []);
+});
+
+test('importの向き: index.html の src・href・import map が test/・tools/ を指すと違反', () => {
+  const html = (lines) => hits([{ path: 'index.html', text: ['<!-- 責務: x -->', ...lines].join('\n') + '\n' }], 'importの向き');
+  assert.deepEqual(html(['<script src="./test/a.js"></script>']), ['index.html:2']);
+  assert.deepEqual(html(['<p>', "<link href='/tools/x.css'>"]), ['index.html:3']);
+  assert.deepEqual(html(['<script src=./test/a.js></script>']), ['index.html:2']);
+  assert.deepEqual(html(['<script SRC="./test/a.js"></script>']), ['index.html:2']);
+  assert.deepEqual(html(['<script type="importmap">', '{"imports":{"t":"./test/z.js"}}', '</script>']), ['index.html:3']);
+  assert.deepEqual(html(['<script type=importmap>', '{"imports":{"t":"./tools/z.js"}}', '</script>']), ['index.html:3']);
+  assert.deepEqual(html(['<script type="importmap">', '{"imports":{"oz":"./oz/index.js","assets/":"./assets/"}}', '</script>']), []);
+  assert.deepEqual(html(['<script type="module" src="./js/main.js"></script>', '<img src="assets/a.png">']), []);
+  assert.deepEqual(html(['<!-- <script src="test/a.js"></script> -->', '<div data-src="test/a.js"></div>']), []);
+  assert.deepEqual(html(['<script type="importmap-x">', '{"imports":{"t":"./test/z.js"}}', '</script>']), []);
+  assert.deepEqual(html(['<script src="https://example.com/test/a.js"></script>', '<a href="./testing/a.html">a</a>']), []);
+  assert.deepEqual(hits([{ path: 'README.md', text: '<script src="test/a.js"></script>\n' }], 'importの向き'), []);
+});
+
+test('責務の持ち主: localStorage は oz/src/Storage.js だけ。前に . があっても、コメント・文字列の中でも見分ける', () => {
+  const bad = ["const a = localStorage.getItem('k');", 'const b = window.localStorage;', 'const c = x.localStorage;'];
+  assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Engine.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Storage.js', bad), []);
+  assert.deepEqual(ownerHits('test/Storage.test.js', bad), []);
+  const ok = [
+    '// localStorage',
+    '/* localStorage */',
+    "const a = 'localStorage';",
+    'const b = "window.localStorage";',
+    'const c = `localStorage`;',
+    'const d = /localStorage/;',
+    'const localStorageFake = 1;',
+    'const $localStorage = 1;',
+  ];
+  assert.deepEqual(ownerHits('js/scenes/x.js', ok), []);
+});
+
+test('責務の持ち主: AudioContext の作成は oz/src/Sound.js だけ', () => {
+  const bad = ['const a = new AudioContext();', 'const b = new window.AudioContext();', 'const c = new webkitAudioContext();'];
+  assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Assets.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Sound.js', bad), []);
+  assert.deepEqual(ownerHits('js/scenes/x.js', ['// AudioContext', "const a = 'AudioContext';", 'const MyAudioContextX = 1;']), []);
+});
+
+test('責務の持ち主: URL の読み取りは js/main.js だけ。変数の location.x は対象にしない', () => {
+  const bad = [
+    'const a = new URLSearchParams(x);',
+    'const b = location.search;',
+    'const c = location.hash;',
+    'const d = location.pathname;',
+    'const e = window.location.href;',
+    'const f = document.URL;',
+    'const g = document.documentURI;',
+    'const h = self.location;',
+  ];
+  assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Engine.js', bad), bad);
+  assert.deepEqual(ownerHits('js/main.js', bad), []);
+  assert.deepEqual(ownerHits('test/a.test.js', bad), []);
+  const ok = ['const a = location.x;', 'const b = foo.location.search;', "const c = 'location.search';", '// location.search', 'const d = mylocation.search;'];
+  assert.deepEqual(ownerHits('js/scenes/x.js', ok), []);
+});
+
+test('責務の持ち主: Storage の呼び出しは js/scenes/soundSettings.js だけ。localStorage・x.Storage・myStorage は別', () => {
+  const bad = ['const a = Storage.open(x);'];
+  assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Engine.js', bad), bad);
+  assert.deepEqual(ownerHits('js/scenes/soundSettings.js', bad), []);
+  assert.deepEqual(ownerHits('oz/src/Storage.js', bad), []);
+  assert.deepEqual(ownerHits('oz/index.js', ["export { Storage } from './src/Storage.js';"]), []);
+  const ok = ['const a = x.Storage;', 'const b = myStorage;', "const c = 'Storage';", '// Storage.open()', 'const d = Storage2;'];
+  assert.deepEqual(ownerHits('js/scenes/x.js', ok), []);
+  const vs = checkFiles([{ path: 'js/scenes/x.js', text: makeJs(['const a = localStorage;']) }]).filter((v) => v.rule === '責務の持ち主');
+  assert.equal(vs.length, 1);
+  assert.match(vs[0].message, /localStorage/);
+});
+
+test('責務の持ち主: Sound の音量への代入は soundSettings.js と Sound.js だけ。読み取り・比較は合格', () => {
+  const bad = ['Sound.bgmVolume = 1;', 'Sound.seVolume += 2;', 'Sound.masterVolume ??= 1;', 'Sound . bgmVolume = 0;'];
+  assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
+  assert.deepEqual(ownerHits('oz/src/Engine.js', ['Sound.bgmVolume = 1;']), ['Sound.bgmVolume = 1;']);
+  assert.deepEqual(ownerHits('oz/src/Sound.js', bad), []);
+  assert.deepEqual(ownerHits('js/scenes/soundSettings.js', bad), []);
+  const ok = [
+    'const v = Sound.bgmVolume;',
+    'if (Sound.bgmVolume === 1) {}',
+    'if (Sound.bgmVolume == 1) {}',
+    'if (Sound.seVolume >= 1) {}',
+    'if (Sound.seVolume <= 1) {}',
+    'if (Sound.seVolume != 1) {}',
+    'const f = () => Sound.masterVolume;',
+    "const s = 'Sound.masterVolume = 1';",
+    'MySound.bgmVolume = 1;',
+    '// Sound.bgmVolume = 1;',
+  ];
+  assert.deepEqual(ownerHits('js/scenes/x.js', ok), []);
+});
+
+test('責務の持ち主: 名前の値の直書きは js/ の文字列の全体が js/names.js の値と一致したとき違反', () => {
+  const names = { path: 'js/names.js', text: makeJs(["export const LAYER = { ui: 'ui', main: 'main' };", "export const KEY = { left: 'ArrowLeft' };"]) };
+  const at = (body) => hits([names, { path: 'js/scenes/x.js', text: makeJs(body) }], '責務の持ち主').map((s) => s.replace('js/scenes/x.js:', ''));
+  const bad = ["const a = 'ArrowLeft';", 'const b = "ui";', 'const c = `main`;', "const d = Array.from('ui');", "const e = from('ui');"];
+  assert.deepEqual(at(bad), ['4', '5', '6', '7', '8']);
+  assert.deepEqual(at(["const a = flag ? 'ui' : 'main';"]), ['4', '4']);
+  const ok = [
+    'const a = KEY.left;',
+    "const b = 'ArrowLeft2';",
+    "const c = 'x ui';",
+    "const d = 'u' + 'i';",
+    'const e = `ui${1}`;',
+    'const f = String.raw`ui`;',
+    "import g from 'ui';",
+    "import 'main';",
+    "export * from 'ui';",
+    "const h = import('main');",
+    "// 'ArrowLeft'",
+    "const r = /'ui'/;",
+  ];
+  assert.deepEqual(at(ok), []);
+  const other = hits([names, { path: 'oz/src/E.js', text: makeJs(["const a = 'ui';"]) }, { path: 'test/a.test.js', text: makeJs(["const a = 'ui';"]) }], '責務の持ち主');
+  assert.deepEqual(other, []);
+  assert.deepEqual(hits([{ path: 'js/scenes/x.js', text: makeJs(["const a = 'ui';"]) }], '責務の持ち主'), []);
+  const tern = { path: 'js/names.js', text: makeJs(["export const K = flag ? 'zz' : 'yy';", "export const L = { a: 'ww' };"]) };
+  const t = hits([tern, { path: 'js/scenes/x.js', text: makeJs(["const a = 'yy';", "const b = 'zz';", "const c = 'ww';"]) }], '責務の持ち主');
+  assert.deepEqual(t, ['js/scenes/x.js:6']);
+});
+
+test('利用側の基礎処理: js/ の requestAnimationFrame・addEventListener・getContext は違反、oz/src/ は対象外', () => {
+  const bad = [
+    'requestAnimationFrame(loop);',
+    "window.addEventListener('x', f);",
+    "const c = canvas.getContext('2d');",
+    "el.addEventListener('y', f);",
+  ];
+  assert.deepEqual(flagged('js/scenes/x.js', '利用側の基礎処理', bad), bad);
+  assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', bad), []);
+  assert.deepEqual(flagged('oz/src/Input.js', '利用側の基礎処理', ["window.addEventListener('x', f);"]), []);
+  assert.deepEqual(flagged('oz/src/Engine.js', '利用側の基礎処理', ["const c = canvas.getContext('2d');"]), []);
+  const ok = ['// addEventListener', "const a = 'getContext';", 'const b = addEventListenerX;', 'const c = myrequestAnimationFrame;'];
+  assert.deepEqual(flagged('js/scenes/x.js', '利用側の基礎処理', ok), []);
+});
+
+test('時間の取得: performance.now・Date.now・new Date()・timeStamp は GameLoop・Time だけ', () => {
+  const bad = ['const a = performance.now();', 'const b = Date.now();', 'const c = new Date();', 'const d = new Date( );', 'const e = ev.timeStamp;'];
+  assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', bad), bad);
+  assert.deepEqual(flagged('oz/src/Engine.js', '時間の取得', bad), bad);
+  assert.deepEqual(flagged('oz/src/GameLoop.js', '時間の取得', bad), []);
+  assert.deepEqual(flagged('oz/src/Time.js', '時間の取得', bad), []);
+  assert.deepEqual(flagged('test/a.test.js', '時間の取得', bad), []);
+  const ok = ['const a = new Date(0);', 'const b = myDate.now();', 'const c = Date.nowX;', "const d = 'performance.now()';", '// Date.now()', 'const e = timeStamp;'];
+  assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', ok), []);
+});
+
+test('時間の取得: currentTime は oz/src/Sound.js だけ、requestAnimationFrame は oz/ の GameLoop・Time の外で違反', () => {
+  const ct = ['const a = ctx.currentTime;', 'const b = this.ctx . currentTime;'];
+  assert.deepEqual(flagged('oz/src/Sound.js', '時間の取得', ct), []);
+  assert.deepEqual(flagged('oz/src/Engine.js', '時間の取得', ct), ct);
+  assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', ct), ct);
+  assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', ['const a = currentTime;', 'const b = x.currentTimeX;']), []);
+  const raf = ['requestAnimationFrame(loop);'];
+  assert.deepEqual(flagged('oz/src/Engine.js', '時間の取得', raf), raf);
+  assert.deepEqual(flagged('oz/src/GameLoop.js', '時間の取得', raf), []);
+  assert.deepEqual(flagged('oz/src/Time.js', '時間の取得', raf), []);
+  assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', raf), []);
+});
+
+test('windowへの追加: window.名前 や window[…] への代入・Object.assign(window, …) は違反、比較・this.window は合格', () => {
+  const bad = [
+    'window.foo = 1;',
+    'window.foo += 1;',
+    'window.foo ??= 1;',
+    "window['a'] = 1;",
+    'Object.assign(window, {});',
+    "Object.defineProperty(window, 'x', {});",
+    'Object.defineProperties(window, {});',
+  ];
+  assert.deepEqual(flagged('js/scenes/x.js', 'windowへの追加', bad), bad);
+  assert.deepEqual(flagged('oz/src/Engine.js', 'windowへの追加', bad), bad);
+  assert.deepEqual(flagged('test/a.test.js', 'windowへの追加', bad), []);
+  const ok = [
+    'const a = window.foo === 1;',
+    'const b = window.foo == 1;',
+    'this.window.x = 1;',
+    'a.window.x = 1;',
+    'mywindow.x = 1;',
+    'if (window.foo >= 1) {}',
+    "const c = 'window.foo = 1';",
+    '// window.foo = 1;',
+    'const d = window.innerWidth;',
+  ];
+  assert.deepEqual(flagged('js/scenes/x.js', 'windowへの追加', ok), []);
+});
+
+test('エンジンのDOM操作: oz/ の appendChild・innerHTML・document.body などは違反、js/ と canvas の作成は対象外', () => {
+  const bad = [
+    'el.appendChild(a);',
+    'el.insertBefore(a, b);',
+    'el.replaceChild(a, b);',
+    "el.insertAdjacentHTML('x', y);",
+    'el.innerHTML = 1;',
+    'el.outerHTML = 1;',
+    'document.body.x = 1;',
+    "document.write('x');",
+    "document.writeln('x');",
+  ];
+  assert.deepEqual(flagged('oz/src/Engine.js', 'エンジンのDOM操作', bad), bad);
+  assert.deepEqual(flagged('js/scenes/x.js', 'エンジンのDOM操作', bad), []);
+  assert.deepEqual(flagged('test/a.test.js', 'エンジンのDOM操作', bad), []);
+  const ok = ["const c = document.createElement('canvas');", 'const a = el.innerHTMLFake;', '// el.appendChild(a);', "const s = 'el.innerHTML';"];
+  assert.deepEqual(flagged('oz/src/Engine.js', 'エンジンのDOM操作', ok), []);
+});
+
+test('テストのグローバル: test/ の globalThis.名前 への代入は違反、globalThis.window・比較は合格', () => {
+  const bad = ['globalThis.foo = 1;', 'globalThis.bar ||= 1;', 'globalThis.windowX = 1;'];
+  assert.deepEqual(flagged('test/a.test.js', 'テストのグローバル', bad), bad);
+  assert.deepEqual(flagged('js/scenes/x.js', 'テストのグローバル', bad), []);
+  const ok = ['globalThis.window = {};', 'const a = globalThis.foo === 1;', '// globalThis.foo = 1;', "const s = 'globalThis.foo = 1';", 'const b = globalThis.foo;'];
+  assert.deepEqual(flagged('test/a.test.js', 'テストのグローバル', ok), []);
+});
+
+test('語の検査: 前に . がある window.localStorage・canvas.getContext も違反、コメント・文字列・正規表現・タグ付きテンプレートの語は使っていることにしない', () => {
+  assert.deepEqual(ownerHits('js/a.js', ['const s = window.localStorage;']), ['const s = window.localStorage;']);
+  assert.deepEqual(flagged('js/a.js', '利用側の基礎処理', ["const c = canvas.getContext('2d');"]), ["const c = canvas.getContext('2d');"]);
+  const quiet = [
+    '// localStorage addEventListener Date.now() window.foo = 1;',
+    '/* location.search Storage.open() */',
+    'const a = "localStorage getContext performance.now()";',
+    'const b = `AudioContext window.foo = 1`;',
+    'const c = /localStorage|getContext/;',
+    'const d = String.raw`localStorage`;',
+    'const e = flag ? "localStorage" : "getContext";',
+  ];
+  const all = checkFiles([{ path: 'js/a.js', text: makeJs(quiet) }]).filter((v) => v.rule !== 'ドキュメントコメント');
+  assert.deepEqual(all, []);
+  const quietOz = checkFiles([{ path: 'oz/src/Engine.js', text: makeJs(quiet) }]).filter((v) => v.rule !== 'ドキュメントコメント');
+  assert.deepEqual(quietOz, []);
+});
+
+test('import の向き・語の検査: CRLF・CR・BOM の入力でも結果と行番号が変わらない', () => {
+  const body = [
+    "import { E } from '../../oz/src/Engine.js';",
+    'const a = window.localStorage;',
+    'window.foo = 1;',
+    "const n = 'ok';",
+    'const t = performance.now();',
+  ];
+  const lf = makeJs(body);
+  const expected = checkFiles([{ path: 'js/scenes/x.js', text: lf }]).filter((v) => v.rule !== 'ドキュメントコメント');
+  assert.deepEqual(expected.map((v) => `${v.rule}:${v.line}`), ['importの向き:4', '責務の持ち主:5', 'windowへの追加:6', '時間の取得:8']);
+  for (const text of [lf.replace(/\n/g, '\r\n'), lf.replace(/\n/g, '\r'), '\uFEFF' + lf, '\uFEFF' + lf.replace(/\n/g, '\r\n')]) {
+    const actual = checkFiles([{ path: 'js/scenes/x.js', text }]).filter((v) => v.rule !== 'ドキュメントコメント');
+    assert.deepEqual(actual, expected);
+  }
+  const form = formatViolation(expected[1]);
+  assert.match(form, /^js\/scenes\/x\.js:5 責務の持ち主: [^\n]+$/);
 });
