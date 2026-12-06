@@ -35,7 +35,7 @@ export class WindowScene extends Scene {
   /**
    * パッドを登録し、窓を作る。パッドは描かない（背面のシーンが描く）。
    * パッドが反応するのは最前面のシーンに登録したパッドだけなので、登録しないと、背面のパッドの位置を押した指が
-   * このシーンの onPointer に窓の外の押下として届き、closeOnOutside が true の窓が閉じてしまう（ENGINE_API 26章「注意」）。
+   * このシーンの onPointer に窓の外の押下として届き、closeOnOutside が true の窓が閉じてしまう（oz/ENGINE_API_UI.md 26章「注意」）。
    * 登録するのは背面と同じ配置（VIRTUAL_PAD_LAYOUT）の固定で、背面の配置が違う画面の上に窓を置くときは、このシーンを直すこと。
    * virtualPad: false のゲームでは Engine.addVirtualPad は何も登録しないので、そのまま動く。
    * @returns {void}

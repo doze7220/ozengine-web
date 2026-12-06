@@ -17,7 +17,7 @@ const LIST_NAME = 'FINGERPRINTS.txt';
 
 /**
  * 失敗時に添えるメッセージ。
- * 一覧（oz/FINGERPRINTS.txt）は、oz/ の中のファイルを変更・追加・削除したタスクの最後に作り直す（oz/ENGINE_API.md だけの変更も含む）。
+ * 一覧（oz/FINGERPRINTS.txt）は、oz/ の中のファイルを変更・追加・削除したタスクの最後に作り直す（oz/ENGINE_API.md と分冊 oz/ENGINE_API_UI.md だけの変更も含む）。
  * 作り直した後に、リポジトリのルートで node --test（引数なし）を実行して合格（fail 0）を確かめる。一覧を手で編集しない。
  * 作り直しのコマンド（Git Bash、リポジトリのルートで実行）:
  *

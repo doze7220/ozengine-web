@@ -107,6 +107,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 ├── index.html
 ├── oz/
 │   ├── ENGINE_API.md
+│   ├── ENGINE_API_UI.md
 │   ├── FINGERPRINTS.txt
 │   ├── VERSION
 │   ├── index.js
@@ -141,14 +142,14 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 ## 4. Claude Code の設定（`.claude/settings.json`）
 
 ### この設定の目的
-ゲームのプロジェクトで、Claude Code が `oz/src/`（エンジンの内部のコード）を読まないようにし、`oz/` を書き換えないようにする。エンジンについて知るための資料は `oz/ENGINE_API.md` だけにして、内部の作りに頼ったゲームのコードが書かれないようにする。
+ゲームのプロジェクトで、Claude Code が `oz/src/`（エンジンの内部のコード）を読まないようにし、`oz/` を書き換えないようにする。エンジンについて知るための資料は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）だけにして、内部の作りに頼ったゲームのコードが書かれないようにする。
 
 ### 設定の内容（Claude Code が配置する）
 `D:\ozlab\ozengine-web\_doc\newgame\settings.example.json` の中身を、ゲームのプロジェクトの `.claude/settings.json` に入れる。
 
 *   `Read(/oz/src/**)`: ルートの `oz/src/` 以下のファイルを読むことを拒否する。同じパスへの書き込みも止まる。
-*   `Edit(/oz/**)`: ルートの `oz/` 以下のファイルの編集と作成を拒否する（`ENGINE_API.md`・`FINGERPRINTS.txt`・`VERSION` を含む）。Write など、ファイルを編集する Claude Code の組み込みのツールにも効く。
-*   `oz/ENGINE_API.md` は読める必要があるので、`Read(/oz/**)` にはしない。
+*   `Edit(/oz/**)`: ルートの `oz/` 以下のファイルの編集と作成を拒否する（`ENGINE_API.md`・`ENGINE_API_UI.md`・`FINGERPRINTS.txt`・`VERSION` を含む）。Write など、ファイルを編集する Claude Code の組み込みのツールにも効く。
+*   `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）は読める必要があるので、`Read(/oz/**)` にはしない。
 *   先頭の `/` は、Claude Code を起動したフォルダ（リポジトリのルート）からのパスの意味で、ルートの `oz/` だけに効く。`oz/src/**` のように `/` を付けないと、どの深さの `oz/src/` にも一致してしまう。
 *   `$schema` の行は、エディタでの補完と確認のためのもので、無くても動く。
 *   JSON にコメントは書けないので、説明はこの手順書に書く。
@@ -421,20 +422,20 @@ grep -rn "ozengine sample" index.html js assets
 *   メニューは `Engine.pushScene` で積まれる（積んだときの背面のシーンの動きは `oz/ENGINE_API.md` 6章を参照）。項目の外を押しても何も起きない。
 
 **窓を置くシーン（`js/scenes/WindowScene.js`）**
-*   窓（`oz/ENGINE_API.md` 26章の UI 部品の窓）を1つ置いて、今の画面の上に積むシーンである。ゲームの REQ で「この窓を開く」と指示すると、その窓が開く。
+*   窓（`oz/ENGINE_API_UI.md` 26章の UI 部品の窓）を1つ置いて、今の画面の上に積むシーンである。ゲームの REQ で「この窓を開く」と指示すると、その窓が開く。
 *   使い方は `openWindow({ layer, createWindow })` である。`layer` には窓を描くレイヤー名を（`js/names.js` の `LAYER` の名前で渡す。例 `LAYER.main`）、`createWindow` には窓を作って返す関数（`Ui.createWindow` で窓を作り、部品を足して返す）を渡す → シーンが積まれて窓が開く。
-*   窓を閉じるやり方は `oz/ENGINE_API.md` 26章「シーンへの置き方」を参照 → 窓が閉じて、下の画面に戻る。閉じるための関数は別に無い。
+*   窓を閉じるやり方は `oz/ENGINE_API_UI.md` 26章「シーンへの置き方」を参照 → 窓が閉じて、下の画面に戻る。閉じるための関数は別に無い。
 *   窓は `Engine.pushScene` で積まれる（積んだときの背面のシーンの動きは `oz/ENGINE_API.md` 6章を参照）。
-*   このシーンのパッドの登録は `js/scenes/WindowScene.js` の `init` のドキュメントコメントを参照（配置は `js/ui/virtualPadConfig.js` の `VIRTUAL_PAD_LAYOUT`。登録する理由は `oz/ENGINE_API.md` 26章「注意」を参照）。背面の配置が違う画面の上に置くときは、REQ でこのシーンを直すよう指示する。`virtualPad: false` のときも、そのまま使える。
+*   このシーンのパッドの登録は `js/scenes/WindowScene.js` の `init` のドキュメントコメントを参照（配置は `js/ui/virtualPadConfig.js` の `VIRTUAL_PAD_LAYOUT`。登録する理由は `oz/ENGINE_API_UI.md` 26章「注意」を参照）。背面の配置が違う画面の上に置くときは、REQ でこのシーンを直すよう指示する。`virtualPad: false` のときも、そのまま使える。
 *   土台の設定画面と、土台が開発用パネルに足した項目は見本なので、6章で消える。開発用パネルの雛形（`js/scenes/devPanel.js`）は残る。ゲームでは自分の窓を作る関数を渡して使う。
-*   UI 部品の既定の大きさは、横長のゲームを縦に持ったスマートフォンでは小さい。26章「既定の大きさ」を見る。
+*   UI 部品の既定の大きさは、横長のゲームを縦に持ったスマートフォンでは小さい。`oz/ENGINE_API_UI.md` 26章「既定の大きさ」を見る。
 
 **開発用パネルの雛形（`js/scenes/devPanel.js`）**
 *   開発モード（7-5）のときだけ開く、開発用の窓である。開発モードでないときの動きは 7-5 を参照。
 *   はじめからあるタブ「基本」と、ゲームの部品・タブの受け入れの責務は `js/scenes/devPanel.js` の先頭の責務定義と、その下の「足し方」のコメントを参照。「基本」では、次のことができる。
     *   FPS: 今の値を見る。画面の隅への表示を出す・消す。表示の位置（左上・右上・右下・左下）を変える。
     *   速度: 今の速度を見る。停止・×0.25・×0.5・×1・×2 から選ぶ。
-*   「基本」の部品の下にゲームの部品を、「基本」の右に自分のタブを足せる。ゲームの部品は `oz/ENGINE_API.md` 26章のもの（ボタン、数値の表示など）を使う。ゲームの REQ で「開発用パネルの『基本』に、『敵を消す』のボタンを足す」「タブ『音』を足して、音量を表示する」のように指示する → パネルにその部品とタブが出る。`devPanel.js` は書き換えず、パネルを開く側のコードに書く。
+*   「基本」の部品の下にゲームの部品を、「基本」の右に自分のタブを足せる。ゲームの部品は `oz/ENGINE_API_UI.md` 26章のもの（ボタン、数値の表示など）を使う。ゲームの REQ で「開発用パネルの『基本』に、『敵を消す』のボタンを足す」「タブ『音』を足して、音量を表示する」のように指示する → パネルにその部品とタブが出る。`devPanel.js` は書き換えず、パネルを開く側のコードに書く。
 *   6章で見本を消すと、パネルを開く入口（キー、メニューの項目、画面のボタン）は残らない。ゲームの REQ で「プレイの画面で `D` キーか画面のボタンを押すと、開発用パネルが開く。入口は、開発モード（`Engine.debug`）のときだけ働き、表示される」のように、入口と足す項目を指示する → 開発モードで開いたときだけ、入口が使える。
 *   注意:
     *   窓を開いている間の後ろの画面は、上の「窓を置くシーン」のとおり。変えた速度が動きに表れるのは、窓を閉じた後である。
@@ -632,14 +633,14 @@ import { FirstScene } from './scenes/FirstScene.js';
 
 **`CLAUDE.md`・`README.md`:** プロジェクトの概要に、次のことを書く。
 *   `oz/` は OZ Engine（外から届いたエンジン本体）で、編集しない。
-*   エンジンの使い方を知るには、`oz/ENGINE_API.md` だけを見る。
+*   エンジンの使い方を知るには、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）だけを見る。
 
 ### 8-2. Step 3（開発資料 `PROJECT_ARCHITECTURE.md`）
 開発資料は、`template-app` の雛形の3章立て（1章「層の地図」・2章「責務の持ち主」・3章「ソースの引き方」）で書く。そのうち、エンジンについて次のことを書く。
-*   **フォルダ構造（1章）:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記（フォルダの1行の責務。雛形にはファイルごとの責務の表が無いので、`oz/` の責務はここに書く）は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
+*   **フォルダ構造（1章）:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記（フォルダの1行の責務。雛形にはファイルごとの責務の表が無いので、`oz/` の責務はここに書く）は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`ENGINE_API_UI.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
 *   **import map（1章）:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を、import してよい向きとして書く。
-*   **書き写さない:** `oz/ENGINE_API.md` の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
-*   **ゲームの REQ（3章）:** 参照してよい資料として、`oz/ENGINE_API.md` を挙げる（ソースに置き場のない、プロジェクト全体の約束）。
+*   **書き写さない:** `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
+*   **ゲームの REQ（3章）:** 参照してよい資料として、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）を挙げる（ソースに置き場のない、プロジェクト全体の約束）。
 
 ### 8-3. Step 4（初回コミット）
 初回コミットに、コピーしたもの（`index.html`・`oz/`・`js/`・`assets/`）と `.claude/settings.json` を含める。コミットのメッセージに、エンジンの版を書く（例 `OZ Engine 0.1.0 を取り込む`。版の確かめ方は5章）。
@@ -681,12 +682,12 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 
 上書きコピーにしてはならない。OZ Engine のリポジトリで消したファイルが、ゲーム側に残ってしまうためである。
 
-### 9-4. `oz/ENGINE_API.md` の変わった点に合わせる（Claude Code）
+### 9-4. `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）の変わった点に合わせる（Claude Code）
 発注者が Claude Code に、次のように伝える。
 
-> `oz/ENGINE_API.md` を読み直し、変わった点に合わせて `js/` を直す REQ を作って。
+> `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）を読み直し、変わった点に合わせて `js/` を直す REQ を作って。
 
-*   変わった点は、`git diff -- oz/ENGINE_API.md` で確かめられる。
+*   変わった点は、`git diff -- oz/ENGINE_API.md oz/ENGINE_API_UI.md` で確かめられる。
 *   `js/` を直す作業は、ゲームの通常の REQ/RES の流れで行う。
 *   `oz/src/` は、更新の後も読まない。
 
@@ -694,16 +695,16 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 土台の `js/` の扱いは、9章の冒頭を参照。すでに作ったゲームで、開発用パネルの雛形（`js/scenes/devPanel.js`）と名前の置き場所（`js/names.js`）を使いたいときは、次のように取り込む。`js/` を変える作業の流れは 9-4 を参照。名前の置き場所は必須ではなく、開発用パネルの雛形だけを取り込んでもよい。
 
 **前提の確かめ方（発注者）**
-先に `oz/` が、`Engine.debug`（`oz/ENGINE_API.md` 3章）と UI 部品（26章）のあるものになっている必要がある。版では確かめられない（9-2 を参照）。
+先に `oz/` が、`Engine.debug`（`oz/ENGINE_API.md` 3章）と UI 部品（`oz/ENGINE_API_UI.md` 26章）のあるものになっている必要がある。版では確かめられない（9-2 を参照）。
 
 1.  9-2 のコマンドを実行する。`SAME` と出れば、前提を満たしている。
 2.  `SAME` が出なければ、ゲームのフォルダのルートで Git Bash を開き、次の1行を貼り付けて実行する。
 
     ```bash
-    grep -nE '^### .*(Engine\.debug|addScroll)' oz/ENGINE_API.md
+    grep -nE '^### .*(Engine\.debug|addScroll)' oz/ENGINE_API*.md
     ```
 
-    期待する結果: 開発モードの見出しと、`addTabs`・`addScroll` の見出しの2行が出る。2行出れば、前提を満たしている。2行出なければ、先に 9-1 の手順で `oz/` を置き換える。
+    期待する結果: 開発モードの見出しと、`addTabs`・`addScroll` の見出しの2行が出る（行の頭にファイル名が付いて出る）。2行出れば、前提を満たしている。2行出なければ、先に 9-1 の手順で `oz/` を置き換える。
 
 **手順**
 
@@ -779,7 +780,7 @@ OZ Engine のリポジトリの `_doc/BRIDGE_FROM_<GAMENAME>.md`（例 `D:\ozlab
 *   ゲーム名とゲームのリポジトリの場所。
 *   ゲームの `oz/VERSION` の版。
 *   何をしようとしたか（ゲームの機能として）。
-*   `oz/ENGINE_API.md` のどこ（章）が足りないか、何ができないか。
+*   `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）のどこ（章）が足りないか、何ができないか。
 *   望む動き（分かれば）。
 *   ゲーム側の RES のパス。
 *   ゲーム側に回避策を書いていないこと。
@@ -792,7 +793,7 @@ OZ Engine のリポジトリの `_doc/BRIDGE_FROM_<GAMENAME>.md`（例 `D:\ozlab
 *   **ゲームの場所:** <ゲームのフォルダ>
 *   **`oz/VERSION`:** <版>
 *   **何をしようとしたか:** <ゲームの機能として>
-*   **足りないこと:** `oz/ENGINE_API.md` の <章> に <無い／書かれたとおりに動かない>。<何ができないか>
+*   **足りないこと:** `oz/ENGINE_API.md` か分冊（`oz/ENGINE_API_UI.md`）の <章> に <無い／書かれたとおりに動かない>。<何ができないか>
 *   **望む動き:** <分かれば>
 *   **ゲーム側の RES:** <RES のパス>
 *   **回避策:** ゲーム側に書いていない。
@@ -803,6 +804,6 @@ OZ Engine のリポジトリの `_doc/BRIDGE_FROM_<GAMENAME>.md`（例 `D:\ozlab
 
 ### 10-5. 往復の流れ
 1.  ゲーム側が、`GAME_RULES.md` の「エンジンの不足への対応」に従って、連絡票を書き、その作業を止める。
-2.  発注者が、OZ Engine のリポジトリのセッションに連絡票を渡す。OZ Engine のリポジトリでは、連絡票を受けて Interrupt で `oz/` と `oz/ENGINE_API.md` を直し、指紋の一覧を作り直す。
+2.  発注者が、OZ Engine のリポジトリのセッションに連絡票を渡す。OZ Engine のリポジトリでは、連絡票を受けて Interrupt で `oz/` と `oz/ENGINE_API.md`・分冊（`oz/ENGINE_API_UI.md`）を直し、指紋の一覧を作り直す。
 3.  対応が済んだあとの連絡票の扱いは 10-4 を参照。
-4.  ゲーム側は、発注者が直った `oz/` で置き換える（9章）。そのあとの再開は `GAME_RULES.md` の「エンジンの不足への対応」を参照。再開では `oz/ENGINE_API.md` の変わった点に合わせる。
+4.  ゲーム側は、発注者が直った `oz/` で置き換える（9章）。そのあとの再開は `GAME_RULES.md` の「エンジンの不足への対応」を参照。再開では `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）の変わった点に合わせる。
