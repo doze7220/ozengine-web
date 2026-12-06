@@ -22,6 +22,7 @@ ozengine-web/
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── ENGINE_API.md
+│   ├── ENGINE_API_UI.md
 │   ├── VERSION
 │   ├── FINGERPRINTS.txt    # oz/ の各ファイルの指紋の一覧
 │   └── src/
@@ -73,7 +74,7 @@ ozengine-web/
 * **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' index.html); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
 * **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。
 * `assets/sprites/ship.js` は OZ Vector Editor の書き出しファイル（生成物）で、先頭の責務定義を持たない。
-* エンジンの使い方は `oz/ENGINE_API.md` にある。利用側（`js/`）の実装で参照してよいエンジンの資料はこれだけである（憲法3章）。
+* エンジンの使い方は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章）にある。利用側（`js/`）の実装で参照してよいエンジンの資料はこの2つだけである（憲法3章）。
 * **自動テスト（`test/`）と `tools/` の実行環境**：`package.json` は作らず、Node.js の標準モジュールだけを使う（npm パッケージは使わない）。
 * **決まりの検査**：検査する決まりの表 `RULES` と、層の地図・責務の持ち主・憲法3章を変えたときに直す所（先頭のコメント）は `tools/check.mjs` にある。
 * **自動テスト（`test/`）の名前と置き場**：名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` の既定のパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けない。
