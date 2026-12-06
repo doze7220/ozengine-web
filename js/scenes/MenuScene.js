@@ -1,5 +1,5 @@
 /**
- * 責務: メニューの画面（項目の縦の並べ方、項目ごとのボタンの登録、暗幕と項目の描画、キーでの選択）と開閉。
+ * 責務: メニューの画面（項目の縦の並べ方（呼ぶ側が渡した項目の幅を含む）、項目ごとのボタンの登録、暗幕と項目の描画、キーでの選択）と開閉。
  * 項目の中身は呼ぶ側から受け取る。
  */
 import { Engine, Scene } from 'oz';
@@ -20,14 +20,16 @@ import { Engine, Scene } from 'oz';
  * @property {Screen} screen 解像度
  * @property {string} layer 暗幕と項目を描くレイヤー名（呼ぶ側から受け取る。LAYER は参照しない）
  * @property {MenuItem[]} items 項目の配列（コピーして持つ）
+ * @property {number} [itemWidth] 項目の幅（論理座標）。省略（undefined）で既定の 400。正の有限数でない値（null を含む）はエラー。
+ *   画面の幅より広い値はエラーにしない（はみ出しは渡す側の責任）
  */
 
 /**
  * @typedef {{ x: number, y: number, width: number, height: number }} Rect 矩形（論理座標）
  */
 
-/** 項目の幅（論理座標） */
-const ITEM_WIDTH = 400;
+/** 項目の幅の既定（itemWidth を省略したとき。論理座標） */
+const DEFAULT_ITEM_WIDTH = 400;
 /** 項目の高さ（論理座標） */
 const ITEM_HEIGHT = 80;
 /** 項目の間隔（論理座標） */
@@ -66,19 +68,34 @@ export function drawMenuButton(ctx, rect, text) {
   ctx.restore();
 }
 
+/**
+ * 正の有限数かを調べる。
+ * @param {unknown} value 調べる値
+ * @returns {boolean} 正の有限数なら true
+ */
+function isPositiveFinite(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 /** 項目を縦に並べるメニューのシーン。下のシーンの上に積まれ、積んでいる間は下のシーンの update が止まる */
 export class MenuScene extends Scene {
   /**
-   * @param {MenuOptions} options 解像度、描くレイヤー名、項目
+   * @param {MenuOptions} options 解像度、描くレイヤー名、項目、項目の幅（省略できる）
+   * @throws {Error} itemWidth が書かれていて正の有限数でないとき
    */
-  constructor({ screen, layer, items }) {
+  constructor({ screen, layer, items, itemWidth }) {
     super();
+    if (itemWidth !== undefined && !isPositiveFinite(itemWidth)) {
+      throw new Error('[MenuScene.js] MenuScene: itemWidth は正の有限数で指定してください');
+    }
     /** @type {Screen} 解像度 */
     this.screen = screen;
     /** @type {string} 暗幕と項目を描くレイヤー名 */
     this.layer = layer;
     /** @type {MenuItem[]} 項目（コピー） */
     this.items = [...items];
+    /** @type {number} 項目の幅（論理座標）。省略時は既定の 400 */
+    this.itemWidth = itemWidth === undefined ? DEFAULT_ITEM_WIDTH : itemWidth;
     /** @type {Rect[]} 項目ごとの矩形。items と同じ順。init で求める */
     this.rects = [];
   }
@@ -90,10 +107,10 @@ export class MenuScene extends Scene {
   init() {
     const count = this.items.length;
     const total = count * ITEM_HEIGHT + Math.max(0, count - 1) * ITEM_GAP;
-    const left = (this.screen.width - ITEM_WIDTH) / 2;
+    const left = (this.screen.width - this.itemWidth) / 2;
     const top = (this.screen.height - total) / 2;
     this.rects = this.items.map((item, i) => {
-      const rect = { x: left, y: top + i * (ITEM_HEIGHT + ITEM_GAP), width: ITEM_WIDTH, height: ITEM_HEIGHT };
+      const rect = { x: left, y: top + i * (ITEM_HEIGHT + ITEM_GAP), width: this.itemWidth, height: ITEM_HEIGHT };
       Engine.addButton(this, { ...rect, onPress: () => item.onSelect() });
       return rect;
     });
@@ -130,7 +147,7 @@ export class MenuScene extends Scene {
 
 /**
  * メニューを最前面に積んで開く。
- * @param {MenuOptions} options 解像度、描くレイヤー名、項目
+ * @param {MenuOptions} options 解像度、描くレイヤー名、項目、項目の幅（省略できる）
  * @returns {void}
  */
 export function openMenu(options) {
