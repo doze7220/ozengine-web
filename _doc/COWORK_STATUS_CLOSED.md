@@ -197,3 +197,8 @@
 **解決**
 * **憲法3章の2か所が開発資料と食い違って見える件（Phase 07-04 の申し送り）:** 「先回り実装の禁止」の「当たり判定」を「ゲームの物どうしの当たり判定（衝突）」にした。「責務の持ち主を守る」は概念の例を外し、template-app の憲法（`3b2ae2a`）と同じ文面にした（どの概念を挙げるかは開発資料が決め、憲法には書き写さない）。template-app 側は先に直してあったので、合わせる作業は要らなかった（RES: `./_log/res/261206_0052_RES_Interrupt_憲法3章の直しと責務の持ち主のソースへの記載.md`）。
 * **開発資料2章「責務の持ち主」の「ほかで〜しない」が持ち主のソースに文字どおりには無い件（同申し送り）:** 5行とも、持ち主のソース（`oz/src/Storage.js`・`oz/src/Sound.js`・`js/names.js`・`js/main.js`・`js/scenes/soundSettings.js`）の先頭の責務定義かドキュメントコメントに書いた。変えたのはコメントだけで、`oz/FINGERPRINTS.txt` を作り直した。`oz/VERSION`・開発資料・`tools/check.mjs` は変えていない（同RES）。
+
+
+#### Interrupt ENGINE_APIのUI部品の章を分冊にする（2026-12-06）
+
+* **`oz/ENGINE_API.md` を分冊に分けるかの判断（Phase 07-02 の案A・案B）:** 発注者の決定により、どちらの案もとらず、26章（UI 部品）だけを分冊 `oz/ENGINE_API_UI.md` へ移した。`oz/ENGINE_API.md` の名前と章の番号（通し）は変えず、26章を指す所は「`oz/ENGINE_API_UI.md` 26章」に、26章の中から1〜25章を指す所は「`oz/ENGINE_API.md` N章」にした。「エンジンの資料はこれだけ」としている所（憲法3章・開発資料3章・`GAME_RULES.md`・`README.md`・手順書）は分冊を含む書き方にし、手順書 9-5 の確認コマンドは古い `oz/` でも同じ2行が出る `oz/ENGINE_API*.md` にした。`oz/FINGERPRINTS.txt` を作り直し、`oz/VERSION` は変えていない（RES: `./_log/res/261206_1147_RES_Interrupt_ENGINE_APIのUI部品の章を分冊にする.md`）。
