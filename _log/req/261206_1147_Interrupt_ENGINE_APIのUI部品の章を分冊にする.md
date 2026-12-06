@@ -107,7 +107,7 @@
     *  変更した `.js`・`.mjs` ファイルそれぞれに、憲法1章の検証コマンドの構文チェックを行う。
     *  リポジトリのルートで `node --test`（引数なし）を実行し、`fail 0` を確かめる。
     *  リポジトリのルートで `node tools/check.mjs` を実行し、合格を確かめる。
-    *  `git status` と `git diff --stat` で、変更が要件1〜3・6の対象のファイルだけであることを確かめる（`_doc/BRIDGE_FROM_VECTOREDITOR.md` は作業の前からある未追跡のファイルで、今回の作業の対象ではない。触らず、コミットにも含めない）。
+    *  `git status` と `git diff --stat` で、変更が要件1〜3・6の対象のファイルだけであることを確かめる（`_doc/BRIDGE_FROM_VECTOREDITOR.md` と `_doc/BRIDGE_FROM_VECTOREDITOR_fill_check.js` は作業の前からある未追跡のファイルで、今回の作業の対象ではない。触らず、コミットにも含めない）。
 
 ## 【関連する責務】
 * 開発資料1章「層の地図」: `oz/` はエンジン本体（ゲームへ丸ごとコピーされる単位）。`oz/ENGINE_API.md` はエンジンの使い方の資料。`oz/FINGERPRINTS.txt` は `oz/` の各ファイルの指紋の一覧。
