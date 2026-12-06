@@ -1,5 +1,6 @@
 /**
  * 責務: Engine.start の呼び出しと、開発モードの指定（URL の ?debug）、レイヤーの並び（名前は names.js）と最初の画面の流れ（boot 画面と次の画面）の定義を行う利用側のエントリポイント。
+ * このファイルの外で URL を読まない（開発モードかどうかは、ほかのファイルでは Engine.debug を読む）。
  */
 import { Engine, Scene } from 'oz';
 import { LAYER } from './names.js';
