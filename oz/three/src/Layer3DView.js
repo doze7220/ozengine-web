@@ -1,0 +1,73 @@
+/**
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面とカメラの組み立て、渡された canvas の画素数に合わせた描画。
+ * canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
+ */
+import { Color, Scene, WebGLRenderer } from 'three';
+import { createDefaultCamera } from './Layer3DCamera.js';
+import { createGround } from './Layer3DGround.js';
+
+/**
+ * 背景色の既定（Layer3D.setBackground を呼ばないときの色）。
+ * @type {string}
+ */
+export const DEFAULT_BACKGROUND = '#000000';
+
+/**
+ * 3D の層の描画器。Three.js の描画器・シーン・既定のカメラを持ち、毎フレーム渡された canvas の今の画素数で描く。
+ * canvas の大きさ・style は Screen が当てたものを読むだけで、setSize・setPixelRatio を呼ばない
+ * （setSize は canvas の width・height と style を書き換え、Screen の値とぶつかるため）。画素の倍率は既定の 1 のまま使う。
+ * 時間を自分で取得せず、ループも持たない（呼ぶのは GameLoop だけ）。
+ */
+export class Layer3DView {
+  /**
+   * 描画器・シーン・既定のカメラを作る。
+   * WebGL（WebGL 2）のコンテキストを作れないときは、Three.js の例外を cause に入れて Error を投げる（黙って 2D だけにしない）。
+   * @param {HTMLCanvasElement} canvas 3D の canvas（大きさは Screen が当てる）
+   * @param {number} width 論理解像度の幅
+   * @param {number} height 論理解像度の高さ
+   * @throws {Error} WebGL が使えないとき
+   */
+  constructor(canvas, width, height) {
+    try {
+      this._renderer = new WebGLRenderer({ canvas, antialias: false });
+    } catch (cause) {
+      throw new Error(
+        '[oz] Engine.start: WebGL が使えないため 3D の層を作れません（ブラウザか端末が WebGL 2 に対応していないか、無効になっています）',
+        { cause },
+      );
+    }
+    this._canvas = canvas;
+    this._scene = new Scene();
+    this._scene.background = new Color(DEFAULT_BACKGROUND);
+    this._camera = createDefaultCamera(width, height);
+  }
+
+  /**
+   * 背景色（地面の外に見える色）を変える。色の形の検証は呼び出し側（Layer3D）が済ませている前提。
+   * @param {string} color '#rgb' か '#rrggbb' の色
+   * @returns {void}
+   */
+  setBackground(color) {
+    this._scene.background = new Color(color);
+  }
+
+  /**
+   * 単色の地面を1枚足す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
+   * @param {import('./Layer3DGround.js').GroundSpec} ground 地面の設定
+   * @returns {void}
+   */
+  addGround(ground) {
+    this._scene.add(createGround(ground));
+  }
+
+  /**
+   * 描く。描画の範囲（viewport）を canvas の今の画素数に合わせてから描画する。
+   * カメラの写す範囲は論理解像度で固定なので、画素数が変わっても 2D と同じ割合で伸び縮みする。
+   * canvas の width・height は読むだけで書かない。
+   * @returns {void}
+   */
+  render() {
+    this._renderer.setViewport(0, 0, this._canvas.width, this._canvas.height);
+    this._renderer.render(this._scene, this._camera);
+  }
+}
