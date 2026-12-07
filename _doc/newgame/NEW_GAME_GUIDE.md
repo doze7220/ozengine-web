@@ -96,6 +96,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   `.claude/`（OZ Engine のリポジトリの Claude Code の設定）
 *   OZ Engine のリポジトリの `CLAUDE.md`、`PROJECT_CONSTITUTION.md`、`PROJECT_ARCHITECTURE.md`、`README.md`（ゲームのプロジェクトのものは、立ち上げの Step 2〜3 で `template-app` の手順どおり作る）
 *   `.git/`（隠しフォルダ。ゲームのプロジェクトのものを使う）
+*   `three.html`（3D の層の見本のページ。3D の層を使うゲームも、この見本は使わない。自分のページは 9-7 で作る）
 
 `template-app` には 3-3 の4つのどれも無いので、コピーのときに「同じ名前がある」という確認は出ないのが正しい（期待する結果）。確認が出たら、コピー先を間違えている疑いがある。そこで止めて、コピー先が `<ゲームのフォルダ>` であることを確かめる。
 
@@ -107,13 +108,16 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 ├── index.html
 ├── oz/
 │   ├── ENGINE_API.md
+│   ├── ENGINE_API_THREE.md
 │   ├── ENGINE_API_UI.md
 │   ├── FINGERPRINTS.txt
 │   ├── VERSION
 │   ├── index.js
-│   └── src/
+│   ├── src/
+│   └── three/
 ├── js/
 │   ├── main.js
+│   ├── main3d.js
 │   ├── names.js
 │   ├── effect/
 │   ├── entities/
@@ -268,6 +272,8 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 
 担当は Claude Code である（手順の順6）。土台の `js/` と `assets/` には、新規プロジェクトで消す前提の見本のコードと素材が入っている。これを消して、見本の無い最小の状態（boot 画面のあと、空のシーンに進むだけ）にする。
 
+3D の層の見本（`three.html` と、3D の見本だけが使う JS・画像）も、この章の手順でまとめて消える。3D の層を使うゲームも、見本のページは残さない。自分のページは、9-7 と `oz/ENGINE_API_THREE.md` 27章「3D の canvas の渡し方と最小の起動例」から作る。
+
 ### 6-1. 目印の書き方
 消す前提のコードには、次の目印が付いている。
 
@@ -311,9 +317,19 @@ grep -rn "ozengine sample" index.html js assets
 
 期待する結果: 何も表示されない（Git Bash で直後に `echo $?` を実行すると `1`）。何か表示されたら、目印が残っている。その行を見て、原因を調べる（手順2・3を飛ばしていないか、目印の書き方が違わないか）。
 
+**5. 3D の見本のページを消す。**
+
+```bash
+rm -f -- three.html
+ls *.html
+```
+
+期待する結果: `rm` は何も表示しない（`three.html` をコピーしていなければ何も起きない）。続く `ls *.html` は `index.html` だけを表示する。ほかの `.html` が出たら、見本のページかどうかを確かめる。
+
 補足:
 *   手順2・3の `-r`（`xargs` の入力が空なら実行しない）は、目印がすでに無いときに、`rm`・`sed` が空の引数でエラーにならないようにするためである。
 *   手順2の `/* ozengine sample */` は固定の文字列で、範囲の目印（`/* ozengine sample: begin */`）には一致しない。
+*   手順2で消えるファイル全体の目印のファイルには、3D の見本の JS（`js/main3d.js`・`js/scenes/Layer3DSampleScene.js`・`js/scenes/Layer3DLoadScene.js`・`js/scenes/layer3dSample2d.js`・`js/scenes/layer3dSamplePanel.js`・`js/entities/SamplePerson.js`）も入る。見本のページ `three.html` は目印を持たないので、手順5で消す。
 *   空になったフォルダ（`js/effect/`・`js/entities/`）は残してよい。git は空のフォルダを記録しない。
 *   現在の土台では、手順を終えると `js/` には次の8ファイルが残る。期待する結果: `js/main.js`、`js/names.js`、`js/scenes/BootScene.js`、`js/scenes/MenuScene.js`、`js/scenes/WindowScene.js`、`js/scenes/devPanel.js`、`js/ui/virtualPadConfig.js`、`js/ui/virtualPadView.js`（`find js -type f` で8つだけ出る）。これらは起動（`main.js`）、名前の置き場所（`names.js`）、boot 画面、バーチャルパッド、メニューの仕組み、窓を置くシーン、開発用パネルの雛形で、ファイル全体の目印が付いていない。`names.js` に残る名前、起動に使われるファイルと起動に影響しないファイル、使い方は、7章の7-4 に書いてある。
 
@@ -326,7 +342,7 @@ grep -rn "ozengine sample" index.html js assets
     grep -rn "assets/" index.html js
     ```
 
-    `index.html` の import map の行（`"assets/": "./assets/"`）は、素材のファイルを指すものではなく、`assets/` で始まる指定を `./assets/` に置き換える設定なので、参照には数えない。それ以外の行が、素材のファイルへの参照である。
+    `index.html` の import map の行（`"oz"`・`"oz/three"`・`"three"`・`"assets/"` の指定が並ぶ1行）は、素材のファイルを指すものではない（`assets/` で始まる指定を `./assets/` に置き換える設定を含む）ので、参照には数えない。それ以外の行が、素材のファイルへの参照である。3D の層への案内の HTML のコメントの行には `assets/` が無いので、この結果には出ない。
 2.  素材の一覧を出す:
 
     ```bash
@@ -341,7 +357,7 @@ grep -rn "ozengine sample" index.html js assets
 期待する結果（WEBアイコン）: `index.html` のアイコンの指定の4行（`./assets/icon/...`）は、素材のファイルへの参照に数える。そのため、手順1の結果にこの4行が出て、`assets/icon/` の4つの PNG は「参照されているファイル」と判定され、消されない。この手順そのものは変えなくてよい。
 
 現時点の土台での例:
-*   消える4ファイル（目印を消した後に参照が残らない）: `assets/images/sample.png`・`assets/sounds/sample_bgm.mp3`・`assets/sounds/sample_se.mp3`・`assets/sprites/ship.js`。
+*   消える8ファイル（目印を消した後に参照が残らない）: `assets/images/sample.png`・`assets/images/sample_map.png`・`assets/images/sample_marker.png`・`assets/images/sample_person.png`・`assets/images/sample_roof.png`・`assets/sounds/sample_bgm.mp3`・`assets/sounds/sample_se.mp3`・`assets/sprites/ship.js`。
 *   残る8ファイル: 上の2つの期待する結果の、`assets/images/vpad/` の画像と `assets/icon/` の PNG。
 
 このファイル名は例である。ファイル名には頼らず、いつも「参照されていないファイル」で判断すること。
@@ -349,7 +365,7 @@ grep -rn "ozengine sample" index.html js assets
 ゲームの素材の置き場所は、土台と同じ `assets/images/`・`assets/sounds/`・`assets/sprites/` である（空になったフォルダは残してよい）。
 
 ### 6-4. 発注者への報告（Claude Code が行う）
-削除したファイルの一覧（目印のファイル、範囲を消したファイル、見本の素材）と、手順4の確認の結果を、発注者に見せる。
+削除したファイルの一覧（目印のファイル、範囲を消したファイル、`three.html`（消したとき）、見本の素材）と、手順4の確認の結果を、発注者に見せる。
 
 期待する結果: 発注者が、消えたものを確かめられる。
 
