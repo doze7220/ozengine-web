@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面・カメラの組み立て（地面の置いた順の番号）、canvas の画素数に合わせた描画。
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画。
  * canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
  */
 import { Scene, WebGLRenderer } from 'three';
@@ -7,6 +7,7 @@ import { createDefaultCamera } from './Layer3DCamera.js';
 import { applyRendererColorSettings, toColor } from './Layer3DColor.js';
 import { createGround } from './Layer3DGround.js';
 import { Layer3DMaterials } from './Layer3DMaterials.js';
+import { Layer3DPixelTarget } from './Layer3DPixelTarget.js';
 
 /**
  * 背景色の既定（Layer3D.setBackground を呼ばないときの色）。
@@ -15,7 +16,7 @@ import { Layer3DMaterials } from './Layer3DMaterials.js';
 export const DEFAULT_BACKGROUND = '#000000';
 
 /**
- * 3D の層の描画器。Three.js の描画器・シーン・既定のカメラを持ち、毎フレーム渡された canvas の今の画素数で描く。
+ * 3D の層の描画器。Three.js の描画器・シーン・既定のカメラ・論理解像度の描画先を持ち、毎フレーム描画先に描いて canvas の今の画素数へ写す。
  * canvas の大きさ・style は Screen が当てたものを読むだけで、setSize・setPixelRatio を呼ばない
  * （setSize は canvas の width・height と style を書き換え、Screen の値とぶつかるため）。画素の倍率は既定の 1 のまま使う。
  * 時間を自分で取得せず、ループも持たない（呼ぶのは GameLoop だけ）。
@@ -44,6 +45,7 @@ export class Layer3DView {
     this._scene.background = toColor(DEFAULT_BACKGROUND);
     this._camera = createDefaultCamera(width, height);
     this._materials = new Layer3DMaterials();
+    this._target = new Layer3DPixelTarget(width, height);
     /** 置いた地面の数。次の地面の renderOrder（置いた順の番号）になる。 */
     this._groundCount = 0;
   }
@@ -70,13 +72,12 @@ export class Layer3DView {
   }
 
   /**
-   * 描く。描画の範囲（viewport）を canvas の今の画素数に合わせてから描画する。
+   * 描く。シーンを論理解像度の描画先に描き、描画先を canvas の今の画素数いっぱいに最も近い画素で写す。
    * カメラの写す範囲は論理解像度で固定なので、画素数が変わっても 2D と同じ割合で伸び縮みする。
    * canvas の width・height は読むだけで書かない。
    * @returns {void}
    */
   render() {
-    this._renderer.setViewport(0, 0, this._canvas.width, this._canvas.height);
-    this._renderer.render(this._scene, this._camera);
+    this._target.render(this._renderer, this._scene, this._camera, this._canvas.width, this._canvas.height);
   }
 }
