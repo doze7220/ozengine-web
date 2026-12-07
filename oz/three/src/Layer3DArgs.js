@@ -1,11 +1,14 @@
 /**
- * @fileoverview 責務: 3D の層の公開API（Layer3D と立て看板の操作）の引数の検証だけを持ち、正しくなければ [oz] で始まる Error を投げる。
- * 何も import しない（Node.js のテストで読み込めるように）。
+ * @fileoverview 責務: 3D の層の公開API（Layer3D と、地面・立て看板の操作）の引数の検証だけを持ち、正しくなければ [oz] で始まる Error を投げる。
+ * Three.js を import しない（投影の名前・角度の上限だけ Layer3DCameraPose.js から読む。Node.js のテストで読み込めるように）。
  */
+import { PROJECTIONS, PERSPECTIVE, TOP_DOWN_ANGLE } from './Layer3DCameraPose.js';
 
 /*
  * エラーの文の頭は `[oz] Layer3D.<operation>: `。operation の値の一覧:
- *   'addGround'・'addImageGround'・'addBillboard'・'billboard.setFrame'・'billboard.setFlipped'・'billboard.setPosition'・'setBackground'
+ *   'addGround'・'addImageGround'・'addBillboard'・'billboard.setFrame'・'billboard.setFlipped'・'billboard.setPosition'・'setBackground'・
+ *   'resetCamera'・'moveCamera'・'isCameraMoving'・'groundAt'・
+ *   'ground.setOpacity'・'ground.fadeTo'・'ground.setVisible'・'billboard.setOpacity'・'billboard.fadeTo'・'billboard.setVisible'
  * 呼び出し側（Layer3D.js）は、使える時期の確認（Engine.start の前のエラー）→ 引数の形（このファイル）→
  * テクスチャの大きさ（assertTextureSize）の順に確かめる。
  */
@@ -116,6 +119,91 @@ export function assertFlipped(operation, flipped) {
   if (flipped !== true && flipped !== false) {
     fail(operation, 'flipped は true か false で指定してください');
   }
+}
+
+/**
+ * 不透明度が 0 以上 1 以下の有限の数値であることを確かめる（文字列などを数に直さない）。
+ * @param {string} operation エラーの文に入れる操作名（'ground.setOpacity' など）
+ * @param {*} opacity 確かめる値
+ * @returns {void}
+ * @throws {Error} 0 以上 1 以下の有限の数値でないとき
+ */
+export function assertOpacity(operation, opacity) {
+  if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
+    fail(operation, 'opacity は 0 以上 1 以下の数値で指定してください');
+  }
+}
+
+/**
+ * かかる時間（ミリ秒）が 0 以上の有限の数値であることを確かめる（文字列などを数に直さない）。
+ * @param {string} operation エラーの文に入れる操作名（'ground.fadeTo'・'moveCamera' など）
+ * @param {*} duration 確かめる値
+ * @returns {void}
+ * @throws {Error} 0 以上の有限の数値でないとき
+ */
+export function assertDuration(operation, duration) {
+  if (!Number.isFinite(duration) || duration < 0) {
+    fail(operation, 'duration は 0 以上の有限の数値（ミリ秒）で指定してください');
+  }
+}
+
+/**
+ * 見せる・隠すの指定が true か false であることを確かめる。
+ * @param {string} operation エラーの文に入れる操作名（'ground.setVisible' など）
+ * @param {*} visible 確かめる値
+ * @returns {void}
+ * @throws {Error} true・false でないとき
+ */
+export function assertVisible(operation, visible) {
+  if (visible !== true && visible !== false) {
+    fail(operation, 'visible は true か false で指定してください');
+  }
+}
+
+/**
+ * resetCamera の引数（カメラの設定）を確かめる。確かめる順は、options → projection → fov が許される投影か → fov の範囲。
+ * options が undefined なら通る。projection が undefined なら正投影、fov が undefined なら既定の画角として扱われるので通る。
+ * fov は projection が 'perspective' のときだけ指定できる（正投影で指定すると、書き間違いに気づけるようエラーにする）。
+ * @param {*} options 確かめる値（undefined か { projection, fov }。どちらも省略可）
+ * @returns {void}
+ * @throws {Error} 正しくないとき（operation は 'resetCamera'）
+ */
+export function assertCameraOptions(options) {
+  if (options === undefined) return;
+  if (!isObject(options)) {
+    fail('resetCamera', 'options (カメラの設定オブジェクト) はオブジェクトで指定してください');
+  }
+  if (options.projection !== undefined && !PROJECTIONS.includes(options.projection)) {
+    fail('resetCamera', "projection は 'orthographic' か 'perspective' で指定してください");
+  }
+  if (options.fov === undefined) return;
+  if (options.projection !== PERSPECTIVE) {
+    fail('resetCamera', "fov は projection が 'perspective' のときだけ指定できます");
+  }
+  if (!Number.isFinite(options.fov) || !(options.fov > 0) || !(options.fov < 180)) {
+    fail('resetCamera', 'fov は 0 より大きく 180 より小さい数値（度）で指定してください');
+  }
+}
+
+/**
+ * moveCamera の引数（カメラの動きの設定）を確かめる。4つの値と時間はすべて省略できない。
+ * 確かめる順は、move → x / y（assertPosition）→ angle → zoom → duration（assertDuration）。
+ * @param {*} move 確かめる値（{ x, y, angle, zoom, duration }）
+ * @returns {void}
+ * @throws {Error} 正しくないとき（operation は 'moveCamera'）
+ */
+export function assertCameraMove(move) {
+  if (!isObject(move)) {
+    fail('moveCamera', 'move (カメラの動きの設定オブジェクト) が渡されていません');
+  }
+  assertPosition('moveCamera', move.x, move.y);
+  if (!Number.isFinite(move.angle) || move.angle < 0 || move.angle > TOP_DOWN_ANGLE) {
+    fail('moveCamera', `angle は 0 以上 ${TOP_DOWN_ANGLE} 以下の数値（度）で指定してください`);
+  }
+  if (!Number.isFinite(move.zoom) || !(move.zoom > 0)) {
+    fail('moveCamera', 'zoom は正の有限数で指定してください');
+  }
+  assertDuration('moveCamera', move.duration);
 }
 
 /**

@@ -14,6 +14,11 @@ import {
   assertImageGroundSpec,
   assertBillboardSpec,
   assertTextureSize,
+  assertOpacity,
+  assertDuration,
+  assertVisible,
+  assertCameraOptions,
+  assertCameraMove,
 } from '../oz/three/src/Layer3DArgs.js';
 
 /**
@@ -159,4 +164,110 @@ test('assertTextureSize: 上限ちょうどは投げず、1 超えると投げ�
     () => assertTextureSize('addBillboard', { width: 10, height: 4097 }, 4096),
     '[oz] Layer3D.addBillboard: 画像の大きさ（10 × 4097）が、この端末で使えるテクスチャの上限（4096）を超えています（大きな画像は複数に分けて置いてください）',
   );
+});
+
+test('assertOpacity: 0 以上 1 以下の数値は通り、誤りは全文の文', () => {
+  assertOpacity('ground.setOpacity', 0);
+  assertOpacity('ground.setOpacity', 0.5);
+  assertOpacity('billboard.fadeTo', 1);
+  const msg = 'opacity は 0 以上 1 以下の数値で指定してください';
+  for (const bad of [-0.01, 1.01, NaN, Infinity, '0.5', null, undefined, true]) {
+    throwsMessage(() => assertOpacity('ground.setOpacity', bad), `[oz] Layer3D.ground.setOpacity: ${msg}`);
+  }
+  throwsMessage(() => assertOpacity('billboard.fadeTo', 2), `[oz] Layer3D.billboard.fadeTo: ${msg}`);
+});
+
+test('assertDuration: 0 以上の有限の数値は通り、誤りは全文の文', () => {
+  assertDuration('ground.fadeTo', 0);
+  assertDuration('ground.fadeTo', 800);
+  assertDuration('moveCamera', 0.5);
+  const msg = 'duration は 0 以上の有限の数値（ミリ秒）で指定してください';
+  for (const bad of [-1, NaN, Infinity, '100', null, undefined]) {
+    throwsMessage(() => assertDuration('ground.fadeTo', bad), `[oz] Layer3D.ground.fadeTo: ${msg}`);
+  }
+  throwsMessage(() => assertDuration('moveCamera', -1), `[oz] Layer3D.moveCamera: ${msg}`);
+});
+
+test('assertVisible: true・false は通り、誤りは全文の文', () => {
+  assertVisible('ground.setVisible', true);
+  assertVisible('billboard.setVisible', false);
+  for (const bad of [undefined, null, 0, 1, 'true']) {
+    throwsMessage(
+      () => assertVisible('billboard.setVisible', bad),
+      '[oz] Layer3D.billboard.setVisible: visible は true か false で指定してください',
+    );
+  }
+});
+
+test('assertCameraOptions: 正しい値は通る', () => {
+  assertCameraOptions(undefined);
+  assertCameraOptions({});
+  assertCameraOptions({ projection: 'orthographic' });
+  assertCameraOptions({ projection: undefined, fov: undefined });
+  assertCameraOptions({ projection: 'perspective' });
+  assertCameraOptions({ projection: 'perspective', fov: 45 });
+  assertCameraOptions({ projection: 'perspective', fov: 0.001 });
+  assertCameraOptions({ projection: 'perspective', fov: 179.9 });
+});
+
+test('assertCameraOptions: 誤りの文と確かめる順', () => {
+  const head = '[oz] Layer3D.resetCamera: ';
+  const objMsg = `${head}options (カメラの設定オブジェクト) はオブジェクトで指定してください`;
+  for (const bad of [null, 5, 'perspective', true]) {
+    throwsMessage(() => assertCameraOptions(bad), objMsg);
+  }
+  const projMsg = `${head}projection は 'orthographic' か 'perspective' で指定してください`;
+  for (const bad of ['ortho', null, 1, '']) {
+    throwsMessage(() => assertCameraOptions({ projection: bad }), projMsg);
+  }
+  const onlyMsg = `${head}fov は projection が 'perspective' のときだけ指定できます`;
+  throwsMessage(() => assertCameraOptions({ fov: 45 }), onlyMsg);
+  throwsMessage(() => assertCameraOptions({ projection: 'orthographic', fov: 45 }), onlyMsg);
+  throwsMessage(() => assertCameraOptions({ projection: 'orthographic', fov: null }), onlyMsg);
+  const rangeMsg = `${head}fov は 0 より大きく 180 より小さい数値（度）で指定してください`;
+  for (const bad of [0, -10, 180, 200, NaN, Infinity, '45', null]) {
+    throwsMessage(() => assertCameraOptions({ projection: 'perspective', fov: bad }), rangeMsg);
+  }
+  // 順: projection が fov より先、fov の投影の確かめが範囲の確かめより先
+  throwsMessage(() => assertCameraOptions({ projection: 'x', fov: 0 }), projMsg);
+  throwsMessage(() => assertCameraOptions({ projection: 'orthographic', fov: 0 }), onlyMsg);
+});
+
+test('assertCameraMove: 正しい値は通る', () => {
+  const ok = { x: 348, y: 92, angle: 12, zoom: 2, duration: 1000 };
+  assertCameraMove(ok);
+  assertCameraMove({ ...ok, angle: 0 });
+  assertCameraMove({ ...ok, angle: 90 });
+  assertCameraMove({ ...ok, duration: 0 });
+  assertCameraMove({ x: -1.5, y: 0, angle: 45.5, zoom: 0.25, duration: 0.5 });
+});
+
+test('assertCameraMove: 誤りの文と確かめる順', () => {
+  const head = '[oz] Layer3D.moveCamera: ';
+  const ok = { x: 348, y: 92, angle: 12, zoom: 2, duration: 1000 };
+  for (const bad of [null, undefined, 5, 'a']) {
+    throwsMessage(() => assertCameraMove(bad), `${head}move (カメラの動きの設定オブジェクト) が渡されていません`);
+  }
+  const posMsg = `${head}x / y は有限の数値で指定してください`;
+  throwsMessage(() => assertCameraMove({ ...ok, x: NaN }), posMsg);
+  throwsMessage(() => assertCameraMove({ ...ok, y: '1' }), posMsg);
+  throwsMessage(() => assertCameraMove({ ...ok, x: undefined }), posMsg);
+  const angleMsg = `${head}angle は 0 以上 90 以下の数値（度）で指定してください`;
+  for (const bad of [-1, 90.1, NaN, Infinity, '12', undefined, null]) {
+    throwsMessage(() => assertCameraMove({ ...ok, angle: bad }), angleMsg);
+  }
+  const zoomMsg = `${head}zoom は正の有限数で指定してください`;
+  for (const bad of [0, -1, NaN, Infinity, '2', undefined, null]) {
+    throwsMessage(() => assertCameraMove({ ...ok, zoom: bad }), zoomMsg);
+  }
+  const durMsg = `${head}duration は 0 以上の有限の数値（ミリ秒）で指定してください`;
+  for (const bad of [-1, NaN, Infinity, '1000', undefined, null]) {
+    throwsMessage(() => assertCameraMove({ ...ok, duration: bad }), durMsg);
+  }
+  // 順: 位置 → angle → zoom → duration
+  const allBad = { x: NaN, y: 0, angle: -1, zoom: 0, duration: -1 };
+  throwsMessage(() => assertCameraMove(allBad), posMsg);
+  throwsMessage(() => assertCameraMove({ ...allBad, x: 0 }), angleMsg);
+  throwsMessage(() => assertCameraMove({ ...allBad, x: 0, angle: 0 }), zoomMsg);
+  throwsMessage(() => assertCameraMove({ ...allBad, x: 0, angle: 0, zoom: 1 }), durMsg);
 });
