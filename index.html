@@ -9,8 +9,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon/icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="./assets/icon/icon-512.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon/apple-touch-icon-180.png">
+  <!-- 3D の層を使うゲームは、JS で 'oz/three' を import する（oz/ENGINE_API_THREE.md 27章）。使わないなら何もしなくてよい。import しない限り three と oz/three のファイルは読み込まれない。import map は JSON なので、この中にコメントを書かない。 -->
   <script type="importmap">
-    { "imports": { "oz": "./oz/index.js", "assets/": "./assets/" } }
+    { "imports": { "oz": "./oz/index.js", "oz/three": "./oz/three/index.js", "three": "./oz/three/vendor/three.module.js", "assets/": "./assets/" } }
   </script>
   <style>
     html, body {

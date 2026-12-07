@@ -33,8 +33,9 @@ UI 部品（`Ui`）の26章は、分冊の `oz/ENGINE_API_UI.md` にある。章
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Game</title>
+  <!-- 3D の層を使うゲームは、JS で 'oz/three' を import する（oz/ENGINE_API_THREE.md 27章）。使わないなら何もしなくてよい。import しない限り three と oz/three のファイルは読み込まれない。import map は JSON なので、この中にコメントを書かない。 -->
   <script type="importmap">
-    { "imports": { "oz": "./oz/index.js", "assets/": "./assets/" } }
+    { "imports": { "oz": "./oz/index.js", "oz/three": "./oz/three/index.js", "three": "./oz/three/vendor/three.module.js", "assets/": "./assets/" } }
   </script>
   <style>
     html, body {
@@ -52,6 +53,8 @@ UI 部品（`Ui`）の26章は、分冊の `oz/ENGINE_API_UI.md` にある。章
 </html>
 ```
 
+* import map の `oz/three`・`three` の行は 3D の層（27章）のためのもので、import しない限り読み込まれない。
+* import map は JSON なのでコメントを書けない（書くと map 全体が無効になる）。説明は外の HTML のコメントに書く。
 * canvas の表示サイズ（`style.width` / `style.height`）はエンジンが設定する。CSS で幅と高さを指定しないこと。
 * canvas の画素数（`width`・`height` の属性）もエンジンが設定する（4章）。HTML で指定しても上書きされる。
 * 中央寄せと黒い余白は、上の CSS で行う。
