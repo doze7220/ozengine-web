@@ -3,7 +3,7 @@
 
 ## 1. プロジェクト基本定義
 *   **プロジェクト名:** OZ Engine（リポジトリ: ozengine-web）
-*   **実行環境:** ブラウザ / HTML5 Canvas 2D / Vanilla JS（ES Modules + import map）。ビルド工程はなく、静的サーバで実行する。
+*   **実行環境:** ブラウザ / HTML5 Canvas 2D（3D の層（`oz/three/`）を使うときは、同梱の Three.js で WebGL 2 を使って描く） / Vanilla JS（ES Modules + import map）。ビルド工程はなく、静的サーバで実行する。
 *   **アプリ概要:** HTML+JS 製ゲームの基礎機能（時間管理、レイヤー、入力、シーン、アセットなど）を提供する、一人開発向けのエンジンと、その上で動くゲームの土台。新規プロジェクトはこの土台をコピーして作る。
 *   **検証コマンド:** 変更した .js ファイルの構文チェック `node --input-type=module --check < <変更した .js ファイル>`（`package.json` がないため、`node --check <ファイル>` では ES Modules の構文エラーを検出できない）と、リポジトリのルートでの自動テスト `node --test`（引数なし。`test/` のテストを実行する）。自動テストは結果が `fail 0` であることで合格とする。
 *   **検査コマンド:** `node tools/check.mjs`（リポジトリのルートで実行する）
