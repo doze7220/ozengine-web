@@ -19,17 +19,24 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ```
 ozengine-web/
 ├── index.html              # 起動ページ
+├── three.html              # 3D の層のサンプルページ
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── ENGINE_API.md
 │   ├── ENGINE_API_UI.md
+│   ├── ENGINE_API_THREE.md
 │   ├── VERSION
 │   ├── FINGERPRINTS.txt    # oz/ の各ファイルの指紋の一覧
-│   └── src/
+│   ├── src/
+│   └── three/              # 3D の層（使うゲームだけが oz/three で import する）
+│       ├── index.js
+│       ├── src/
+│       └── vendor/         # 同梱した Three.js（手で編集しない）
 ├── js/                     # アプリのコード（ゲームの土台）
 │   ├── main.js
+│   ├── main3d.js           # 3D のサンプルページの入口
 │   ├── names.js
-│   ├── scenes/             # シーンごとの進行と effect/・entities/ の呼び出し、ui レイヤーの画面構成（文字、画像、ボタン、暗幕）、スプライトの配置（位置と回転の設定と draw の呼び出し）。細かい動きや描画の実装（機体の動き、星・トレイル・風の描画）は書かない
+│   ├── scenes/             # シーンごとの進行と effect/・entities/ の呼び出し、ui レイヤーの画面構成（文字、画像、ボタン、暗幕）、スプライトの配置（位置と回転の設定と draw の呼び出し）、3D の層の背景と地面の配置。細かい動きや描画の実装（機体の動き、星・トレイル・風の描画）は書かない
 │   ├── ui/                 # バーチャルパッドの定義と、画像の読み込み・描画
 │   ├── effect/             # 星、トレイルなどの演出の更新と描画
 │   └── entities/           # 位置や状態の保持、動きの更新、自動操縦（描画しない）
@@ -50,11 +57,12 @@ ozengine-web/
 ```
 
 * 依存の向きは次のとおりで、逆向きの import を禁止する。
-  * 利用側の `js/` → `oz/index.js`。
+  * 利用側の `js/` → `oz/index.js` と `oz/three/index.js`。
+  * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/src/`）は `oz/three/` を import しない。
   * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品は UI 部品のファイルどうしだけを import する。例外: `Assets` → `Sound`。
-  * `test/` → `oz/src/`（相対パスで直接 import し、`oz/index.js` は import しない）と `tools/`。`oz/`・`js/`・`assets/`・`index.html` は `test/`・`tools/` を参照しない。
+  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `tools/`。`oz/`・`js/`・`assets/`・`index.html` は `test/`・`tools/` を参照しない。
   * `tools/` は `tools/` の中だけを import し、`oz/`・`js/` は import しない（文字として読むだけ）。
-* **エンジンに入れないもの**：スプライトの描画処理（絵の中身を描くこと。`CanvasCache` の焼き付けはこれと両立する）、アニメーション、カメラ、ゲームの物どうしの当たり判定（衝突。ボタン・バーチャルパッド・UI 部品の、押した位置がその中かの判定は含まない）、物理、パーティクル、Entity基底クラス、遷移演出。
+* **エンジンに入れないもの**：スプライトの描画処理（絵の中身を描くこと。`CanvasCache` の焼き付けはこれと両立する）、アニメーション、2D のカメラ（3D の層の中のカメラは `oz/three/` が持つ）、ゲームの物どうしの当たり判定（衝突。ボタン・バーチャルパッド・UI 部品の、押した位置がその中かの判定は含まない）、物理、パーティクル、Entity基底クラス、遷移演出。
 
 ---
 
@@ -71,10 +79,11 @@ ozengine-web/
 ---
 
 ### 3. ソースの引き方
-* **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' index.html); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
+* **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' index.html three.html | grep -v '^oz/three/vendor/'); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
 * **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。
 * `assets/sprites/ship.js` は OZ Vector Editor の書き出しファイル（生成物）で、先頭の責務定義を持たない。
-* エンジンの使い方は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章）にある。利用側（`js/`）の実装で参照してよいエンジンの資料はこの2つだけである（憲法3章）。
+* `oz/three/vendor/` は同梱した Three.js で、先頭の責務定義を持たない。
+* エンジンの使い方は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章。`oz/ENGINE_API_THREE.md`。3D の層の27章）にある。利用側（`js/`）の実装で参照してよいエンジンの資料はこの3つだけである（憲法3章）。
 * **自動テスト（`test/`）と `tools/` の実行環境**：`package.json` は作らず、Node.js の標準モジュールだけを使う（npm パッケージは使わない）。
 * **決まりの検査**：検査する決まりの表 `RULES` と、層の地図・責務の持ち主・憲法3章を変えたときに直す所（先頭のコメント）は `tools/check.mjs` にある。
 * **自動テスト（`test/`）の名前と置き場**：名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` の既定のパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けない。
