@@ -33,6 +33,12 @@ export const IMAGE = {
   /* ozengine sample: begin */
   /** タイトルの画像。 */
   sample: 'sample',
+  /** 3D のサンプルの地図の画像（400 × 200）。 */
+  sampleMap: 'sampleMap',
+  /** 3D のサンプルの屋根の画像（96 × 64）。 */
+  sampleRoof: 'sampleRoof',
+  /** 3D のサンプルの人の画像（15 × 24 のコマが横に4枚、60 × 24）。 */
+  samplePerson: 'samplePerson',
   /* ozengine sample: end */
 };
 
