@@ -11,6 +11,9 @@
  * @property {function(number, number): void} start
  *   Engine.start が、検証の後・Screen を作る前に1回呼ぶ（引数は論理解像度の幅・高さ）。
  *   描画器・カメラを作る。WebGL が使えなければ例外を投げる。
+ * @property {function(number): void} tick
+ *   GameLoop が固定ティックのループの中で、各ティックの Scenes.update の前に呼ぶ。引数は1ティックの長さ（ミリ秒。timeScale の影響を受けない）。
+ *   3D の層の動き（カメラ・不透明度）を進める。
  * @property {function(object): void} render
  *   GameLoop が毎フレーム、更新の後・2D の描画の前に呼ぶ。引数は 2D の draw に渡すのと同じ time。
  */
@@ -30,7 +33,7 @@ let locked = false;
 /**
  * 3D の層の口を登録する。oz/three の Layer3D.js が読み込まれたときに、その最上位から呼ぶ。
  * 投げたときは状態を変えない。
- * @param {Layer3DHook} newHook getCanvas・start・render を持つオブジェクト
+ * @param {Layer3DHook} newHook getCanvas・start・tick・render を持つオブジェクト
  * @returns {void}
  * @throws {Error} 口の関数が足りないとき、すでに登録されているとき、締め切った後のとき
  */
@@ -40,9 +43,10 @@ export function registerLayer3D(newHook) {
     typeof newHook !== 'object' ||
     typeof newHook.getCanvas !== 'function' ||
     typeof newHook.start !== 'function' ||
+    typeof newHook.tick !== 'function' ||
     typeof newHook.render !== 'function'
   ) {
-    throw new Error('[oz] registerLayer3D: hook (getCanvas・start・render を持つオブジェクト) が渡されていません');
+    throw new Error('[oz] registerLayer3D: hook (getCanvas・start・tick・render を持つオブジェクト) が渡されていません');
   }
   if (locked) {
     throw new Error('[oz] registerLayer3D: Engine.start の後には登録できません（oz/three は静的な import で、Engine.start より前に読み込んでください）');

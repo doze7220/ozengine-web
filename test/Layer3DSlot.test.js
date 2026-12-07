@@ -16,10 +16,10 @@ function load(name) {
 
 /**
  * 正しい形の口を作る。
- * @returns {{getCanvas: Function, start: Function, render: Function}} 口
+ * @returns {{getCanvas: Function, start: Function, tick: Function, render: Function}} 口
  */
 function makeHook() {
-  return { getCanvas: () => null, start: () => {}, render: () => {} };
+  return { getCanvas: () => null, start: () => {}, tick: () => {}, render: () => {} };
 }
 
 test('登録なしで lockLayer3D() は null を返す', async () => {
@@ -32,6 +32,8 @@ test('口の関数が足りないと例外で、その後も登録されてい�
   assert.throws(() => slot.registerLayer3D(undefined), /hook/);
   assert.throws(() => slot.registerLayer3D({ getCanvas() {}, start() {} }), /hook/);
   assert.throws(() => slot.registerLayer3D({ getCanvas() {}, start() {}, render: 1 }), /hook/);
+  assert.throws(() => slot.registerLayer3D({ getCanvas() {}, start() {}, render() {} }), /hook/);
+  assert.throws(() => slot.registerLayer3D({ getCanvas() {}, start() {}, tick: 1, render() {} }), /hook/);
   assert.equal(slot.lockLayer3D(), null);
 });
 

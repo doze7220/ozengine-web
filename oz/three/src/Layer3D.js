@@ -187,6 +187,15 @@ registerLayer3D({
   },
 
   /**
+   * 3D の層の動き（カメラ・不透明度）を進める（GameLoop が固定ティックごとに、Scenes.update の前に呼ぶ）。
+   * @param {number} dt 1ティックの長さ（ミリ秒。timeScale の影響を受けない）
+   * @returns {void}
+   */
+  tick(dt) {
+    view.tick(dt);
+  },
+
+  /**
    * 3D の層を描く（GameLoop が毎フレーム、更新の後・2D の描画の前に呼ぶ）。
    * time は今は使わない（後の動きのために 2D の draw と同じ値を受け取る）。
    * @param {object} time 2D の draw に渡すのと同じ時間の値
