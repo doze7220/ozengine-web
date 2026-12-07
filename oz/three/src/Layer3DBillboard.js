@@ -24,6 +24,7 @@ import { billboardQuad } from './Layer3DFrame.js';
  */
 export class Layer3DBillboard {
   /**
+   * コマは写さずそのまま持つ。呼び出し側（Layer3D.js）が写したものを受け取る。
    * @param {BillboardSpec} spec 立て看板の設定
    * @param {import('three').Material} material 材質（画像ごとに共有される。Layer3DMaterials.imageMaterial が返す）
    * @param {number} seq 置いた順の番号（描く順の最後の決め手。小さいほど先に置いた）
@@ -34,7 +35,7 @@ export class Layer3DBillboard {
     /** @private @type {number} 画像の高さ */
     this._imageHeight = image.height;
     /** @private @type {import('./Layer3DFrame.js').FrameRect} */
-    this._frame = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
+    this._frame = frame;
     /** @private @type {boolean} */
     this._flipped = flipped;
     /** @private @type {number} */
@@ -53,13 +54,14 @@ export class Layer3DBillboard {
 
   /**
    * コマを切り替える。コマが今と違うときだけ形の更新の印を立てる。
+   * コマは写さずそのまま持つ。呼び出し側（Layer3D.js）が写したものを受け取る。
    * @param {import('./Layer3DFrame.js').FrameRect} frame 新しいコマ
    * @returns {void}
    */
   setFrame(frame) {
     const f = this._frame;
     if (f.x === frame.x && f.y === frame.y && f.width === frame.width && f.height === frame.height) return;
-    this._frame = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
+    this._frame = frame;
     this._shapeDirty = true;
   }
 
