@@ -6,6 +6,7 @@
 import { Engine } from 'oz';
 import { Layer3D } from 'oz/three';
 import { LAYER } from './names.js';
+import { Layer3DLoadScene } from './scenes/Layer3DLoadScene.js';
 import { Layer3DSampleScene } from './scenes/Layer3DSampleScene.js';
 
 /** 解像度 */
@@ -17,6 +18,6 @@ Engine.start({
   width: screen.width,
   height: screen.height,
   layers: [LAYER.ui],
-  scene: new Layer3DSampleScene(screen),
+  scene: new Layer3DLoadScene(screen, () => new Layer3DSampleScene(screen)),
   integerScale: true,
 });
