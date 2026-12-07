@@ -1,12 +1,13 @@
 /**
- * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・立て看板・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画。
- * canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・立て看板・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画、
+ * tick（見え方の動きを進める）。canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
  */
 import { Scene, WebGLRenderer } from 'three';
 import { createDefaultCamera } from './Layer3DCamera.js';
 import { applyRendererColorSettings, toColor } from './Layer3DColor.js';
 import { createGround, createImageGround } from './Layer3DGround.js';
 import { Layer3DBillboards } from './Layer3DBillboards.js';
+import { Layer3DLook } from './Layer3DLook.js';
 import { Layer3DMaterials } from './Layer3DMaterials.js';
 import { Layer3DPixelTarget } from './Layer3DPixelTarget.js';
 
@@ -50,6 +51,8 @@ export class Layer3DView {
     this._billboards = new Layer3DBillboards();
     /** 置いた地面の数。次の地面の renderOrder（置いた順の番号）になる。 */
     this._groundCount = 0;
+    /** @type {Layer3DLook[]} 置いたすべての地面・立て看板の見え方（tick で動きを進める） */
+    this._looks = [];
   }
 
   /**
@@ -65,37 +68,55 @@ export class Layer3DView {
    * 単色の地面を1枚足す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
    * 置いた順の番号を renderOrder に振るので、後から置いた地面が上に重なる（深さは使わない）。
    * @param {import('./Layer3DGround.js').GroundSpec} ground 地面の設定
-   * @returns {void}
+   * @returns {Layer3DLook} 足した地面の見え方（不透明度・隠す）
    */
   addGround(ground) {
     const mesh = createGround(ground, this._materials.colorMaterial(ground.color));
     mesh.renderOrder = this._groundCount++;
     this._scene.add(mesh);
+    const look = new Layer3DLook(mesh);
+    this._looks.push(look);
+    return look;
   }
 
   /**
    * 画像の地面を1枚足す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
    * 単色の地面と同じ番号（_groundCount）を renderOrder に振るので、単色と画像が混ざっても置いた順で重なる。
-   * 同じ画像は同じ材質（テクスチャ）を共有する。
+   * 材質は地面ごとに新しく作り、同じ画像のテクスチャだけを共有する（不透明度を地面ごとに変えるため）。
    * @param {import('./Layer3DGround.js').ImageGroundSpec} ground 画像の地面の設定
-   * @returns {void}
+   * @returns {Layer3DLook} 足した地面の見え方（不透明度・隠す）
    */
   addImageGround(ground) {
     const mesh = createImageGround(ground, this._materials.imageMaterial(ground.image));
     mesh.renderOrder = this._groundCount++;
     this._scene.add(mesh);
+    const look = new Layer3DLook(mesh);
+    this._looks.push(look);
+    return look;
   }
 
   /**
    * 立て看板を1枚足し、操作のための物（Layer3DBillboard）を返す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
-   * 同じ画像は同じ材質（テクスチャ）を共有する。描く順の番号（renderOrder）は render が毎フレーム振り直す。
+   * 材質は立て看板ごとに新しく作り、同じ画像のテクスチャだけを共有する。描く順の番号（renderOrder）は render が毎フレーム振り直す。
+   * 立て看板の見え方（billboard.look）も tick の対象に足す。
    * @param {import('./Layer3DBillboard.js').BillboardSpec} spec 立て看板の設定
    * @returns {import('./Layer3DBillboard.js').Layer3DBillboard} 足した立て看板
    */
   addBillboard(spec) {
     const billboard = this._billboards.add(spec, this._materials.imageMaterial(spec.image));
     this._scene.add(billboard.mesh);
+    this._looks.push(billboard.look);
     return billboard;
+  }
+
+  /**
+   * 固定ティックごとに呼ぶ。置いたすべての地面・立て看板の不透明度の動きを、渡された時間だけ進める（動いていない物はすぐ戻る）。
+   * 呼ぶのは GameLoop の側（3D の層の口）で、render の中では呼ばない。
+   * @param {number} dt 1ティックの長さ（ミリ秒）
+   * @returns {void}
+   */
+  tick(dt) {
+    for (const look of this._looks) look.advance(dt);
   }
 
   /**

@@ -1,10 +1,11 @@
 /**
- * @fileoverview 責務: 立て看板1枚の Three.js の物体と状態（画像・コマ・反転・足元・置いた順の番号）を持ち、描く前に形・位置・向きを合わせる。
- * 引数の検証はしない。
+ * @fileoverview 責務: 立て看板1枚の Three.js の物体と状態（画像・コマ・反転・足元・置いた順の番号・見え方）を持ち、
+ * 描く前に形・位置・向きを合わせる。引数の検証はしない。
  */
 import { Mesh, PlaneGeometry } from 'three';
 import { mapToWorld } from './Layer3DCoords.js';
 import { billboardQuad } from './Layer3DFrame.js';
+import { Layer3DLook } from './Layer3DLook.js';
 
 /**
  * 立て看板の設定（検証済みのもの）。
@@ -26,7 +27,7 @@ export class Layer3DBillboard {
   /**
    * コマは写さずそのまま持つ。呼び出し側（Layer3D.js）が写したものを受け取る。
    * @param {BillboardSpec} spec 立て看板の設定
-   * @param {import('three').Material} material 材質（画像ごとに共有される。Layer3DMaterials.imageMaterial が返す）
+   * @param {import('three').Material} material この立て看板だけの材質（Layer3DMaterials.imageMaterial が呼ぶたびに新しく返す。テクスチャは画像ごとに共有される）
    * @param {number} seq 置いた順の番号（描く順の最後の決め手。小さいほど先に置いた）
    */
   constructor({ image, frame, x, y, flipped }, material, seq) {
@@ -48,8 +49,10 @@ export class Layer3DBillboard {
     this._shapeDirty = true;
     /** @private @type {{x: number, y: number, z: number}} */
     this._worldPosition = mapToWorld(x, y);
-    /** @private @type {Mesh} ジオメトリは立て看板ごと、材質は共有 */
+    /** @private @type {Mesh} ジオメトリも材質も立て看板ごと（テクスチャは画像ごとに共有） */
     this._mesh = new Mesh(new PlaneGeometry(1, 1), material);
+    /** @private @type {Layer3DLook} 不透明度・隠すと、描く部分の有無を物体の表示に書く */
+    this._look = new Layer3DLook(this._mesh);
   }
 
   /**
@@ -90,7 +93,11 @@ export class Layer3DBillboard {
 
   /**
    * 描く前に、形・位置・向きを合わせる。
-   * 形の更新の印があれば、`billboardQuad` の結果を位置とUVの属性に書き直す（描く部分が無ければ隠す）。
+   * 形の更新の印があれば、`billboardQuad` の結果を位置とUVの属性に書き直し、描く部分の有無を見え方
+   * （`Layer3DLook.setDrawable`）に伝える（描く部分が無ければ物体は描かれない）。
+   * これは描画の中（`Layer3DView.render` の最初の `Layer3DBillboards.prepare`）から呼ばれて見え方の状態を変える例外で、
+   * 描く部分の有無はコマの形を書き直すときに決まるため、形の書き直しと同じく `prepare` の描く前の準備として、
+   * 描画先に描く前に行う（`prepare` が描画の中で状態を変えるのと同じ理由）。ゲームが決める不透明度・隠すの値は変えない。
    * 位置は足元の 3D の位置、向きはカメラの向き（quaternion）と同じにして、カメラの面に平行に立たせる。
    * カメラは親を持たず、`camera.quaternion` がそのままワールドの向きであることを前提にする。
    * @param {import('three').Camera} camera 描くカメラ
@@ -102,7 +109,7 @@ export class Layer3DBillboard {
       this._shapeDirty = false;
       const quad = billboardQuad(this._imageWidth, this._imageHeight, this._frame, this._flipped);
       if (quad === null) {
-        mesh.visible = false;
+        this._look.setDrawable(false);
       } else {
         const geometry = mesh.geometry;
         const position = geometry.attributes.position;
@@ -115,7 +122,7 @@ export class Layer3DBillboard {
         uv.needsUpdate = true;
         // 視錐台の外を省く判定が古い範囲を使わないように、形を変えたら作り直す。
         geometry.computeBoundingSphere();
-        mesh.visible = true;
+        this._look.setDrawable(true);
       }
     }
     const p = this._worldPosition;
@@ -142,6 +149,13 @@ export class Layer3DBillboard {
    */
   get worldPosition() {
     return this._worldPosition;
+  }
+
+  /**
+   * @returns {Layer3DLook} この立て看板の見え方（不透明度・隠す。操作の物とビューの tick が使う）
+   */
+  get look() {
+    return this._look;
   }
 
   /**

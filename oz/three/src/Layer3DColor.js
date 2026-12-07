@@ -64,6 +64,7 @@ export function applyTextureColorSettings(texture) {
  * premultiplied の値の source-over の混ぜ方（Canvas 2D の重ね方と同じ式: 結果 = src + dst × (1 − src.a)）。
  * 材質の設定に展開して使う。単色の材質（不透明度 1）に当てても、結果は通常の混ぜ方と同じになる。
  * 材質の premultipliedAlpha は false のままにする（true にするとシェーダが色に不透明度をもう一度掛ける）。
+ * 不透明度を変えるときは、色にも同じ値を掛ける（Layer3DLook.js）。
  * @type {{blending: number, blendEquation: number, blendSrc: number, blendDst: number}}
  */
 export const PREMULTIPLIED_BLENDING = Object.freeze({

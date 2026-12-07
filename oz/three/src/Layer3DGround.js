@@ -44,7 +44,7 @@ export function createGround({ x, y, width, height }, material) {
  * X 軸まわりに -π/2 回すと、面の上 (+Y) は地図の上（-Z）になり、UV の v = 1（テクスチャの flipY: true で画像の上の行）が上に来るので、
  * 画像の左上が地図の (x, y) に来る。引数の検証は呼び出し側（Layer3D）が済ませている前提。
  * @param {ImageGroundSpec} ground 画像の地面の設定
- * @param {import('three').Material} material 地面の材質（Layer3DMaterials.imageMaterial が返す、画像ごとに共有される材質）
+ * @param {import('three').Material} material 地面の材質（Layer3DMaterials.imageMaterial が呼ぶたびに新しく返す、この地面だけの材質。テクスチャは画像ごとに共有される）
  * @returns {Mesh} 地面の物体
  */
 export function createImageGround({ x, y, image }, material) {

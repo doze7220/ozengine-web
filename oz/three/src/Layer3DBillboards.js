@@ -23,7 +23,7 @@ export class Layer3DBillboards {
   /**
    * 立て看板を作って一覧に足す（置いた順の番号を振る）。シーンへは足さない。
    * @param {import('./Layer3DBillboard.js').BillboardSpec} spec 検証済みの設定
-   * @param {import('three').Material} material 材質（画像ごとに共有される）
+   * @param {import('three').Material} material この立て看板だけの材質（テクスチャは画像ごとに共有される）
    * @returns {Layer3DBillboard} 作った立て看板
    */
   add(spec, material) {
