@@ -1,6 +1,6 @@
 # OZ Engine API
 
-このドキュメントと分冊（`oz/ENGINE_API_UI.md`）だけで、エンジンを使うゲーム（利用側）を実装できる。
+このドキュメントと分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）だけで、エンジンを使うゲーム（利用側）を実装できる。
 
 ## 1. 概要と使えるもの
 
@@ -18,7 +18,9 @@ import { Engine, Scene, Assets, Sound, Storage, CanvasCache, Ui } from 'oz';
 * `CanvasCache` : 描く処理の焼き付け（25章）
 * `Ui` : 窓と UI 部品（`oz/ENGINE_API_UI.md` 26章）
 
-UI 部品（`Ui`）の26章は、分冊の `oz/ENGINE_API_UI.md` にある。章の番号は2つのファイルで通しで、このファイルは1〜25章を持つ。UI 部品を使わない実装では、分冊を読まなくてよい。
+UI 部品（`Ui`）の26章は、分冊の `oz/ENGINE_API_UI.md` にある。章の番号は本書と分冊で通しで、このファイルは1〜25章を持つ。UI 部品を使わない実装では、分冊を読まなくてよい。
+
+3D の層（`oz/three` の `Layer3D`）の27章は、分冊の `oz/ENGINE_API_THREE.md` にある。3D の層を使わないゲームでは読まなくてよい。
 
 ブラウザの Canvas 2D と ES Modules で動く。ビルドは不要だが、実行には静的サーバが必要である（`file://` では ES Modules が動かない）。
 
