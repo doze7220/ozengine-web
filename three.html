@@ -1,0 +1,34 @@
+<!-- 責務: 3D の層のサンプルページ。import map、2枚の canvas（3D の canvas を 2D の canvas の下に重ねる）と重ねる・中央寄せと黒い余白のCSS、js/main3d.js の読み込みを定義する。 -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>OZ Engine 3D</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./assets/icon/icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon/apple-touch-icon-180.png">
+  <!-- 3D の層を使うゲームは、JS で 'oz/three' を import する（oz/ENGINE_API_THREE.md 27章）。使わないなら何もしなくてよい。import しない限り three と oz/three のファイルは読み込まれない。import map は JSON なので、この中にコメントを書かない。 -->
+  <script type="importmap">
+    { "imports": { "oz": "./oz/index.js", "oz/three": "./oz/three/index.js", "three": "./oz/three/vendor/three.module.js", "assets/": "./assets/" } }
+  </script>
+  <style>
+    html, body {
+      margin: 0; height: 100%; background: #000; overflow: hidden;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; }
+    .stage { display: grid; }
+    .stage > canvas { grid-area: 1 / 1; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="canvas3d"></canvas>
+    <canvas id="canvas2d"></canvas>
+  </div>
+  <script type="module" src="./js/main3d.js"></script>
+</body>
+</html>
