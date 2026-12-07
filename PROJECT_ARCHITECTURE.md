@@ -60,7 +60,7 @@ ozengine-web/
   * 利用側の `js/` → `oz/index.js` と `oz/three/index.js`。
   * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/src/`）は `oz/three/` を import しない。
   * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品は UI 部品のファイルどうしだけを import する。例外: `Assets` → `Sound`。
-  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `tools/`。`oz/`・`js/`・`assets/`・`index.html` は `test/`・`tools/` を参照しない。
+  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `tools/`。`oz/`・`js/`・`assets/`・ルートの HTML（`index.html`・`three.html`）は `test/`・`tools/` を参照しない。
   * `tools/` は `tools/` の中だけを import し、`oz/`・`js/` は import しない（文字として読むだけ）。
 * **エンジンに入れないもの**：スプライトの描画処理（絵の中身を描くこと。`CanvasCache` の焼き付けはこれと両立する）、アニメーション、2D のカメラ（3D の層の中のカメラは `oz/three/` が持つ）、ゲームの物どうしの当たり判定（衝突。ボタン・バーチャルパッド・UI 部品の、押した位置がその中かの判定は含まない）、物理、パーティクル、Entity基底クラス、遷移演出。
 
