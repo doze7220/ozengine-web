@@ -80,6 +80,7 @@ function validateConfig(config) {
  * 3D の層の登録を締め切って受け取り、登録されていれば canvas を確かめて開始する（Screen を作る前に呼ぶ）。
  * 登録が無ければ何もせず null を返す。
  * @param {object} config 検証済みの起動設定（canvas を読む）
+ * @param {HTMLCanvasElement} config.canvas 2D の canvas（3D の canvas と同じ要素でないことを確かめる）
  * @param {number} config.width 論理解像度の幅
  * @param {number} config.height 論理解像度の高さ
  * @returns {{hook: import('./Layer3DSlot.js').Layer3DHook, canvas: HTMLCanvasElement}|null} 登録された口と 3D の canvas。登録が無ければ null

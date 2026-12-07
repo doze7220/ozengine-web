@@ -25,7 +25,7 @@ export class Screen {
    * @param {HTMLCanvasElement} canvas 利用側から渡された canvas。
    * @param {number} width 論理解像度の幅（正の有限数）。
    * @param {number} height 論理解像度の高さ（正の有限数）。
-   * @param {{integerScale?: boolean, backCanvas?: (HTMLCanvasElement|null)}} [options] 省略・空なら従来どおり。
+   * @param {{integerScale?: boolean, backCanvas?: (HTMLCanvasElement|null)}} [options] 省略・空なら既定の収め方（integerScale: false、backCanvas なし）。
    *   integerScale: true なら整数倍で表示する（収まる最大の整数倍。1倍も収まらないときは既定の収め方）。
    *   backCanvas: 下に重ねる canvas（3D の層）。canvas と同じ表示の大きさ・画素数を当てる。入力の座標変換には使わない。
    */
