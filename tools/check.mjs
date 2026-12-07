@@ -12,19 +12,23 @@
  *  - 憲法3章を変えたら FORBIDDEN_TOKENS の該当の行・REEXPORT_ONLY とこのコメントの「検査しないもの」。
  *    サンプルコードの目印の範囲は SAMPLE_MARKERS、目印の文字は SAMPLE_MARKER_TEXTS、責務定義の印・行数は HEAD。
  *  - ループと時間管理を担うモジュールを変えたら「時間の取得」の行の allowedIn。
- *  - index.html の import map を変えたら IMPORT_MAP。
+ *  - index.html の import map を変えたら IMPORT_MAP（ほかのルートの HTML の入口の import map も同じ行にそろえる）。
  *  - 開発資料の大きさの目安・本文の始まりの見出しの形を変えたら DOC_LIMITS。
  *  - 自動テストの名前の規則を変えたら TEST_PLACEMENT。
  *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENT_CONSTS。
  *  - 開発資料の分冊の名前（PROJECT_ARCHITECTURE_<領域>.md）を変えたら DOC_FILE_PATTERN。
  *  - ルートの HTML の入口（index.html のような起動ページ）を足したら HTML_FILES。
+ *  - 検査するフォルダ（SOURCE_ROOTS）を足したら、DOC_COMMENT_CONSTS（定数にもドキュメントコメントを求めるか）・SAMPLE_MARKERS（サンプルの目印を見るか）にそのフォルダを入れるかを見直す。
+ *  - .js・.mjs 以外の拡張子のソースを置くことにしたら SOURCE_EXTENSIONS。
+ *  - 検査から外すフォルダ（同梱した外部のファイルなど）を足すときは SKIP_PATHS に `<フォルダ>/**` を足し、下の「検査しないもの」に書く。
  *  - 語の式を書くときは、語の前後に区切り (?<![\w$]) と (?![\w$]) を付ける（\b は $ を語の文字として扱わない）。
  *    前に `.` を許さないのは、`Storage`・`location`・`window`（windowへの追加の行）のように、`.` の後ろの同名のプロパティを使っていても違反にしない語だけ。
  *  - 決まりを足した・変えたときは、test/check.test.js に違反あり・なしのテストを足す。
  *
  * 【検査しないもの（判定できない・迷うものは拾わない側に倒している）】
  *  - 憲法3章: フレームワーク・ビルドツールの導入の判断（npm の import は importの向き で解決できない指定として出るだけ）、
- *    ゲーム固有知識の混入、公開APIとドキュメントの同時更新（oz/ENGINE_API.md と分冊 oz/ENGINE_API_UI.md）、利用側の実装で oz/src/ を読むこと、
+ *    ゲーム固有知識の混入、公開APIとドキュメントの同時更新（oz/ENGINE_API.md と分冊 oz/ENGINE_API_UI.md・oz/ENGINE_API_THREE.md）、利用側の実装で oz/src/・oz/three/src/ を読むこと、
+ *    同梱した外部のファイル（oz/three/vendor/。SKIP_PATHS で集めない）の手編集・中身（同梱のファイルが自ら行う window への追加を含む。憲法3章で対象外）、
  *    生成物の手編集（assets/ はたどらない）、ロジックと描画の分離、Canvas 状態の保護（save と restore の対は関数・分岐をまたぐ）、
  *    先回り実装、外部ライブラリの承諾、責務定義を逸脱しないこと、決まりと手順をソースに書くこと、エンジンに入れないもの、
  *    目印の部分を消しても起動できること、package.json を作らないこと（ルートのファイルは集めない）。
@@ -72,8 +76,10 @@ export const RULES = deepFreeze({
   SOURCE_ROOTS: ['oz', 'js', 'test', 'tools'],
   /** ソースとして検査するファイルの拡張子。 */
   SOURCE_EXTENSIONS: ['.js', '.mjs'],
+  /** 検査しないファイル（その下を集めず、渡されても検査しない。同梱した外部のファイルなど）。 */
+  SKIP_PATHS: ['oz/three/vendor/**'],
   /** ルートの HTML のうち検査するもの。 */
-  HTML_FILES: ['index.html'],
+  HTML_FILES: ['index.html', 'three.html'],
   /** ルートの開発資料（本体と分冊）のファイル名の形。 */
   DOC_FILE_PATTERN: /^PROJECT_ARCHITECTURE(_[^/]+)?\.md$/,
   /** 責務定義の印と行数の上限。 */
@@ -81,19 +87,21 @@ export const RULES = deepFreeze({
   /** 開発資料の大きさの目安と本文の始まりの見出しの形。 */
   DOC_LIMITS: { maxChars: 5000, maxItemChars: 300, bodyStart: /^#{1,6}\s*1\.\s/ },
   /** index.html の import map と同じ置き換え。 */
-  IMPORT_MAP: { 'oz': 'oz/index.js', 'assets/': 'assets/' },
+  IMPORT_MAP: { 'oz': 'oz/index.js', 'oz/three': 'oz/three/index.js', 'three': 'oz/three/vendor/three.module.js', 'assets/': 'assets/' },
   /** import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは見ない）。 */
   DEPENDENCIES: [
-    { from: 'js/**', allow: ['oz/index.js', 'js/**', 'assets/**'] },
+    { from: 'js/**', allow: ['oz/index.js', 'oz/three/index.js', 'js/**', 'assets/**'] },
     { from: 'oz/index.js', allow: ['oz/src/**'] },
+    { from: 'oz/three/index.js', allow: ['oz/three/src/**'] },
+    { from: 'oz/three/src/**', allow: ['oz/three/src/**', 'oz/three/vendor/three.module.js', 'oz/src/Layer3DSlot.js'] },
     { from: 'oz/src/Engine.js', allow: ['oz/src/**'] },
     { from: 'oz/src/Assets.js', allow: ['oz/src/Sound.js'] },
     { from: 'oz/src/Ui*.js', allow: ['oz/src/Ui*.js'] },
     { from: 'oz/src/**', allow: [] },
-    { from: 'test/**', allow: ['oz/src/**', 'tools/**', 'node:*'] },
+    { from: 'test/**', allow: ['oz/src/**', 'oz/three/src/**', 'tools/**', 'node:*'] },
     { from: 'tools/**', allow: ['tools/**', 'node:*'] },
   ],
-  /** index.html が参照してはいけない先。 */
+  /** ルートの HTML の入口（HTML_FILES）が参照してはいけない先。 */
   HTML_FORBIDDEN_REFS: ['test/**', 'tools/**'],
   /** 決まった場所の外で使ってはいけない語（コードの中だけ）。1行が1つの決まり。 */
   FORBIDDEN_TOKENS: [
@@ -208,7 +216,7 @@ export const RULES = deepFreeze({
   /** サンプルコードの目印の文字。 */
   SAMPLE_MARKER_TEXTS: { whole: '/* ozengine sample */', begin: '/* ozengine sample: begin */', end: '/* ozengine sample: end */' },
   /** 再exportだけにするファイル。 */
-  REEXPORT_ONLY: ['oz/index.js'],
+  REEXPORT_ONLY: ['oz/index.js', 'oz/three/index.js'],
   /** 自動テストの名前と置き場。 */
   TEST_PLACEMENT: {
     testGlob: 'test/**',
@@ -240,15 +248,17 @@ function isSource(path) {
  * ファイルの集まりに、表 `RULES` の決まりをすべて当てて、違反をパス・行の順に並べて返す。
  * 入口で、各ファイルの先頭の BOM を除き、改行（CRLF・CR）を LF にそろえ、パスの区切りを `/` にそろえる。
  * JS は1回だけ `scanJs` する。`js/names.js`（`NAMES.file`）が入力に無ければ名前の値の検査はせず、開発資料が入力に無ければその検査はしない。
- * 対象にしないもの: `RULES` の範囲に合わないファイル（範囲の外は検査しない）、JS・`index.html`・開発資料以外のファイル。
+ * 対象にしないもの: `RULES` の範囲に合わないファイル（範囲の外は検査しない）、`SKIP_PATHS` に合うファイル（渡されても検査せず、テストの置き場の検査にも渡さない）、JS・ルートの HTML の入口（`HTML_FILES`）・開発資料以外のファイル。
  * @param {import('./checkScan.mjs').SourceFile[]} files 検査するファイル（`path` はルートからの相対パス）
  * @returns {import('./checkScan.mjs').Violation[]} 違反の一覧（パス・行の順）
  */
 export function checkFiles(files) {
-  const normalized = files.map((f) => ({
-    path: f.path.replace(/\\/g, '/'),
-    text: f.text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'),
-  }));
+  const normalized = files
+    .map((f) => ({
+      path: f.path.replace(/\\/g, '/'),
+      text: f.text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'),
+    }))
+    .filter((f) => !matchesAny(f.path, RULES.SKIP_PATHS));
   const scans = new Map();
   for (const f of normalized) {
     if (isSource(f.path)) scans.set(f.path, scanJs(f.text));
@@ -300,7 +310,7 @@ export function formatViolation(v) {
 }
 
 /**
- * フォルダの下の、検査するソース（`SOURCE_EXTENSIONS`）のパスを再帰的に集める（フォルダが無ければ空）。
+ * フォルダの下の、検査するソース（`SOURCE_EXTENSIONS`）のパスを再帰的に集める（フォルダが無ければ空）。`SKIP_PATHS` に合うファイルは集めず、読まない。
  * @param {string} root リポジトリのルートの絶対パス
  * @param {string} rel ルートからの相対パス（`/` 区切り）
  * @returns {string[]} ルートからの相対パス
@@ -316,14 +326,14 @@ function walk(root, rel) {
   for (const e of entries) {
     const path = `${rel}/${e.name}`;
     if (e.isDirectory()) found.push(...walk(root, path));
-    else if (e.isFile() && isSource(path)) found.push(path);
+    else if (e.isFile() && isSource(path) && !matchesAny(path, RULES.SKIP_PATHS)) found.push(path);
   }
   return found;
 }
 
 /**
  * 作業ツリーから検査の対象のファイルを集める（`git ls-files` は使わない）。
- * `SOURCE_ROOTS` の下の JS のソース、ルートの `HTML_FILES`、ルートの開発資料（`DOC_FILE_PATTERN`）。`assets/`・`_doc/`・`_log/`・`.claude/` はたどらない。
+ * `SOURCE_ROOTS` の下の JS のソース（`SKIP_PATHS` に合うものは除く）、ルートの `HTML_FILES`、ルートの開発資料（`DOC_FILE_PATTERN`）。`assets/`・`_doc/`・`_log/`・`.claude/` はたどらない。
  * @param {string} root リポジトリのルートの絶対パス
  * @returns {import('./checkScan.mjs').SourceFile[]} パス（`/` 区切り）の順に並べたファイル
  */

@@ -990,3 +990,81 @@ test('import の向き・語の検査: CRLF・CR・BOM の入力でも結果と�
   const form = formatViolation(expected[1]);
   assert.match(form, /^js\/scenes\/x\.js:5 責務の持ち主: [^\n]+$/);
 });
+
+test('importの向き: エンジン本体（oz/index.js・oz/src/）は Three.js と oz/three/ を import できない', () => {
+  const bad = [
+    "import * as T from 'three';",
+    "import { Layer3D } from 'oz/three';",
+    "import { Layer3D } from '../three/index.js';",
+    "import { Layer3D } from '../three/src/Layer3D.js';",
+    "import * as T from '../three/vendor/three.module.js';",
+    "const t = await import('three');",
+  ];
+  assert.deepEqual(importHits('oz/src/Engine.js', bad), bad);
+  assert.deepEqual(importHits('oz/src/Time.js', bad), bad);
+  assert.deepEqual(importHits('oz/index.js', ["export { Layer3D } from './three/index.js';"]), ["export { Layer3D } from './three/index.js';"]);
+  assert.deepEqual(importHits('oz/src/Engine.js', ["import { lockLayer3D } from './Layer3DSlot.js';"]), []);
+});
+
+test('importの向き・入口の再export: 3D の入口 oz/three/index.js は oz/three/src/ だけに向け、再exportだけを書く', () => {
+  assert.deepEqual(importHits('oz/three/index.js', ["export { Layer3D } from './src/Layer3D.js';"]), []);
+  const bad = ["export { Engine } from '../src/Engine.js';", "export * from 'three';"];
+  assert.deepEqual(importHits('oz/three/index.js', bad), bad);
+  const withConst = ["export { Layer3D } from './src/Layer3D.js';", 'const x = 1;'];
+  assert.deepEqual(linesOf('oz/three/index.js', makeJs(withConst), '入口の再export'), [lineAt(withConst, 'const x = 1;')]);
+  assert.deepEqual(linesOf('oz/three/src/A.js', makeJs(['const x = 1;']), '入口の再export'), []);
+});
+
+test('importの向き: 3D の部分（oz/three/src/）は three・同じフォルダ・同梱の three.module.js・登録の置き場だけを import してよい', () => {
+  const ok = [
+    "import * as T from 'three';",
+    "import { x } from '../vendor/three.module.js';",
+    "import { B } from './B.js';",
+    "import { registerLayer3D } from '../../src/Layer3DSlot.js';",
+  ];
+  assert.deepEqual(importHits('oz/three/src/A.js', ok), []);
+  const bad = [
+    "import { Engine } from '../../src/Engine.js';",
+    "import { Engine } from 'oz';",
+    "import * as C from '../vendor/three.core.js';",
+    "import { Layer3D } from '../index.js';",
+  ];
+  assert.deepEqual(importHits('oz/three/src/A.js', bad), bad);
+});
+
+test('importの向き: 利用側（js/）は oz/three だけを import してよく、three・oz/three/src/・同梱のファイルは違反', () => {
+  assert.deepEqual(importHits('js/A.js', ["import { Layer3D } from 'oz/three';"]), []);
+  const bad = [
+    "import * as T from 'three';",
+    "import { Layer3D } from '../oz/three/src/Layer3D.js';",
+    "import * as T from '../oz/three/vendor/three.module.js';",
+  ];
+  assert.deepEqual(importHits('js/A.js', bad), bad);
+});
+
+test('importの向き: test/ は oz/three/src/ を相対パスで import してよい', () => {
+  assert.deepEqual(importHits('test/a.test.js', ["import { mapToWorld } from '../oz/three/src/Layer3DCoords.js';"]), []);
+  assert.deepEqual(importHits('test/a.test.js', ["import { Layer3D } from '../oz/three/index.js';"]), ["import { Layer3D } from '../oz/three/index.js';"]);
+});
+
+test('検査の対象から外す: oz/three/vendor/ は渡されても検査せず、同じ中身を oz/three/src/ に置くと違反が出る', () => {
+  const text = [
+    'export function f() { return performance.now(); }',
+    'requestAnimationFrame(f);',
+    '',
+  ].join('\n');
+  assert.deepEqual(checkFiles([{ path: 'oz/three/vendor/three.module.js', text }]), []);
+  assert.deepEqual(checkFiles([{ path: 'oz\\three\\vendor\\three.core.js', text }]), []);
+  const rules = new Set(checkFiles([{ path: 'oz/three/src/A.js', text }]).map((v) => v.rule));
+  assert.ok(rules.has('責務定義'));
+  assert.ok(rules.has('ドキュメントコメント'));
+  assert.ok(rules.has('時間の取得'));
+});
+
+test('three.html: 1行目の責務定義で合格し、DOCTYPE が先だと違反。参照先の向きも index.html と同じに検査する', () => {
+  const html = (text) => hits([{ path: 'three.html', text }], '責務定義');
+  assert.deepEqual(html('<!-- 責務: a -->\n<!DOCTYPE html>\n'), []);
+  assert.deepEqual(html('<!DOCTYPE html>\n<!-- 責務: a -->\n'), ['three.html:1']);
+  const refs = hits([{ path: 'three.html', text: '<!-- 責務: x -->\n<script src="./test/a.js"></script>\n' }], 'importの向き');
+  assert.deepEqual(refs, ['three.html:2']);
+});
