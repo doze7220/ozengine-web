@@ -376,7 +376,7 @@ ls *.html
 
 *   `index.html` の `<title>`: `OZ Engine` を `<ゲーム名>` に変える。
 
-`index.html` のそのほか（import map、アイコンの指定、CSS、canvas）は変えない。エンジンの使い方は `oz/ENGINE_API.md` 2章に書かれたとおりである。
+`index.html` のそのほか（import map、アイコンの指定、CSS、canvas）は変えない。import map の `oz/three`・`three` の行と、3D の層への案内の HTML のコメントは、3D の層を使わないゲームでも残してよい（`oz/three` を import しない限り、Three.js は読み込まれない）。エンジンの使い方は `oz/ENGINE_API.md` 2章に書かれたとおりである。
 
 次の箇所も、ゲームごとに変わる。立ち上げでは変えず、ゲームの Phase の REQ で変える。
 
@@ -649,7 +649,7 @@ import { FirstScene } from './scenes/FirstScene.js';
 ### 8-1. Step 2（憲法・`CLAUDE.md`・`README.md`）
 
 **憲法 1章（プロジェクト基本定義）:**
-*   実行環境: ブラウザ / HTML5 Canvas 2D / Vanilla JS（ES Modules + import map）（`oz/ENGINE_API.md` 1章）。エンジンは `oz/` の OZ Engine である。OZ Engine がビルドなしの ES Modules と import map を前提にしているので、フレームワークやビルドツールは使わない。
+*   実行環境: ブラウザ / HTML5 Canvas 2D（3D の層を使うゲームは、`oz/` に同梱の Three.js で WebGL 2 も使う） / Vanilla JS（ES Modules + import map）（`oz/ENGINE_API.md` 1章）。エンジンは `oz/` の OZ Engine である。OZ Engine がビルドなしの ES Modules と import map を前提にしているので、フレームワークやビルドツールは使わない。
 *   検証コマンドの例: Node.js が入っていれば、変更した `.js` ファイルの構文チェック `node --input-type=module --check < <変更した .js ファイル>`。Node.js が入っていなければ「なし」とする。
 
 **憲法 3章（絶対禁止事項）:**
@@ -658,14 +658,14 @@ import { FirstScene } from './scenes/FirstScene.js';
 
 **`CLAUDE.md`・`README.md`:** プロジェクトの概要に、次のことを書く。
 *   `oz/` は OZ Engine（外から届いたエンジン本体）で、編集しない。
-*   エンジンの使い方を知るには、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）だけを見る。
+*   エンジンの使い方を知るには、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）だけを見る。
 
 ### 8-2. Step 3（開発資料 `PROJECT_ARCHITECTURE.md`）
 開発資料は、`template-app` の雛形の3章立て（1章「層の地図」・2章「責務の持ち主」・3章「ソースの引き方」）で書く。そのうち、エンジンについて次のことを書く。
-*   **フォルダ構造（1章）:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記（フォルダの1行の責務。雛形にはファイルごとの責務の表が無いので、`oz/` の責務はここに書く）は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`ENGINE_API_UI.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/` までを書く。`src/` の中は書かない。
-*   **import map（1章）:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を、import してよい向きとして書く。
-*   **書き写さない:** `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
-*   **ゲームの REQ（3章）:** 参照してよい資料として、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）を挙げる（ソースに置き場のない、プロジェクト全体の約束）。
+*   **フォルダ構造（1章）:** `index.html`・`oz/`・`js/`・`assets/` を書く。`oz/` の注記（フォルダの1行の責務。雛形にはファイルごとの責務の表が無いので、`oz/` の責務はここに書く）は 8-1 の「`CLAUDE.md`・`README.md`」の `oz/` の説明のとおりとし、`ENGINE_API.md`・`ENGINE_API_UI.md`・`ENGINE_API_THREE.md`・`VERSION`・`FINGERPRINTS.txt`・`index.js`・`src/`・`three/`（3D の層）までを書く。`src/` と `three/` の中は書かない。
+*   **import map（1章）:** `index.html` の import map（`oz/ENGINE_API.md` 2章を参照）を、import してよい向きとして書く。指定は `oz`・`oz/three`・`three`・`assets/` の4つである。`three` は `oz/three` の中が使う名前で、ゲーム側は import しない。`oz/three` は、3D の層を使うゲームだけが import する。3D の層を使わないゲームでも、行は残してよい。
+*   **書き写さない:** `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）の中身を、開発資料に書き写さない（二重管理になり、食い違うため）。
+*   **ゲームの REQ（3章）:** 参照してよい資料として、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）を挙げる（ソースに置き場のない、プロジェクト全体の約束）。
 
 ### 8-3. Step 4（初回コミット）
 初回コミットに、コピーしたもの（`index.html`・`oz/`・`js/`・`assets/`）と `.claude/settings.json` を含める。コミットのメッセージに、エンジンの版を書く（例 `OZ Engine 0.1.0 を取り込む`。版の確かめ方は5章）。
@@ -846,13 +846,13 @@ OZ Engine のリポジトリの `_doc/BRIDGE_FROM_<GAMENAME>.md`（例 `D:\ozlab
 ゲームのプロジェクトのセッション（Claude Code）が書く（発注者の承認は `GAME_RULES.md` の「エンジンの不足への対応」を参照）。書くときに Claude Code が許可を求める（理由は 10-4 を参照）。許可してよい。すでにファイルがあれば、末尾に新しい項を足す（前の項を消さない）。
 
 ### 10-3. 書く内容
-1つの項に、次のことを書く。`oz/src/` を読んで推測した内部の話は書かない（読んでいないので書けない）。
+1つの項に、次のことを書く。`oz/src/`・`oz/three/src/` を読んで推測した内部の話は書かない（読んでいないので書けない）。
 
 *   日付。
 *   ゲーム名とゲームのリポジトリの場所。
 *   ゲームの `oz/VERSION` の版。
 *   何をしようとしたか（ゲームの機能として）。
-*   `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）のどこ（章）が足りないか、何ができないか。
+*   `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）のどこ（章）が足りないか、何ができないか。
 *   望む動き（分かれば）。
 *   ゲーム側の RES のパス。
 *   ゲーム側に回避策を書いていないこと。
@@ -865,7 +865,7 @@ OZ Engine のリポジトリの `_doc/BRIDGE_FROM_<GAMENAME>.md`（例 `D:\ozlab
 *   **ゲームの場所:** <ゲームのフォルダ>
 *   **`oz/VERSION`:** <版>
 *   **何をしようとしたか:** <ゲームの機能として>
-*   **足りないこと:** `oz/ENGINE_API.md` か分冊（`oz/ENGINE_API_UI.md`）の <章> に <無い／書かれたとおりに動かない>。<何ができないか>
+*   **足りないこと:** `oz/ENGINE_API.md` か分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）の <章> に <無い／書かれたとおりに動かない>。<何ができないか>
 *   **望む動き:** <分かれば>
 *   **ゲーム側の RES:** <RES のパス>
 *   **回避策:** ゲーム側に書いていない。
@@ -876,6 +876,6 @@ OZ Engine のリポジトリの `_doc/BRIDGE_FROM_<GAMENAME>.md`（例 `D:\ozlab
 
 ### 10-5. 往復の流れ
 1.  ゲーム側が、`GAME_RULES.md` の「エンジンの不足への対応」に従って、連絡票を書き、その作業を止める。
-2.  発注者が、OZ Engine のリポジトリのセッションに連絡票を渡す。OZ Engine のリポジトリでは、連絡票を受けて Interrupt で `oz/` と `oz/ENGINE_API.md`・分冊（`oz/ENGINE_API_UI.md`）を直し、指紋の一覧を作り直す。
+2.  発注者が、OZ Engine のリポジトリのセッションに連絡票を渡す。OZ Engine のリポジトリでは、連絡票を受けて Interrupt で `oz/` と `oz/ENGINE_API.md`・分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）を直し、指紋の一覧を作り直す。
 3.  対応が済んだあとの連絡票の扱いは 10-4 を参照。
-4.  ゲーム側は、発注者が直った `oz/` で置き換える（9章）。そのあとの再開は `GAME_RULES.md` の「エンジンの不足への対応」を参照。再開では `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）の変わった点に合わせる。
+4.  ゲーム側は、発注者が直った `oz/` で置き換える（9章）。そのあとの再開は `GAME_RULES.md` の「エンジンの不足への対応」を参照。再開では `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）の変わった点に合わせる。
