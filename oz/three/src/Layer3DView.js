@@ -1,11 +1,12 @@
 /**
- * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画。
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・立て看板・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画。
  * canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
  */
 import { Scene, WebGLRenderer } from 'three';
 import { createDefaultCamera } from './Layer3DCamera.js';
 import { applyRendererColorSettings, toColor } from './Layer3DColor.js';
 import { createGround, createImageGround } from './Layer3DGround.js';
+import { Layer3DBillboards } from './Layer3DBillboards.js';
 import { Layer3DMaterials } from './Layer3DMaterials.js';
 import { Layer3DPixelTarget } from './Layer3DPixelTarget.js';
 
@@ -46,6 +47,7 @@ export class Layer3DView {
     this._camera = createDefaultCamera(width, height);
     this._materials = new Layer3DMaterials();
     this._target = new Layer3DPixelTarget(width, height);
+    this._billboards = new Layer3DBillboards();
     /** 置いた地面の数。次の地面の renderOrder（置いた順の番号）になる。 */
     this._groundCount = 0;
   }
@@ -85,6 +87,18 @@ export class Layer3DView {
   }
 
   /**
+   * 立て看板を1枚足し、操作のための物（Layer3DBillboard）を返す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
+   * 同じ画像は同じ材質（テクスチャ）を共有する。描く順の番号（renderOrder）は render が毎フレーム振り直す。
+   * @param {import('./Layer3DBillboard.js').BillboardSpec} spec 立て看板の設定
+   * @returns {import('./Layer3DBillboard.js').Layer3DBillboard} 足した立て看板
+   */
+  addBillboard(spec) {
+    const billboard = this._billboards.add(spec, this._materials.imageMaterial(spec.image));
+    this._scene.add(billboard.mesh);
+    return billboard;
+  }
+
+  /**
    * この端末で使えるテクスチャの大きさの上限（画素）。Three.js は上限を超える画像を黙って縮めるので、呼び出し側が先に確かめる。
    * @returns {number} 上限（幅・高さそれぞれ）
    */
@@ -95,10 +109,15 @@ export class Layer3DView {
   /**
    * 描く。シーンを論理解像度の描画先に描き、描画先を canvas の今の画素数いっぱいに最も近い画素で写す。
    * カメラの写す範囲は論理解像度で固定なので、画素数が変わっても 2D と同じ割合で伸び縮みする。
+   * 最初に立て看板の準備（形・位置・向きと、描く順の割り当て）をする。Layer3DBillboards.prepare は
+   * 「カメラの位置・向きを決め終えた後、描く前に呼ぶ」「カメラは親を持たない」が前提なので、ここで守る：
+   * カメラは constructor で決めたまま動かさず（Layer3DCamera.js の既定）、シーンに足さない（親を持たない）。
+   * 立て看板の番号は地面の数（_groundCount）からの連番なので、地面の番号の続きになり、地面の後に描かれる。
    * canvas の width・height は読むだけで書かない。
    * @returns {void}
    */
   render() {
+    this._billboards.prepare(this._camera, this._groundCount);
     this._target.render(this._renderer, this._scene, this._camera, this._canvas.width, this._canvas.height);
   }
 }

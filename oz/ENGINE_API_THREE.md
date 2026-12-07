@@ -16,6 +16,12 @@ import { Layer3D } from 'oz/three';
 | `Layer3D.setBackground(color)` | `Engine.start` の後（最初のシーンの `init` の中でもよい） | 背景色（地面の外に見える色）。呼ばないときは `'#000000'` |
 | `Layer3D.addGround({ x, y, width, height, color })` | 同上 | 単色の地面を1枚足す。戻り値はない |
 | `Layer3D.addImageGround({ x, y, image })` | 同上 | 画像の地面を1枚足す。戻り値はない |
+| `Layer3D.addBillboard({ image, frame, x, y, flipped })` | 同上 | 立て看板を1枚足す。戻り値は立て看板の操作のための物（`billboard`） |
+| `billboard.setFrame({ x, y, width, height })` | `addBillboard` の後 | コマを切り替える。戻り値はない |
+| `billboard.setFlipped(flipped)` | 同上 | 左右を反転する（`true`）・元に戻す（`false`）。戻り値はない |
+| `billboard.setPosition(x, y)` | 同上 | 足元の位置を変える（地図の座標）。戻り値はない |
+
+`billboard` は `addBillboard` の戻り値で、「立て看板」の節に使い方を書く。
 
 色は `'#rgb'` か `'#rrggbb'` の文字列で指定する。
 
@@ -132,20 +138,87 @@ Engine.start({
 
 ### テクスチャの大きさの上限
 
-画像の幅か高さが、端末の扱えるテクスチャの上限（端末で違う。多くは 4096 以上）を超えると、`addImageGround` はエラーを投げる（黙って縮めない）。大きな地図は、複数の画像に分けて並べて置く。
+画像の幅か高さが、端末の扱えるテクスチャの上限（端末で違う。多くは 4096 以上）を超えると、`addImageGround` と `addBillboard` はエラーを投げる（黙って縮めない）。大きな地図は、複数の画像に分けて並べて置く。
 
-### 2D の層で同じ絵を描く（地面）
+### 立て看板
 
-3D の層と同じ絵を 2D の層に描くには、`ctx.imageSmoothingEnabled = false` にして、画像の地面を左上に描く。
+`Layer3D.addBillboard({ image, frame, x, y, flipped })` は、画像のコマ1枚を立て看板として足し、操作のための物 `billboard` を返す。
+
+* `image`：`Assets.image(名前)`（20章）が返す画像（`width`・`height` が 1 以上の整数のもの）。
+* `frame`：画像の中のコマ `{ x, y, width, height }`（左上と大きさ。`x`・`y` は 0 以上の整数、`width`・`height` は 1 以上の整数）。渡したオブジェクトは写されるので、後から書き換えても影響しない。
+* `x`・`y`：足元（地図の座標。有限の数値）。`flipped`：左右の反転（省略可。`true` か `false`。既定は `false`）。
+* 画像の 1 画素 = 地図の 1 単位の大きさで立つ。足元の換算は次の式で、コマの左上は地図の (left, top)、大きさは `width` × `height` になる（足元はコマの下端の中央。幅が奇数のときは中央の画素の下端）。
+
+```js
+const left = x - Math.floor(width / 2);
+const top = y - height;
+```
+
+* 立て看板は常にカメラのほうを向く（カメラの面に平行に立つ）。既定のカメラ（真上から）では、コマは 2D で同じ位置に描いたときと同じ向きで見える。
+* 反転すると、コマが占める範囲は変わらず、中の絵だけが左右入れ替わる。
+* コマのうち画像の外にはみ出した部分は描かれず、エラーにもならない（Canvas 2D の `drawImage` が元の範囲を画像に切り詰めるのと同じ）。描く部分がまったく無いコマは何も見えない。読み込みに失敗した画像（透明な 1 × 1）でもエラーにならない。コマの指定の書き間違い（画像より大きい範囲）はエラーで気づけないので、見えないときは `frame` を確かめる。
+* 同じ画像（`Assets.image` が返す同じもの）の立て看板は、同じテクスチャを共有する（立て看板ごとに画像を送らない）。画像の色・補間・上限は「画像の地面」「テクスチャの大きさの上限」と同じ（`addBillboard` を呼んだその場で上限を確かめる）。
+* `billboard` の操作は、どれも結果が次の描画から反映され、戻り値はない。引数が正しくなければ `Error` を投げる。
+  * `billboard.setFrame({ x, y, width, height })`：コマを切り替える（同じ画像の別の範囲。`frame` と同じ条件）。
+  * `billboard.setFlipped(flipped)`：`true` で反転、`false` で元に戻す。
+  * `billboard.setPosition(x, y)`：足元の位置を変える（地図の座標。有限の数値）。
+* 立て看板を取り除く・隠す・薄くする操作はない。コマ送りの時間（いつ `setFrame` を呼ぶか）はゲームが決める。
+
+```js
+const person = Layer3D.addBillboard({
+  image: Assets.image(IMAGE.person), frame: { x: 0, y: 0, width: 15, height: 24 }, x: 120, y: 120,
+});
+// 毎フレームの update の中で
+person.setFrame({ x: 15 * frameIndex, y: 0, width: 15, height: 24 });
+person.setFlipped(facingLeft);
+person.setPosition(px, py);
+```
+
+### 描く順
+
+3D の層の物は、深さではなく、次の決まった順だけで重なる（前の物の上に、後の物を描く）。
+
+1. 地面（単色・画像）：置いた順（後から置いた方が上）。
+2. 立て看板：地面のすべての後に、次の順で描く。
+   * カメラから遠い方が先（近い方が手前）。
+   * 近さが同じなら、足元の地図の y が小さい方が先（y が大きい方が手前）。真上からの見下ろしでは、どの立て看板も近さが同じなので、y の小さい順になる。
+   * y も同じなら、置いた順で後の方が手前。
+
+* 立て看板は地面の後に描くので、地面と同じ高さでも地面に隠れず、ちらつかない。
+* 透明・半透明の部分の後ろにある物（地面・奥の立て看板）は見え、半透明どうしも描く順のとおりに重なる。
+* カメラからの近さは 1/1000 単位に丸めて比べる。
+
+### 2D の層で同じ絵を描く
+
+3D の層と同じ絵を 2D の層に描くには、`ctx.imageSmoothingEnabled = false` にして、3D の層に置いたのと同じ位置・同じ順で描く。
 
 ```js
 ctx.save();
 ctx.imageSmoothingEnabled = false;
-ctx.drawImage(Assets.image(IMAGE.map), x, y); // addImageGround({ x, y, image }) と同じ位置
+// 画像の地面（addImageGround({ x, y, image }) と同じ位置）
+ctx.drawImage(Assets.image(IMAGE.map), x, y);
+// 立て看板（addBillboard({ image, frame, x, y, flipped }) と同じ位置。frame の (fx, fy, w, h)）
+const left = x - Math.floor(w / 2);
+const top = y - h;
+const image = Assets.image(IMAGE.person);
+if (!flipped) {
+  ctx.drawImage(image, fx, fy, w, h, left, top, w, h);
+} else {
+  ctx.save();
+  ctx.translate(left + w, top);
+  ctx.scale(-1, 1);
+  ctx.drawImage(image, fx, fy, w, h, 0, 0, w, h);
+  ctx.restore();
+}
 ctx.restore();
 ```
 
-論理解像度が整数、`integerScale: true`、地面の座標が整数のとき、3D の層の絵は 2D に同じに描いたものと位置・色が画素単位で一致する（不透明の画素。半透明の画素は値が 1 ほどずれることがある）。座標が整数でないときや `integerScale` を指定しないときの一致は約束しない。
+* 描く順は「描く順」の節と同じにする。地面は置いた順に、その後に立て看板を y の小さい順（同じ y は置いた順）に描く（真上からの場合）。
+* 次の条件がすべて揃うとき、3D の層の絵は 2D に同じに描いたものと位置・色が画素単位で一致する（不透明の画素。半透明の画素は値が 1 ほどずれることがある）。
+  * 既定のカメラ（真上から。カメラを変える操作はない）、論理解像度が整数。
+  * `integerScale: true` で、1倍が収まる画面であること（1倍も収まらないときは既定の収め方に戻り、一致しない。「描画先と拡大」の節と 4章）。
+  * 地面・立て看板の座標が整数（コマは整数で指定する）。
+* 座標が整数でないとき、`integerScale` を指定しないとき、1倍も収まらない画面では、表示はされるが一致は約束しない。
 
 ### 座標の対応と既定のカメラ
 
@@ -168,11 +241,15 @@ ctx.restore();
 | `Layer3D.attach` | `[oz] Layer3D.attach: canvas (canvas 要素) が渡されていません` |
 | 同上 | `[oz] Layer3D.attach: すでに canvas を渡しています` |
 | 同上 | `[oz] Layer3D.attach: Engine.start の後には使えません` |
-| `setBackground`・`addGround`・`addImageGround` を `Engine.start` の前に呼ぶ | `[oz] Layer3D.<操作名>: Engine.start の前には使えません` |
+| `setBackground`・`addGround`・`addImageGround`・`addBillboard` を `Engine.start` の前に呼ぶ | `[oz] Layer3D.<操作名>: Engine.start の前には使えません` |
 | 色が `'#rgb'`・`'#rrggbb'` の形でない | `[oz] Layer3D.<操作名>: color は '#rgb' か '#rrggbb' の形の文字列で指定してください` |
 | `addGround` の引数 | `ground (地面の設定オブジェクト) が渡されていません`、`x / y は有限の数値で指定してください`、`width / height は正の有限数で指定してください`（文の頭は `[oz] Layer3D.addGround: `） |
 | `addImageGround` の引数 | `ground (地面の設定オブジェクト) が渡されていません`、`x / y は有限の数値で指定してください`、`image は Assets.image(名前) が返す画像で指定してください`（文の頭は `[oz] Layer3D.addImageGround: `） |
-| 画像の幅か高さがテクスチャの上限を超える | `[oz] Layer3D.addImageGround: 画像の大きさ（<幅> × <高さ>）が、この端末で使えるテクスチャの上限（<上限>）を超えています（大きな画像は複数に分けて置いてください）` |
+| `addBillboard` の引数 | `billboard (立て看板の設定オブジェクト) が渡されていません`、`x / y は有限の数値で指定してください`、`image は Assets.image(名前) が返す画像で指定してください`、`frame は { x, y, width, height }（x・y は 0 以上の整数、width・height は 1 以上の整数）で指定してください`、`flipped は true か false で指定してください`（文の頭は `[oz] Layer3D.addBillboard: `。この順に確かめる。`flipped` は省略できる） |
+| `billboard.setFrame` の引数 | `frame は { x, y, width, height }（x・y は 0 以上の整数、width・height は 1 以上の整数）で指定してください`（文の頭は `[oz] Layer3D.billboard.setFrame: `） |
+| `billboard.setFlipped` の引数 | `flipped は true か false で指定してください`（文の頭は `[oz] Layer3D.billboard.setFlipped: `） |
+| `billboard.setPosition` の引数 | `x / y は有限の数値で指定してください`（文の頭は `[oz] Layer3D.billboard.setPosition: `） |
+| 画像の幅か高さがテクスチャの上限を超える | `[oz] Layer3D.<addImageGround か addBillboard>: 画像の大きさ（<幅> × <高さ>）が、この端末で使えるテクスチャの上限（<上限>）を超えています（大きな画像は複数に分けて置いてください）` |
 | `Engine.start`（`oz/three` を import したのに `attach` していない） | `[oz] Engine.start: 3D の層の canvas が渡されていません（…Layer3D.attach(canvas) を呼んでください）` |
 | `Engine.start`（3D の canvas が 2D の canvas と同じ要素） | `[oz] Engine.start: 3D の層の canvas に 2D の canvas（canvas）と同じ要素は使えません` |
 | `Engine.start`（WebGL 2 が使えない） | `[oz] Engine.start: WebGL が使えないため 3D の層を作れません（…）`。原因は `cause`。ループは始まらない |
