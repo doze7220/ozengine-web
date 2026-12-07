@@ -52,8 +52,8 @@ function installWindow(t, fakeWindow) {
 
 /**
  * 偽の canvas を作る。getBoundingClientRect の戻り値は rect プロパティを差し替えて変える。
- * @param {{left: number, top: number, width: number, height: number}} rect 表示矩形の初期値
  * width・height への代入は assigns.width・assigns.height に回数として数える。
+ * @param {{left: number, top: number, width: number, height: number}} rect 表示矩形の初期値
  * @returns {{width: number, height: number, assigns: {width: number, height: number}, style: object, rect: object, getBoundingClientRect: () => object}} 偽の canvas
  */
 function createFakeCanvas(rect) {
@@ -90,14 +90,37 @@ function createFakeCanvas(rect) {
  * @param {number} innerHeight ウィンドウの高さ
  * @param {{left: number, top: number, width: number, height: number}} [rect] 表示矩形
  * @param {number} [devicePixelRatio] 画素密度。省略時は持たない
+ * @param {object} [options] Screen の第4引数。省略時は渡さない
  * @returns {{screen: Screen, canvas: ReturnType<typeof createFakeCanvas>, fakeWindow: ReturnType<typeof createFakeWindow>}} 作ったもの
  */
-function createScreen(t, innerWidth, innerHeight, rect = { left: 0, top: 0, width: 320, height: 180 }, devicePixelRatio) {
+function createScreen(t, innerWidth, innerHeight, rect = { left: 0, top: 0, width: 320, height: 180 }, devicePixelRatio, options) {
   const fakeWindow = createFakeWindow(innerWidth, innerHeight, devicePixelRatio);
   installWindow(t, fakeWindow);
   const canvas = createFakeCanvas(rect);
-  const screen = new Screen(canvas, 320, 180);
+  const screen = options === undefined ? new Screen(canvas, 320, 180) : new Screen(canvas, 320, 180, options);
   return { screen, canvas, fakeWindow };
+}
+
+/**
+ * 画素数と表示サイズ（style）を1つの値にまとめる（比較用）。
+ * @param {{width: number, height: number, style: {width: string, height: string}}} canvas 偽の canvas
+ * @returns {{width: number, height: number, styleWidth: string, styleHeight: string}} まとめた値
+ */
+function sizeOf(canvas) {
+  return { width: canvas.width, height: canvas.height, styleWidth: canvas.style.width, styleHeight: canvas.style.height };
+}
+
+/**
+ * ウィンドウの大きさを変えて resize のリスナーを呼ぶ。
+ * @param {ReturnType<typeof createFakeWindow>} fakeWindow 偽の window
+ * @param {number} innerWidth 新しい幅
+ * @param {number} innerHeight 新しい高さ
+ * @returns {void}
+ */
+function resizeTo(fakeWindow, innerWidth, innerHeight) {
+  fakeWindow.innerWidth = innerWidth;
+  fakeWindow.innerHeight = innerHeight;
+  for (const listener of fakeWindow.listeners.resize) listener();
 }
 
 test('構築時に canvas の width・height が表示サイズ（倍率 1）になる', async (t) => {
@@ -222,5 +245,107 @@ test('toLogical: 呼ぶたびに矩形を取り直す', (t) => {
   const { screen, canvas } = createScreen(t, 1280, 720);
   assert.deepEqual(screen.toLogical(320, 180), { x: 320, y: 180 });
   canvas.rect = { left: 0, top: 0, width: 640, height: 360 };
+  assert.deepEqual(screen.toLogical(320, 180), { x: 160, y: 90 });
+});
+
+test('integerScale: false を明示したときと省略したときが同じ値になる', async (t) => {
+  let omitted;
+  let explicit;
+  await t.test('省略', (st) => {
+    omitted = sizeOf(createScreen(st, 1000, 700, undefined, 1.5).canvas);
+  });
+  await t.test('false を明示', (st) => {
+    explicit = sizeOf(createScreen(st, 1000, 700, undefined, 1.5, { integerScale: false }).canvas);
+  });
+  assert.deepEqual(explicit, omitted);
+  assert.deepEqual(omitted, { width: 1500, height: 843, styleWidth: '1000px', styleHeight: '562px' });
+});
+
+test('integerScale: 収まる最大の整数倍になる', async (t) => {
+  const cases = [
+    { name: '1000x700・密度 1 → n=3', w: 1000, h: 700, dpr: 1, expected: { width: 960, height: 540, styleWidth: '960px', styleHeight: '540px' } },
+    { name: '1000x700・密度 2 → n=6', w: 1000, h: 700, dpr: 2, expected: { width: 1920, height: 1080, styleWidth: '960px', styleHeight: '540px' } },
+    { name: '1000x700・密度 3 → n=9（上限 2 を当てない）', w: 1000, h: 700, dpr: 3, expected: { width: 2880, height: 1620, styleWidth: '960px', styleHeight: '540px' } },
+    { name: '1000x700・密度 1.5 → n=4', w: 1000, h: 700, dpr: 1.5, expected: { width: 1280, height: 720, styleWidth: `${1280 / 1.5}px`, styleHeight: `${720 / 1.5}px` } },
+    { name: 'ちょうど 960x540・密度 1 → n=3', w: 960, h: 540, dpr: 1, expected: { width: 960, height: 540, styleWidth: '960px', styleHeight: '540px' } },
+  ];
+  for (const c of cases) {
+    await t.test(c.name, (st) => {
+      const { canvas } = createScreen(st, c.w, c.h, undefined, c.dpr, { integerScale: true });
+      assert.deepEqual(sizeOf(canvas), c.expected);
+    });
+  }
+});
+
+test('integerScale: 画素密度が使えない値なら 1 として扱われる', async (t) => {
+  for (const value of [0, NaN, -2]) {
+    await t.test(`値 ${value}`, (st) => {
+      const { canvas } = createScreen(st, 1000, 700, undefined, value, { integerScale: true });
+      assert.deepEqual(sizeOf(canvas), { width: 960, height: 540, styleWidth: '960px', styleHeight: '540px' });
+    });
+  }
+});
+
+test('integerScale: 1倍も収まらないときは省略時と同じ収め方になる', async (t) => {
+  const cases = [
+    { name: '300x150・密度 1', w: 300, h: 150, dpr: 1 },
+    { name: '100x50・密度 3（上限 2）', w: 100, h: 50, dpr: 3 },
+  ];
+  for (const c of cases) {
+    await t.test(c.name, async (st) => {
+      let omitted;
+      let integer;
+      await st.test('省略', (sst) => {
+        omitted = sizeOf(createScreen(sst, c.w, c.h, undefined, c.dpr).canvas);
+      });
+      await st.test('integerScale: true', (sst) => {
+        integer = sizeOf(createScreen(sst, c.w, c.h, undefined, c.dpr, { integerScale: true }).canvas);
+      });
+      assert.deepEqual(integer, omitted);
+    });
+  }
+});
+
+test('integerScale: リサイズで倍率が段階的に変わる', (t) => {
+  const { canvas, fakeWindow } = createScreen(t, 1000, 700, undefined, 1, { integerScale: true });
+  assert.equal(canvas.width, 960);
+  resizeTo(fakeWindow, 700, 400);
+  assert.deepEqual(sizeOf(canvas), { width: 640, height: 360, styleWidth: '640px', styleHeight: '360px' });
+});
+
+test('backCanvas: 既定の収め方のとき canvas と同じ値になりリサイズに追従する', (t) => {
+  const backCanvas = createFakeCanvas({ left: 0, top: 0, width: 320, height: 180 });
+  const { canvas, fakeWindow } = createScreen(t, 1000, 700, undefined, 1.5, { backCanvas });
+  assert.deepEqual(sizeOf(backCanvas), sizeOf(canvas));
+  resizeTo(fakeWindow, 2000, 360);
+  assert.deepEqual(sizeOf(backCanvas), sizeOf(canvas));
+  assert.deepEqual(sizeOf(backCanvas), { width: 960, height: 540, styleWidth: '640px', styleHeight: '360px' });
+});
+
+test('backCanvas: 整数倍のとき canvas と同じ値になりリサイズに追従する', (t) => {
+  const backCanvas = createFakeCanvas({ left: 0, top: 0, width: 320, height: 180 });
+  const { canvas, fakeWindow } = createScreen(t, 1000, 700, undefined, 2, { integerScale: true, backCanvas });
+  assert.deepEqual(sizeOf(backCanvas), sizeOf(canvas));
+  resizeTo(fakeWindow, 700, 400);
+  assert.deepEqual(sizeOf(backCanvas), sizeOf(canvas));
+  assert.equal(backCanvas.width, 1280);
+});
+
+test('backCanvas: width・height への代入は値が違うときだけ（両方の canvas）', (t) => {
+  const backCanvas = createFakeCanvas({ left: 0, top: 0, width: 320, height: 180 });
+  const { canvas, fakeWindow } = createScreen(t, 1280, 720, undefined, undefined, { backCanvas });
+  assert.deepEqual(canvas.assigns, { width: 1, height: 1 });
+  assert.deepEqual(backCanvas.assigns, { width: 1, height: 1 });
+  resizeTo(fakeWindow, 1280, 720);
+  assert.deepEqual(canvas.assigns, { width: 1, height: 1 });
+  assert.deepEqual(backCanvas.assigns, { width: 1, height: 1 });
+  resizeTo(fakeWindow, 640, 360);
+  assert.deepEqual(canvas.assigns, { width: 2, height: 2 });
+  assert.deepEqual(backCanvas.assigns, { width: 2, height: 2 });
+});
+
+test('backCanvas があっても toLogical は canvas の矩形で求める', (t) => {
+  const backCanvas = createFakeCanvas({ left: 500, top: 500, width: 10, height: 10 });
+  const { screen } = createScreen(t, 1280, 720, { left: 0, top: 0, width: 640, height: 360 }, undefined, { backCanvas });
   assert.deepEqual(screen.toLogical(320, 180), { x: 160, y: 90 });
 });
