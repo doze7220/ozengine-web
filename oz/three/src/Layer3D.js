@@ -1,15 +1,10 @@
 /**
- * @fileoverview 責務: 3D の層の公開API Layer3D（attach・setBackground・addGround）の引数の検証と使える時期の確認、読み込み時の登録、Layer3DView への委譲。
- * Three.js を import しない。
+ * @fileoverview 責務: 3D の層の公開API Layer3D（attach・setBackground・addGround）の使える時期の確認と検証の呼び出し（検証の中身は Layer3DArgs.js）、
+ * 読み込み時の登録、Layer3DView への委譲。Three.js を import しない。
  */
 import { registerLayer3D } from '../../src/Layer3DSlot.js';
 import { Layer3DView } from './Layer3DView.js';
-
-/**
- * 色の形（'#rgb' か '#rrggbb'）。
- * @type {RegExp}
- */
-const COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+import { assertColor, assertGroundSpec } from './Layer3DArgs.js';
 
 /**
  * attach で渡された 3D の canvas（まだ渡されていなければ null）。
@@ -22,19 +17,6 @@ let attachedCanvas = null;
  * @type {Layer3DView|null}
  */
 let view = null;
-
-/**
- * 色の形を確かめる。
- * @param {string} operation エラーの文に入れる操作名（'setBackground' など）
- * @param {*} color 確かめる値
- * @returns {void}
- * @throws {Error} '#rgb' か '#rrggbb' の形の文字列でないとき
- */
-function assertColor(operation, color) {
-  if (typeof color !== 'string' || !COLOR_PATTERN.test(color)) {
-    throw new Error(`[oz] Layer3D.${operation}: color は '#rgb' か '#rrggbb' の形の文字列で指定してください`);
-  }
-}
 
 /**
  * Engine.start の後（hook.start の後）であることを確かめ、描画器を返す。
@@ -93,16 +75,7 @@ export const Layer3D = {
    */
   addGround(ground) {
     const v = requireView('addGround');
-    if (ground === null || typeof ground !== 'object') {
-      throw new Error('[oz] Layer3D.addGround: ground (地面の設定オブジェクト) が渡されていません');
-    }
-    if (!Number.isFinite(ground.x) || !Number.isFinite(ground.y)) {
-      throw new Error('[oz] Layer3D.addGround: x / y は有限の数値で指定してください');
-    }
-    if (!(Number.isFinite(ground.width) && ground.width > 0) || !(Number.isFinite(ground.height) && ground.height > 0)) {
-      throw new Error('[oz] Layer3D.addGround: width / height は正の有限数で指定してください');
-    }
-    assertColor('addGround', ground.color);
+    assertGroundSpec(ground);
     v.addGround({ x: ground.x, y: ground.y, width: ground.width, height: ground.height, color: ground.color });
   },
 };
