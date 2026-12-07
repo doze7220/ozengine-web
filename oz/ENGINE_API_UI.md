@@ -1,6 +1,6 @@
 # OZ Engine API（UI 部品）
 
-`oz/ENGINE_API.md` の分冊で、26章（UI 部品）だけを持つ。1〜25章は `oz/ENGINE_API.md` にある。
+`oz/ENGINE_API.md` の分冊で、26章（UI 部品）だけを持つ。1〜25章は `oz/ENGINE_API.md`、27章（3D の層）は `oz/ENGINE_API_THREE.md` にある。
 
 ## 26. UI 部品（窓、ボタン、数値・文字の表示、チェックボックス、スライダー、選択肢の列、タブ、スクロールする領域）
 

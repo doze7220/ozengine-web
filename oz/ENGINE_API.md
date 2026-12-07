@@ -4,7 +4,7 @@
 
 ## 1. 概要と使えるもの
 
-利用側が使えるのは次の7つだけである。
+利用側が `oz` から使えるのは次の7つだけである（3D の層の `Layer3D` は `oz/three` から使う。下の段落）。
 
 ```js
 import { Engine, Scene, Assets, Sound, Storage, CanvasCache, Ui } from 'oz';
@@ -22,7 +22,7 @@ UI 部品（`Ui`）の26章は、分冊の `oz/ENGINE_API_UI.md` にある。章
 
 3D の層（`oz/three` の `Layer3D`）の27章は、分冊の `oz/ENGINE_API_THREE.md` にある。3D の層を使わないゲームでは読まなくてよい。
 
-ブラウザの Canvas 2D と ES Modules で動く。ビルドは不要だが、実行には静的サーバが必要である（`file://` では ES Modules が動かない）。
+ブラウザの Canvas 2D と ES Modules で動く。3D の層（27章）を使うときは、WebGL 2（`oz/three/vendor/` に同梱の Three.js）も使う。ビルドは不要だが、実行には静的サーバが必要である（`file://` では ES Modules が動かない）。
 
 ## 2. `index.html` の書き方
 
@@ -248,6 +248,7 @@ A/bg → B/bg → A/fg → B/fg
 * 負の値や数値以外を代入すると `RangeError` になる。
 * 描画の補間はしない。小さくすると、動きはティック単位で段階的になる。
 * 音は `timeScale` の影響を受けない（21章）。
+* 3D の層（`oz/ENGINE_API_THREE.md` 27章）を使うときは、3D の層のカメラと不透明度の動きも `timeScale` に従う（27章「カメラ」の「動きの進み方」）。3D の層を使わないゲームには関係しない。
 
 ```js
 Engine.timeScale = 0.5; // 半分の速さ
