@@ -797,7 +797,7 @@ ls js/names.js js/scenes/devPanel.js js/scenes/WindowScene.js js/ui/virtualPadCo
 *   3D の層を使わないゲームは、`js/`・`index.html` に何もしなくてよい。`oz/three` を import しない限り、Three.js は読み込まれない（import map に `oz/three`・`three` の行が無くてもよい）。
 *   `Engine.start` に、任意の設定 `integerScale` が足された（`oz/ENGINE_API.md` 3章・4章「整数倍の表示」）。使わないなら、何もしなくてよい。
 
-**置き換えの後に行うこと**
+**置き換えの手順と、その後に行うこと**
 
 | 順 | 誰が | 何をする | 期待する結果 |
 | --- | --- | --- | --- |
