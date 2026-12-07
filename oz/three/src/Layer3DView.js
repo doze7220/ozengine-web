@@ -1,9 +1,9 @@
 /**
- * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・立て看板・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画、
- * tick（見え方の動きを進める）。canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・立て看板の組み立て（地面の置いた順の番号）、描画先を通した描画、
+ * tick（カメラと見え方の動きを進める）。カメラは Layer3DCamera へ委譲する。canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
  */
 import { Scene, WebGLRenderer } from 'three';
-import { createDefaultCamera } from './Layer3DCamera.js';
+import { Layer3DCamera } from './Layer3DCamera.js';
 import { applyRendererColorSettings, toColor } from './Layer3DColor.js';
 import { createGround, createImageGround } from './Layer3DGround.js';
 import { Layer3DBillboards } from './Layer3DBillboards.js';
@@ -18,14 +18,14 @@ import { Layer3DPixelTarget } from './Layer3DPixelTarget.js';
 export const DEFAULT_BACKGROUND = '#000000';
 
 /**
- * 3D の層の描画器。Three.js の描画器・シーン・既定のカメラ・論理解像度の描画先を持ち、毎フレーム描画先に描いて canvas の今の画素数へ写す。
+ * 3D の層の描画器。Three.js の描画器・シーン・作り直せて動かせるカメラ（Layer3DCamera。初めは正投影の見下ろし）・論理解像度の描画先を持ち、毎フレーム描画先に描いて canvas の今の画素数へ写す。
  * canvas の大きさ・style は Screen が当てたものを読むだけで、setSize・setPixelRatio を呼ばない
  * （setSize は canvas の width・height と style を書き換え、Screen の値とぶつかるため）。画素の倍率は既定の 1 のまま使う。
  * 時間を自分で取得せず、ループも持たない（呼ぶのは GameLoop だけ）。
  */
 export class Layer3DView {
   /**
-   * 描画器・シーン・既定のカメラを作る。
+   * 描画器・シーン・カメラ（初めは正投影の見下ろし）を作る。
    * WebGL（WebGL 2）のコンテキストを作れないときは、Three.js の例外を cause に入れて Error を投げる（黙って 2D だけにしない）。
    * @param {HTMLCanvasElement} canvas 3D の canvas（大きさは Screen が当てる）
    * @param {number} width 論理解像度の幅
@@ -45,7 +45,7 @@ export class Layer3DView {
     this._canvas = canvas;
     this._scene = new Scene();
     this._scene.background = toColor(DEFAULT_BACKGROUND);
-    this._camera = createDefaultCamera(width, height);
+    this._camera = new Layer3DCamera(width, height);
     this._materials = new Layer3DMaterials();
     this._target = new Layer3DPixelTarget(width, height);
     this._billboards = new Layer3DBillboards();
@@ -110,13 +110,52 @@ export class Layer3DView {
   }
 
   /**
-   * 固定ティックごとに呼ぶ。置いたすべての地面・立て看板の不透明度の動きを、渡された時間だけ進める（動いていない物はすぐ戻る）。
+   * 固定ティックごとに呼ぶ。カメラの動きと、置いたすべての地面・立て看板の不透明度の動きを、渡された時間だけ進める（動いていない物はすぐ戻る）。
    * 呼ぶのは GameLoop の側（3D の層の口）で、render の中では呼ばない。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
   tick(dt) {
+    this._camera.advance(dt);
     for (const look of this._looks) look.advance(dt);
+  }
+
+  /**
+   * カメラを作り直し、見下ろしの状態から始める（動いている途中なら取りやめる）。引数の検証は呼び出し側が済ませている前提。
+   * @param {string} [projection] 投影の名前。undefined なら正投影
+   * @param {number} [fov] 透視投影の縦の画角（度）。undefined なら既定
+   * @returns {void}
+   */
+  resetCamera(projection, fov) {
+    this._camera.reset(projection, fov);
+  }
+
+  /**
+   * カメラを目標の状態へ動かし始める（duration が 0 ならこの場で）。引数の検証は呼び出し側が済ませている前提。
+   * @param {{x: number, y: number, angle: number, zoom: number}} target 目標の状態
+   * @param {number} duration かかる時間（ミリ秒。0 以上）
+   * @returns {void}
+   */
+  moveCamera(target, duration) {
+    this._camera.moveTo(target, duration);
+  }
+
+  /**
+   * カメラが動いている途中か。
+   * @returns {boolean}
+   */
+  get cameraMoving() {
+    return this._camera.moving;
+  }
+
+  /**
+   * 論理座標の位置に映っている地面の地図の座標を求める（今のカメラで）。引数の検証は呼び出し側が済ませている前提。
+   * @param {number} x 論理座標の x
+   * @param {number} y 論理座標の y
+   * @returns {{x: number, y: number}|null} 地面の地図の座標。映っていなければ null
+   */
+  groundAt(x, y) {
+    return this._camera.groundAt(x, y);
   }
 
   /**
@@ -129,16 +168,17 @@ export class Layer3DView {
 
   /**
    * 描く。シーンを論理解像度の描画先に描き、描画先を canvas の今の画素数いっぱいに最も近い画素で写す。
-   * カメラの写す範囲は論理解像度で固定なので、画素数が変わっても 2D と同じ割合で伸び縮みする。
+   * カメラの写す範囲は論理解像度を基準に決まるので、画素数が変わっても 2D と同じ割合で伸び縮みする。
    * 最初に立て看板の準備（形・位置・向きと、描く順の割り当て）をする。Layer3DBillboards.prepare は
    * 「カメラの位置・向きを決め終えた後、描く前に呼ぶ」「カメラは親を持たない」が前提なので、ここで守る：
-   * カメラは constructor で決めたまま動かさず（Layer3DCamera.js の既定）、シーンに足さない（親を持たない）。
+   * カメラの位置・向きは tick とカメラの操作（更新の側）で決め終えていて、ここでは変えない。カメラはシーンに足さない（親を持たない）。
    * 立て看板の番号は地面の数（_groundCount）からの連番なので、地面の番号の続きになり、地面の後に描かれる。
    * canvas の width・height は読むだけで書かない。
    * @returns {void}
    */
   render() {
-    this._billboards.prepare(this._camera, this._groundCount);
-    this._target.render(this._renderer, this._scene, this._camera, this._canvas.width, this._canvas.height);
+    const camera = this._camera.object;
+    this._billboards.prepare(camera, this._groundCount);
+    this._target.render(this._renderer, this._scene, camera, this._canvas.width, this._canvas.height);
   }
 }
