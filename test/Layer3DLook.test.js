@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Layer3DLook } from '../oz/three/src/Layer3DLook.js';
 
+/** 1ティックのミリ秒（60fps）。 */
 const TICK = 1000 / 60;
 
 /**

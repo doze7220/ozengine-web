@@ -16,9 +16,13 @@ import {
   cameraPose,
 } from '../oz/three/src/Layer3DCameraPose.js';
 
+/** 論理解像度の幅。 */
 const W = 480;
+/** 論理解像度の高さ。 */
 const H = 270;
+/** 正投影の写し方（カメラの姿勢の入力）。 */
 const ORTHO = { projection: ORTHOGRAPHIC, fov: DEFAULT_FOV, width: W, height: H };
+/** 透視投影の写し方（カメラの姿勢の入力）。 */
 const PERSP = { projection: PERSPECTIVE, fov: DEFAULT_FOV, width: W, height: H };
 
 /**

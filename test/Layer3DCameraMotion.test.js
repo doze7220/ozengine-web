@@ -13,9 +13,13 @@ import {
   cameraPose,
 } from '../oz/three/src/Layer3DCameraPose.js';
 
+/** 論理解像度の幅。 */
 const W = 480;
+/** 論理解像度の高さ。 */
 const H = 270;
+/** 1ティックのミリ秒（60fps）。 */
 const TICK = 1000 / 60;
+/** 倒す動きの目標のカメラの姿勢。 */
 const TARGET = { x: 348, y: 92, angle: 12, zoom: 2 };
 
 /**

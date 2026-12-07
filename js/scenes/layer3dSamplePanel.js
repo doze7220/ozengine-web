@@ -54,7 +54,7 @@ export function panelButtonRect(screen, index) {
  * @param {CanvasRenderingContext2D} ctx 描画先。
  * @param {{width: number, height: number}} screen 論理解像度。
  * @param {{lines: string[], buttons: {label: string, enabled: boolean}[]}} panel
- *   上の帯の文字（1行ずつ）と、ボタンの文字・押せるか（`panelButtonRect` の番号と同じ順）。
+ *   上の帯の文字（1行ずつ。描けるのは `LINE_Y` の2行まで。3行目以降は描かない）と、ボタンの文字・押せるか（`panelButtonRect` の番号と同じ順）。
  * @returns {void}
  */
 export function drawPanel(ctx, screen, { lines, buttons }) {
