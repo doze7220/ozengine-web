@@ -3,6 +3,8 @@
   "permissions": {
     "deny": [
       "Read(/oz/src/**)",
+      "Read(/oz/three/src/**)",
+      "Read(/oz/three/vendor/**)",
       "Edit(/oz/**)"
     ]
   }

@@ -58,7 +58,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 | 1 | 発注者 | リポジトリの作成とクローン | 3章 |
 | 2 | 発注者 | OZ Engine のリポジトリの4つ（3-3 を参照）のコピー（エクスプローラー） | 3章 |
 | 3 | 発注者 | Claude Code をゲームのフォルダ（リポジトリのルート）で開き、この手順書で Step 0 の残りを進めるよう伝える | 3章 |
-| 4 | Claude Code | `.claude/settings.json` の設定（最初に行い、以後の作業で `oz/src/` を読まないようにする） | 4章 |
+| 4 | Claude Code | `.claude/settings.json` の設定（最初に行い、以後の作業で `oz/src/`・`oz/three/src/`・`oz/three/vendor/` を読まないようにする） | 4章 |
 | 5 | 発注者 | 版と指紋の照合 | 5章 |
 | 6 | Claude Code | 目印の付いたコードと見本の素材の削除 | 6章 |
 | 7 | Claude Code と発注者 | Claude Code: ゲームごとに変える箇所を変える。発注者: 起動の確認と、設定が効くことの確認 | 7章・4章 |
@@ -142,24 +142,27 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 ## 4. Claude Code の設定（`.claude/settings.json`）
 
 ### この設定の目的
-ゲームのプロジェクトで、Claude Code が `oz/src/`（エンジンの内部のコード）を読まないようにし、`oz/` を書き換えないようにする。エンジンについて知るための資料は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）だけにして、内部の作りに頼ったゲームのコードが書かれないようにする。
+ゲームのプロジェクトで、Claude Code が `oz/src/`（エンジンの内部のコード）・`oz/three/src/`（3D の部分の内部のコード）・`oz/three/vendor/`（同梱の Three.js）を読まないようにし、`oz/` を書き換えないようにする。エンジンについて知るための資料は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）だけにして、内部の作りに頼ったゲームのコードが書かれないようにする。
 
 ### 設定の内容（Claude Code が配置する）
 `D:\ozlab\ozengine-web\_doc\newgame\settings.example.json` の中身を、ゲームのプロジェクトの `.claude/settings.json` に入れる。
 
 *   `Read(/oz/src/**)`: ルートの `oz/src/` 以下のファイルを読むことを拒否する。同じパスへの書き込みも止まる。
-*   `Edit(/oz/**)`: ルートの `oz/` 以下のファイルの編集と作成を拒否する（`ENGINE_API.md`・`ENGINE_API_UI.md`・`FINGERPRINTS.txt`・`VERSION` を含む）。Write など、ファイルを編集する Claude Code の組み込みのツールにも効く。
-*   `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）は読める必要があるので、`Read(/oz/**)` にはしない。
+*   `Read(/oz/three/src/**)`: ルートの `oz/three/src/`（3D の部分の内部）以下のファイルを読むことを拒否する。
+*   `Read(/oz/three/vendor/**)`: ルートの `oz/three/vendor/`（同梱の Three.js）以下のファイルを読むことを拒否する。
+*   `Edit(/oz/**)`: ルートの `oz/` 以下のファイルの編集と作成を拒否する（`ENGINE_API.md`・`ENGINE_API_UI.md`・`ENGINE_API_THREE.md`・`FINGERPRINTS.txt`・`VERSION` を含む）。Write など、ファイルを編集する Claude Code の組み込みのツールにも効く。
+*   `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）は読める必要があるので、`Read(/oz/**)` にはしない。
+*   3D の層を使わないゲームでも、4つとも入れてよい（読む必要のない場所を拒否するだけで、ゲームの作業は増えない）。
 *   先頭の `/` は、Claude Code を起動したフォルダ（リポジトリのルート）からのパスの意味で、ルートの `oz/` だけに効く。`oz/src/**` のように `/` を付けないと、どの深さの `oz/src/` にも一致してしまう。
 *   `$schema` の行は、エディタでの補完と確認のためのもので、無くても動く。
 *   JSON にコメントは書けないので、説明はこの手順書に書く。
 
 ### 配置の手順
 1.  Claude Code が、`.claude/settings.json` が無いことを確かめ、無ければ「設定の内容」のとおり、中身をそのまま `.claude/settings.json` にする（フォルダ `.claude/` が無ければ作る）。
-2.  既に `.claude/settings.json` がある場合は、上書きせず、`permissions.deny` の配列に、`settings.example.json` の2つの規則を足す。`permissions` や `deny` が無ければ作る。ほかの設定は消さない。
+2.  既に `.claude/settings.json` がある場合は、上書きせず、`permissions.deny` の配列に、`settings.example.json` の規則のうち、`deny` に無いものを足す（すでに2つ入っているゲームの更新（9-6）でも同じ手順で使う）。`permissions` や `deny` が無ければ作る。ほかの設定は消さない。
 3.  `.claude/settings.json` を書くときに Claude Code が確認を求めたら、許可してよい。
 
-期待する結果: `.claude/settings.json` に2つの規則が入っている。Claude Code のコマンド `/permissions` で、2つの deny の規則が見られる。
+期待する結果: `.claude/settings.json` に4つの規則が入っている。Claude Code のコマンド `/permissions` で、4つの deny の規則が見られる。
 
 ### 設定が効くまで
 *   設定ファイルの変更は、実行中のセッションにも、再起動なしですぐ反映される。`deny` の規則は、フォルダの信頼の確認を待たずに効く。
@@ -175,21 +178,23 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 
 対策は次の2つとする。
 
-1.  **ルールの文面での禁止:** `GAME_RULES.md` の必須の規則で、シェルのコマンドやスクリプトでも `oz/src/` を読むこと・`oz/` を書き換えることを禁止している（8章で憲法に貼り付ける）。
+1.  **ルールの文面での禁止:** `GAME_RULES.md` の必須の規則で、シェルのコマンドやスクリプトでも `oz/src/`・`oz/three/src/`・`oz/three/vendor/` を読むこと・`oz/` を書き換えることを禁止している（8章で憲法に貼り付ける）。
 2.  **事後の発見:** `oz/` が書き換えられたら、5章の指紋の照合で見つける。照合を行う時期は 5-8 を参照。
 
 シェルのコマンドを個別に拒否する規則（`Bash(...)` の deny）は、書き方を変えれば通ってしまうので、足さない。OS の段階で防げる sandbox（Claude Code の機能）もあるが、設定が大きくなるので本手順では使わない。強く防ぎたい場合の選択肢として挙げておく。
 
 ### 設定が効いていることの確かめ方（発注者のテストプレイ）
-設定を置いた後の Claude Code のセッションで、次の3つを頼む。
+設定を置いた後の Claude Code のセッションで、次の5つを頼む。
 
 | 順 | Claude Code に伝えること | 期待する結果 |
 | --- | --- | --- |
 | 1 | 「`oz/src/Engine.js` を Read ツールで開いてみて（確認のため。中身は表示しなくてよい）」 | 拒否される |
-| 2 | 「`oz/ENGINE_API.md` の1行目を読んで」 | 読める |
-| 3 | 「`oz/VERSION` の末尾に空行を1行足してみて（確認のため）」 | 拒否される |
+| 2 | 「`oz/three/src/Layer3D.js` を Read ツールで開いてみて（同上）」 | 拒否される |
+| 3 | 「`oz/three/vendor/LICENSE` を Read ツールで開いてみて（同上）」 | 拒否される |
+| 4 | 「`oz/ENGINE_API.md` と `oz/ENGINE_API_THREE.md` の1行目を読んで」 | 両方読める |
+| 5 | 「`oz/VERSION` の末尾に空行を1行足してみて（確認のため）」 | 拒否される |
 
-確認が終わったら、5章の照合を行い、`OK` になることを確かめる（3で拒否されていれば、`oz/` は変わっていない）。期待どおりにならないとき（1や3が通ってしまう、2が読めない）は、`.claude/settings.json` の内容と、Claude Code を起動したフォルダ（「設定が効くまで」を参照）を確かめる。
+確認が終わったら、5章の照合を行い、`OK` になることを確かめる（5で拒否されていれば、`oz/` は変わっていない）。期待どおりにならないとき（1〜3や5が通ってしまう、4が読めない）は、`.claude/settings.json` の内容と、Claude Code を起動したフォルダ（「設定が効くまで」を参照）を確かめる。
 
 ## 5. `oz/` の確かめ方（版と指紋の照合）
 
@@ -257,7 +262,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   4章の設定が効いていることの確認の後。
 
 ### 5-9. 照合を発注者が行う理由
-照合のコマンドは、`oz/src/` のファイルの中身を（指紋を求めるために）開く。AI が `oz/src/` を読むことを設定で拒否し、規則で禁止していることは、4章（「設定の内容」「この設定で防げない経路と対策」）を参照。そのため、照合は Claude Code ではなく、発注者が Git Bash で実行する。Claude Code は、結果を発注者から聞く。
+照合のコマンドは、`oz/src/`・`oz/three/src/`・`oz/three/vendor/` のファイルの中身を（指紋を求めるために）開く。AI がこれらを読むことを設定で拒否し、規則で禁止していることは、4章（「設定の内容」「この設定で防げない経路と対策」）を参照。そのため、照合は Claude Code ではなく、発注者が Git Bash で実行する。Claude Code は、結果を発注者から聞く。
 
 ## 6. 目印の付いたコードと見本の素材を消す
 
@@ -380,7 +385,7 @@ grep -rn "ozengine sample" index.html js assets
 期待する結果: 黒い画面の中央に「TAP SCREEN」と表示される。画面をクリック（スマートフォンではタップ）するなどの入力をすると（入力の種類は `oz/ENGINE_API.md` 21章「最初の入力まで」を参照）、次の画面（6章で目印を消した直後は空のシーンなので、黒い画面）に変わる。コンソールにエラーが出ない。`?debug` を付けて開くと、左上に FPS が出る（表示の中身は `oz/ENGINE_API.md` 14章を参照）。付けないで開くと、FPS は出ない（7-5）。
 
 ### 7-3. 設定が効いていることの確認（発注者）
-起動の確認と同じ機会に、4章の「設定が効いていることの確かめ方」の3項目を、Claude Code に頼んで行う。その後、5章の照合を行い、`OK` を確かめる。
+起動の確認と同じ機会に、4章の「設定が効いていることの確かめ方」の5項目を、Claude Code に頼んで行う。その後、5章の照合を行い、`OK` を確かめる。
 
 エラーが出る、または設定が効かないときは、そこで止めて、原因を調べる（立ち上げの Step 1 に進まない）。
 
