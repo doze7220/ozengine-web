@@ -15,6 +15,7 @@ const ASSET_LIST = {
     [IMAGE.sampleMap]: './assets/images/sample_map.png',
     [IMAGE.sampleRoof]: './assets/images/sample_roof.png',
     [IMAGE.samplePerson]: './assets/images/sample_person.png',
+    [IMAGE.sampleMarker]: './assets/images/sample_marker.png',
   },
 };
 

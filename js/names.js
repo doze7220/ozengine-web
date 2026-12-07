@@ -39,6 +39,8 @@ export const IMAGE = {
   sampleRoof: 'sampleRoof',
   /** 3D のサンプルの人の画像（15 × 24 のコマが横に4枚、60 × 24）。 */
   samplePerson: 'samplePerson',
+  /** 3D のサンプルのポインタの印の画像（7 × 7。先が下の端の中央）。 */
+  sampleMarker: 'sampleMarker',
   /* ozengine sample: end */
 };
 
