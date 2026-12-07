@@ -1,10 +1,12 @@
 /**
- * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面とカメラの組み立て、渡された canvas の画素数に合わせた描画。
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面・カメラの組み立て（地面の置いた順の番号）、canvas の画素数に合わせた描画。
  * canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
  */
-import { Color, Scene, WebGLRenderer } from 'three';
+import { Scene, WebGLRenderer } from 'three';
 import { createDefaultCamera } from './Layer3DCamera.js';
+import { applyRendererColorSettings, toColor } from './Layer3DColor.js';
 import { createGround } from './Layer3DGround.js';
+import { Layer3DMaterials } from './Layer3DMaterials.js';
 
 /**
  * 背景色の既定（Layer3D.setBackground を呼ばないときの色）。
@@ -36,10 +38,14 @@ export class Layer3DView {
         { cause },
       );
     }
+    applyRendererColorSettings(this._renderer);
     this._canvas = canvas;
     this._scene = new Scene();
-    this._scene.background = new Color(DEFAULT_BACKGROUND);
+    this._scene.background = toColor(DEFAULT_BACKGROUND);
     this._camera = createDefaultCamera(width, height);
+    this._materials = new Layer3DMaterials();
+    /** 置いた地面の数。次の地面の renderOrder（置いた順の番号）になる。 */
+    this._groundCount = 0;
   }
 
   /**
@@ -48,16 +54,19 @@ export class Layer3DView {
    * @returns {void}
    */
   setBackground(color) {
-    this._scene.background = new Color(color);
+    this._scene.background = toColor(color);
   }
 
   /**
    * 単色の地面を1枚足す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
+   * 置いた順の番号を renderOrder に振るので、後から置いた地面が上に重なる（深さは使わない）。
    * @param {import('./Layer3DGround.js').GroundSpec} ground 地面の設定
    * @returns {void}
    */
   addGround(ground) {
-    this._scene.add(createGround(ground));
+    const mesh = createGround(ground, this._materials.colorMaterial(ground.color));
+    mesh.renderOrder = this._groundCount++;
+    this._scene.add(mesh);
   }
 
   /**
