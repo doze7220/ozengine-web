@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: 地面（単色の矩形）の Three.js の平らな面の物体を、地図の座標の左上と大きさから作る。
+ * @fileoverview 責務: 地面（単色の矩形・画像）の Three.js の平らな面の物体を、地図の座標の左上と大きさから作る。
  * 材質は呼び出し側から受け取り、動かす・取り除く操作は持たない。
  */
 import { Mesh, PlaneGeometry } from 'three';
@@ -24,6 +24,31 @@ import { mapToWorld } from './Layer3DCoords.js';
  * @returns {Mesh} 地面の物体
  */
 export function createGround({ x, y, width, height }, material) {
+  const mesh = new Mesh(new PlaneGeometry(width, height), material);
+  mesh.rotation.x = -Math.PI / 2;
+  const center = mapToWorld(x + width / 2, y + height / 2);
+  mesh.position.set(center.x, center.y, center.z);
+  return mesh;
+}
+
+/**
+ * 画像の地面の設定。
+ * @typedef {object} ImageGroundSpec
+ * @property {number} x 左上の地図の x
+ * @property {number} y 左上の地図の y
+ * @property {{width: number, height: number}} image Assets.image(名前) が返す画像（width・height は 1 以上の整数）
+ */
+
+/**
+ * 画像の地面を作る。画像の 1 画素 = 地図の 1 単位で、(x, y) から幅 image.width・高さ image.height の範囲を覆う。
+ * X 軸まわりに -π/2 回すと、面の上 (+Y) は地図の上（-Z）になり、UV の v = 1（テクスチャの flipY: true で画像の上の行）が上に来るので、
+ * 画像の左上が地図の (x, y) に来る。引数の検証は呼び出し側（Layer3D）が済ませている前提。
+ * @param {ImageGroundSpec} ground 画像の地面の設定
+ * @param {import('three').Material} material 地面の材質（Layer3DMaterials.imageMaterial が返す、画像ごとに共有される材質）
+ * @returns {Mesh} 地面の物体
+ */
+export function createImageGround({ x, y, image }, material) {
+  const { width, height } = image;
   const mesh = new Mesh(new PlaneGeometry(width, height), material);
   mesh.rotation.x = -Math.PI / 2;
   const center = mapToWorld(x + width / 2, y + height / 2);

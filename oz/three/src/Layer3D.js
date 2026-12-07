@@ -1,10 +1,10 @@
 /**
- * @fileoverview 責務: 3D の層の公開API Layer3D（attach・setBackground・addGround）の使える時期の確認と検証の呼び出し（検証の中身は Layer3DArgs.js）、
+ * @fileoverview 責務: 3D の層の公開API Layer3D（attach・setBackground・addGround・addImageGround）の使える時期の確認と検証の呼び出し（検証の中身は Layer3DArgs.js）、
  * 読み込み時の登録、Layer3DView への委譲。Three.js を import しない。
  */
 import { registerLayer3D } from '../../src/Layer3DSlot.js';
 import { Layer3DView } from './Layer3DView.js';
-import { assertColor, assertGroundSpec } from './Layer3DArgs.js';
+import { assertColor, assertGroundSpec, assertImageGroundSpec, assertTextureSize } from './Layer3DArgs.js';
 
 /**
  * attach で渡された 3D の canvas（まだ渡されていなければ null）。
@@ -77,6 +77,21 @@ export const Layer3D = {
     const v = requireView('addGround');
     assertGroundSpec(ground);
     v.addGround({ x: ground.x, y: ground.y, width: ground.width, height: ground.height, color: ground.color });
+  },
+
+  /**
+   * 画像の地面を1枚足す。Engine.start の後（最初のシーンの init の中でもよい）に使える。取り除く・動かす操作は無い。
+   * 画像の 1 画素 = 地図の 1 単位で、(x, y) から幅 image.width・高さ image.height の範囲を覆う。
+   * @param {{x: number, y: number, image: HTMLImageElement|HTMLCanvasElement}} ground
+   *   地面の設定。x・y は左上（地図の座標、有限の数値）、image は Assets.image(名前) が返す画像
+   * @returns {void}
+   * @throws {Error} Engine.start の前のとき、引数が正しくないとき、画像の大きさがテクスチャの上限を超えるとき
+   */
+  addImageGround(ground) {
+    const v = requireView('addImageGround');
+    assertImageGroundSpec(ground);
+    assertTextureSize('addImageGround', ground.image, v.maxTextureSize);
+    v.addImageGround({ x: ground.x, y: ground.y, image: ground.image });
   },
 };
 

@@ -1,11 +1,11 @@
 /**
- * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画。
+ * @fileoverview 責務: Three.js の描画器とシーンの作成・保持、背景色、地面（単色・画像）・カメラの組み立て（地面の置いた順の番号）、描画先を通した描画。
  * canvas の大きさ・style は書かない（表示の大きさと画素数は Screen だけが求める）。
  */
 import { Scene, WebGLRenderer } from 'three';
 import { createDefaultCamera } from './Layer3DCamera.js';
 import { applyRendererColorSettings, toColor } from './Layer3DColor.js';
-import { createGround } from './Layer3DGround.js';
+import { createGround, createImageGround } from './Layer3DGround.js';
 import { Layer3DMaterials } from './Layer3DMaterials.js';
 import { Layer3DPixelTarget } from './Layer3DPixelTarget.js';
 
@@ -69,6 +69,27 @@ export class Layer3DView {
     const mesh = createGround(ground, this._materials.colorMaterial(ground.color));
     mesh.renderOrder = this._groundCount++;
     this._scene.add(mesh);
+  }
+
+  /**
+   * 画像の地面を1枚足す。引数の検証は呼び出し側（Layer3D）が済ませている前提。
+   * 単色の地面と同じ番号（_groundCount）を renderOrder に振るので、単色と画像が混ざっても置いた順で重なる。
+   * 同じ画像は同じ材質（テクスチャ）を共有する。
+   * @param {import('./Layer3DGround.js').ImageGroundSpec} ground 画像の地面の設定
+   * @returns {void}
+   */
+  addImageGround(ground) {
+    const mesh = createImageGround(ground, this._materials.imageMaterial(ground.image));
+    mesh.renderOrder = this._groundCount++;
+    this._scene.add(mesh);
+  }
+
+  /**
+   * この端末で使えるテクスチャの大きさの上限（画素）。Three.js は上限を超える画像を黙って縮めるので、呼び出し側が先に確かめる。
+   * @returns {number} 上限（幅・高さそれぞれ）
+   */
+  get maxTextureSize() {
+    return this._renderer.capabilities.maxTextureSize;
   }
 
   /**

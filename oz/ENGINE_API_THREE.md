@@ -15,6 +15,7 @@ import { Layer3D } from 'oz/three';
 | `Layer3D.attach(canvas)` | `Engine.start` の前に1回 | 3D の canvas（canvas 要素）を渡す |
 | `Layer3D.setBackground(color)` | `Engine.start` の後（最初のシーンの `init` の中でもよい） | 背景色（地面の外に見える色）。呼ばないときは `'#000000'` |
 | `Layer3D.addGround({ x, y, width, height, color })` | 同上 | 単色の地面を1枚足す。戻り値はない |
+| `Layer3D.addImageGround({ x, y, image })` | 同上 | 画像の地面を1枚足す。戻り値はない |
 
 色は `'#rgb'` か `'#rrggbb'` の文字列で指定する。
 
@@ -96,7 +97,7 @@ Engine.start({
 3D の層は、論理解像度ちょうどの大きさの描画先に描かれ、その結果が canvas の画素数いっぱいに、最も近い画素で拡大されて写る（なめらかに補間しないので、にじまない）。
 
 * 描画先の 1 画素は、論理解像度の 1 単位（地図の 1 単位）に当たる。論理解像度が整数でないときは、描画先の大きさを四捨五入する（1 単位 = 描画先の 1 画素になるのは整数のとき）ので、論理解像度は整数にすることを勧める。
-* ドット絵には `integerScale: true`（3章）を勧める。canvas の画素数が論理解像度の整数倍になり、描画先の 1 画素が canvas の n × n 画素になる。`integerScale` を指定しないときも同じ仕組みで描くが、倍率が整数でないと画素の大きさが不揃いになる。
+* ドット絵には `integerScale: true`（3章・4章）を勧める。1倍が収まる限り、canvas の画素数が論理解像度の整数倍になり、描画先の 1 画素が canvas の n × n 画素になる（1倍も収まらないときは、4章のとおり既定の収め方に戻る）。`integerScale` を指定しないときも同じ仕組みで描くが、倍率が整数でないと画素の大きさが不揃いになる。
 * 描画先の大きさは論理解像度だけで決まり、ウィンドウの大きさには左右されない。
 
 ### 色
@@ -116,6 +117,35 @@ Engine.start({
 * 光の当たらない単色である（陰影はつかない）。
 * 地面は置いた順で重なり、後から置いた地面が上になる。重なった部分はちらつかない。
 * 地面を取り除く・動かす操作はない。
+
+### 画像の地面
+
+`Layer3D.addImageGround({ x, y, image })` は、画像を貼った地面を1枚足す。
+
+* `x`・`y`：画像の左上（地図の座標。有限の数値）。`image`：`Assets.image(名前)`（20章）が返す画像（`width`・`height` が 1 以上の整数のもの）。
+* 画像の 1 画素 = 地図の 1 単位。地面は (x, y) から幅 `image.width`・高さ `image.height` の範囲を覆う。画像の一部の範囲や拡大縮小の指定はない。
+* 画像は最も近い画素で貼られ（補間しない）、色の値は画像のまま使われる。色の情報（ICC プロファイル・gAMA など）を埋め込まない PNG を勧める（3D の層は画像の色の情報で変換しないが、Canvas 2D は変換するため、埋め込むと 2D と色がずれる）。
+* 読み込みに失敗した画像（透明な 1 × 1）は、そのまま透明な 1 × 1 の地面になる（エラーにならない）。
+* 同じ画像（`Assets.image` が返す同じもの）を何度置いても、画像は GPU に1回だけ送られる。
+* 単色の地面と同じく、置いた順で重なる（後から置いた方が上。単色と画像が混ざっても同じ）。半透明・透明の部分では、後ろの地面が見える。
+* 取り除く・動かす操作はない。
+
+### テクスチャの大きさの上限
+
+画像の幅か高さが、端末の扱えるテクスチャの上限（端末で違う。多くは 4096 以上）を超えると、`addImageGround` はエラーを投げる（黙って縮めない）。大きな地図は、複数の画像に分けて並べて置く。
+
+### 2D の層で同じ絵を描く（地面）
+
+3D の層と同じ絵を 2D の層に描くには、`ctx.imageSmoothingEnabled = false` にして、画像の地面を左上に描く。
+
+```js
+ctx.save();
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(Assets.image(IMAGE.map), x, y); // addImageGround({ x, y, image }) と同じ位置
+ctx.restore();
+```
+
+論理解像度が整数、`integerScale: true`、地面の座標が整数のとき、3D の層の絵は 2D に同じに描いたものと位置・色が画素単位で一致する（不透明の画素。半透明の画素は値が 1 ほどずれることがある）。座標が整数でないときや `integerScale` を指定しないときの一致は約束しない。
 
 ### 座標の対応と既定のカメラ
 
@@ -138,9 +168,11 @@ Engine.start({
 | `Layer3D.attach` | `[oz] Layer3D.attach: canvas (canvas 要素) が渡されていません` |
 | 同上 | `[oz] Layer3D.attach: すでに canvas を渡しています` |
 | 同上 | `[oz] Layer3D.attach: Engine.start の後には使えません` |
-| `setBackground`・`addGround` を `Engine.start` の前に呼ぶ | `[oz] Layer3D.<操作名>: Engine.start の前には使えません` |
+| `setBackground`・`addGround`・`addImageGround` を `Engine.start` の前に呼ぶ | `[oz] Layer3D.<操作名>: Engine.start の前には使えません` |
 | 色が `'#rgb'`・`'#rrggbb'` の形でない | `[oz] Layer3D.<操作名>: color は '#rgb' か '#rrggbb' の形の文字列で指定してください` |
 | `addGround` の引数 | `ground (地面の設定オブジェクト) が渡されていません`、`x / y は有限の数値で指定してください`、`width / height は正の有限数で指定してください`（文の頭は `[oz] Layer3D.addGround: `） |
+| `addImageGround` の引数 | `ground (地面の設定オブジェクト) が渡されていません`、`x / y は有限の数値で指定してください`、`image は Assets.image(名前) が返す画像で指定してください`（文の頭は `[oz] Layer3D.addImageGround: `） |
+| 画像の幅か高さがテクスチャの上限を超える | `[oz] Layer3D.addImageGround: 画像の大きさ（<幅> × <高さ>）が、この端末で使えるテクスチャの上限（<上限>）を超えています（大きな画像は複数に分けて置いてください）` |
 | `Engine.start`（`oz/three` を import したのに `attach` していない） | `[oz] Engine.start: 3D の層の canvas が渡されていません（…Layer3D.attach(canvas) を呼んでください）` |
 | `Engine.start`（3D の canvas が 2D の canvas と同じ要素） | `[oz] Engine.start: 3D の層の canvas に 2D の canvas（canvas）と同じ要素は使えません` |
 | `Engine.start`（WebGL 2 が使えない） | `[oz] Engine.start: WebGL が使えないため 3D の層を作れません（…）`。原因は `cause`。ループは始まらない |
