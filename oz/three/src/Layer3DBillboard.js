@@ -57,7 +57,7 @@ export class Layer3DBillboard {
 
   /**
    * コマを切り替える。コマが今と違うときだけ形の更新の印を立てる。
-   * コマは写さずそのまま持つ。呼び出し側（Layer3D.js）が写したものを受け取る。
+   * コマは写さずそのまま持つ。呼び出し側（Layer3DHandles.js の createBillboardHandle）が写したものを受け取る。
    * @param {import('./Layer3DFrame.js').FrameRect} frame 新しいコマ
    * @returns {void}
    */

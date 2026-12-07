@@ -5,16 +5,16 @@
 /* ozengine sample */
 
 /** ボタン1つの大きさ（論理座標）。 */
-export const BUTTON_SIZE = { width: 76, height: 16 };
+const BUTTON_SIZE = { width: 76, height: 16 };
 
 /** ボタンどうしの間（論理座標）。 */
-export const BUTTON_GAP = 2;
+const BUTTON_GAP = 2;
 
 /** 左右の端と下の端からボタンまでの距離（論理座標）。 */
-export const BUTTON_MARGIN = 4;
+const BUTTON_MARGIN = 4;
 
 /** 上の帯の高さ（論理座標）。 */
-export const TOP_BAND_HEIGHT = 30;
+const TOP_BAND_HEIGHT = 30;
 
 /** 帯とボタンの後ろに塗る色（文字を読みやすくする半透明の黒）。 */
 const BAND_COLOR = 'rgba(0, 0, 0, 0.5)';

@@ -231,7 +231,7 @@ registerLayer3D({
 
   /**
    * 3D の層を描く（GameLoop が毎フレーム、更新の後・2D の描画の前に呼ぶ）。
-   * time は今は使わない（後の動きのために 2D の draw と同じ値を受け取る）。
+   * time は使わない（口の形を 2D の draw とそろえて受け取る。動きは tick で進める）。
    * @param {object} time 2D の draw に渡すのと同じ時間の値
    * @returns {void}
    */

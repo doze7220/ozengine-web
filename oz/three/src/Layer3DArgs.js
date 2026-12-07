@@ -9,8 +9,8 @@ import { PROJECTIONS, PERSPECTIVE, TOP_DOWN_ANGLE } from './Layer3DCameraPose.js
  *   'addGround'・'addImageGround'・'addBillboard'・'billboard.setFrame'・'billboard.setFlipped'・'billboard.setPosition'・'setBackground'・
  *   'resetCamera'・'moveCamera'・'isCameraMoving'・'groundAt'・
  *   'ground.setOpacity'・'ground.fadeTo'・'ground.setVisible'・'billboard.setOpacity'・'billboard.fadeTo'・'billboard.setVisible'
- * 呼び出し側（Layer3D.js）は、使える時期の確認（Engine.start の前のエラー）→ 引数の形（このファイル）→
- * テクスチャの大きさ（assertTextureSize）の順に確かめる。
+ * 呼び出し側は Layer3D.js・Layer3DHandles.js。Layer3D.js は、使える時期の確認（Engine.start の前のエラー）→
+ * 引数の形（このファイル）→ テクスチャの大きさ（assertTextureSize）の順に確かめる。
  */
 
 /**

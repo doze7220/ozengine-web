@@ -27,7 +27,7 @@ const X_AXIS = new Vector3(1, 0, 0);
  */
 export class Layer3DCamera {
   /**
-   * 正投影の見下ろしのカメラを作る（今までの既定のカメラと同じ写り方）。
+   * 正投影の見下ろしのカメラを作る（論理解像度の全体を写す）。
    * @param {number} width 論理解像度の幅
    * @param {number} height 論理解像度の高さ
    */

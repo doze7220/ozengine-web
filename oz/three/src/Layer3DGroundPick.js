@@ -3,6 +3,7 @@
  * Three.js を import しない（Node.js のテストで読み込めるように）。
  */
 import { GROUND_Y, worldToMap } from './Layer3DCoords.js';
+import { PERSPECTIVE } from './Layer3DCameraPose.js';
 
 /**
  * 論理座標に映っている地面の地図の座標を求める。
@@ -30,7 +31,7 @@ export function groundAt(pose, x, y) {
   const rz = right.z * sx + up.z * sy;
   let origin;
   let dir;
-  if (pose.projection === 'perspective') {
+  if (pose.projection === PERSPECTIVE) {
     origin = position;
     dir = { x: forward.x + rx * k, y: forward.y + ry * k, z: forward.z + rz * k };
   } else {
