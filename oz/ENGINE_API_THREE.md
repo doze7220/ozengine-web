@@ -197,9 +197,9 @@ ctx.save();
 ctx.imageSmoothingEnabled = false;
 // 画像の地面（addImageGround({ x, y, image }) と同じ位置）
 ctx.drawImage(Assets.image(IMAGE.map), x, y);
-// 立て看板（addBillboard({ image, frame, x, y, flipped }) と同じ位置。frame の (fx, fy, w, h)）
-const left = x - Math.floor(w / 2);
-const top = y - h;
+// 立て看板（addBillboard({ image, frame, x: footX, y: footY, flipped }) と同じ位置。frame の (fx, fy, w, h)）
+const left = footX - Math.floor(w / 2);
+const top = footY - h;
 const image = Assets.image(IMAGE.person);
 if (!flipped) {
   ctx.drawImage(image, fx, fy, w, h, left, top, w, h);
