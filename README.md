@@ -1,6 +1,6 @@
 # OZ Engine
 
-HTML+JS 製ゲームの基礎機能（時間管理、レイヤー、入力、シーン、アセットなど）を提供する、一人開発向けのエンジンです。ゲーム側はルートの `oz/` を触らず、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`）だけを見て開発します。ブラウザの Canvas 2D と Vanilla JS（ES Modules）で動き、ビルドは不要です。実行には静的サーバを使います。
+HTML+JS 製ゲームの基礎機能（時間管理、レイヤー、入力、シーン、アセットなど）を提供する、一人開発向けのエンジンです。ゲーム側はルートの `oz/` を触らず、`oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）だけを見て開発します。ブラウザの Canvas 2D と Vanilla JS（ES Modules）で動き、3D の層を使うときは WebGL 2（`oz/three/vendor/` に同梱の Three.js）も使います。ビルドは不要です。実行には静的サーバを使います。
 
 ---
 
