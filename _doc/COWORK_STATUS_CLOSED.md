@@ -253,3 +253,6 @@
 * **ログの移動:** Phase 09 の DIR・REQ・RES と、前のクローズの後に行った Interrupt（261206_1543・261207_0933）の REQ・RES を `_log/dir/closed/`・`_log/req/closed/`・`_log/res/closed/` へ移した。移動後のパスに直したのは `COWORK_STATUS.md` の中だけ（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 4章）。
 * **`PROJECT_ARCHITECTURE.md`:** Phase 09 の各サブフェイズの最後のタスクで、層の地図（`oz/three/`・`three.html`・`main3d.js`、import の向き）とエンジンに入れないものを今の形で直してある。経緯の語は無い。4,329 字（1章からの本文）で、目安の 5,000 字以下（前の Phase の記録 3,596 字の約 1.2 倍）。
 * **`COWORK_STATUS.md`:** 1章の現況を要約し直し、詳しい記録は上の「Phase 08 クローズ後〜Phase 09 の現況の記録」へ移した。
+
+#### Phase 09 クローズの後の Interrupt（2026-12-08）
+* **3D の層の資料の残り (1)(2):** `README.md` の冒頭に分冊 `oz/ENGINE_API_THREE.md` と、3D の層を使うときは WebGL 2（同梱の Three.js）も使うことを書き、`CLAUDE.md` の冒頭にも WebGL 2 の1文を足した。`test/FINGERPRINTS.test.js` の `HINT` のドキュメントコメントに分冊 `oz/ENGINE_API_THREE.md` の名前を足した（コマンドの動きは変えていない）。`oz/` は変えず、指紋一覧はそのまま（REQ: `./_log/req/261208_1200_Interrupt_3Dの層の資料の残り.md`、RES: `./_log/res/261208_1200_RES_Interrupt_3Dの層の資料の残り.md`）。(3) の地平線の目安の実機での確かめは `COWORK_STATUS.md` 3章に残した。
