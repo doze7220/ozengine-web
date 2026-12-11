@@ -25,6 +25,7 @@ import { containsPoint } from './UiRect.js';
  * @property {string | (() => *)} label 項目名の文字、または描くたびに呼ぶ関数
  * @property {() => *} read 値を読む関数（引数なし）
  * @property {(value: boolean) => void} write 値を書く関数（引数は新しい真偽）
+ * @property {(() => *) | null} visible 出すかを返す関数。無ければ null（常に出る）
  */
 
 /**
@@ -41,7 +42,7 @@ import { containsPoint } from './UiRect.js';
  */
 
 /** チェックボックスの設定で使ってよい項目名の一覧。これ以外の項目名はエラーにする。 */
-const ALLOWED = ['x', 'y', 'width', 'height', 'label', 'read', 'write'];
+const ALLOWED = ['x', 'y', 'width', 'height', 'label', 'read', 'write', 'visible'];
 
 /**
  * 窓の addCheckbox に渡された設定を検証し、既定を補って返す。
@@ -62,6 +63,7 @@ export function validateCheckboxSpec(spec, prefix) {
   checkText(spec.label, 'label', prefix);
   checkFunction(spec.read, 'read', prefix);
   checkFunction(spec.write, 'write', prefix);
+  if (spec.visible !== undefined) checkFunction(spec.visible, 'visible', prefix);
   return {
     x: spec.x,
     y: spec.y,
@@ -70,6 +72,7 @@ export function validateCheckboxSpec(spec, prefix) {
     label: spec.label,
     read: spec.read,
     write: spec.write,
+    visible: spec.visible === undefined ? null : spec.visible,
   };
 }
 

@@ -3,7 +3,7 @@
  * Canvas の操作とタップとドラッグの区別の中身は行わず、UiSpec・UiMetrics・UiRect・UiPartKinds・UiScrollGesture だけを import する。
  */
 
-import { isPlainObject, checkNoExtra, checkFinite, checkPositive } from './UiSpec.js';
+import { isPlainObject, checkNoExtra, checkFinite, checkPositive, checkFunction } from './UiSpec.js';
 import { SCROLL_BAR_WIDTH, SCROLL_THUMB_MIN_LENGTH } from './UiMetrics.js';
 import { containsPoint, intersectRect } from './UiRect.js';
 import { PART_KINDS } from './UiPartKinds.js';
@@ -21,6 +21,7 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @property {number} y 窓の内側の左上を原点とする y
  * @property {number} width 幅
  * @property {number} height 見せる範囲の高さ
+ * @property {(() => *) | null} visible 出すかを返す関数。無ければ null（常に出る）
  */
 
 /**
@@ -60,10 +61,10 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  */
 
 /** スクロールする領域の設定で使ってよい項目名の一覧。これ以外の項目名はエラーにする。 */
-const ALLOWED = ['x', 'y', 'width', 'height'];
+const ALLOWED = ['x', 'y', 'width', 'height', 'visible'];
 
 /**
- * 窓・タブの addScroll に渡された設定を検証して返す（すべて必須）。
+ * 窓・タブの addScroll に渡された設定を検証して返す（x・y・width・height は必須、visible は任意）。
  * @param {*} spec 利用側から渡された設定オブジェクト
  * @param {string} prefix エラー文の先頭（例: '[oz] 窓の addScroll:'）
  * @returns {ScrollSpec} 検証済みの設定
@@ -78,7 +79,14 @@ export function validateScrollSpec(spec, prefix) {
   checkFinite(spec.y, 'y', prefix);
   checkPositive(spec.width, 'width', prefix);
   checkPositive(spec.height, 'height', prefix);
-  return { x: spec.x, y: spec.y, width: spec.width, height: spec.height };
+  if (spec.visible !== undefined) checkFunction(spec.visible, 'visible', prefix);
+  return {
+    x: spec.x,
+    y: spec.y,
+    width: spec.width,
+    height: spec.height,
+    visible: spec.visible === undefined ? null : spec.visible,
+  };
 }
 
 /**

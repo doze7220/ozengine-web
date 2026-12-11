@@ -25,6 +25,7 @@ import { containsPoint } from './UiRect.js';
  * @property {string | (() => *)} label 文字、または描くたびに呼ぶ関数
  * @property {() => void} onPress 押されたとき（離したとき）に呼ぶ関数
  * @property {(() => *) | null} enabled 押せるかを返す関数。無ければ null（常に押せる）
+ * @property {(() => *) | null} visible 出すかを返す関数。無ければ null（常に出る）
  */
 
 /**
@@ -41,7 +42,7 @@ import { containsPoint } from './UiRect.js';
  */
 
 /** ボタンの設定で使ってよい項目名の一覧。これ以外の項目名はエラーにする。 */
-const ALLOWED = ['x', 'y', 'width', 'height', 'label', 'onPress', 'enabled'];
+const ALLOWED = ['x', 'y', 'width', 'height', 'label', 'onPress', 'enabled', 'visible'];
 
 /**
  * 窓の addButton に渡された設定を検証し、既定を補って返す。
@@ -62,6 +63,7 @@ export function validateButtonSpec(spec, prefix) {
   checkText(spec.label, 'label', prefix);
   checkFunction(spec.onPress, 'onPress', prefix);
   if (spec.enabled !== undefined) checkFunction(spec.enabled, 'enabled', prefix);
+  if (spec.visible !== undefined) checkFunction(spec.visible, 'visible', prefix);
   return {
     x: spec.x,
     y: spec.y,
@@ -70,6 +72,7 @@ export function validateButtonSpec(spec, prefix) {
     label: spec.label,
     onPress: spec.onPress,
     enabled: spec.enabled === undefined ? null : spec.enabled,
+    visible: spec.visible === undefined ? null : spec.visible,
   };
 }
 
