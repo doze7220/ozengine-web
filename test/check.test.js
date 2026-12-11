@@ -919,6 +919,18 @@ test('時間の取得: performance.now・Date.now・new Date()・timeStamp は G
   assert.deepEqual(flagged('js/scenes/x.js', '時間の取得', ok), []);
 });
 
+test('時間の取得: oz/src/Today.js は new Date() だけ使える', () => {
+  const dates = ['const a = new Date();', 'const b = new Date( );'];
+  assert.deepEqual(flagged('oz/src/Today.js', '時間の取得', dates), []);
+  const others = ['const a = performance.now();', 'const b = Date.now();', 'const c = ev.timeStamp;', 'const d = ctx.currentTime;', 'requestAnimationFrame(f);'];
+  assert.deepEqual(flagged('oz/src/Today.js', '時間の取得', others), others);
+  for (const path of ['oz/src/Engine.js', 'oz/src/TodayX.js', 'oz/src/sub/Today.js', 'oz/three/src/X.js', 'oz/tools/x.mjs', 'oz/index.js']) {
+    assert.deepEqual(flagged(path, '時間の取得', dates), dates, path);
+  }
+  assert.deepEqual(flagged('oz/src/GameLoop.js', '時間の取得', dates), []);
+  assert.deepEqual(flagged('oz/src/Time.js', '時間の取得', dates), []);
+});
+
 test('時間の取得: currentTime は oz/src/Sound.js だけ、requestAnimationFrame は oz/ の GameLoop・Time の外で違反', () => {
   const ct = ['const a = ctx.currentTime;', 'const b = this.ctx . currentTime;'];
   assert.deepEqual(flagged('oz/src/Sound.js', '時間の取得', ct), []);

@@ -136,6 +136,25 @@ test('withStandardRules: GAME_SCOPE を取り除き、ゲームの表を変え�
   assert.equal(merged.DENIED_IMPORTS.length, 1);
 });
 
+test('時間の取得: 違反の文に Engine.today() が出る', () => {
+  const files = [js('src/a.js', 'const d = new Date();'), js('src/b.js', 'const t = Date.now();')];
+  const vs = checkGameFiles(files, table());
+  assert.equal(vs.length, 2);
+  for (const v of vs) {
+    assert.equal(v.rule, '時間の取得');
+    assert.ok(v.message.includes('Engine.today()'), v.message);
+  }
+});
+
+test('PATTERNS: new Date() は deviceDate にあり、time には無い', () => {
+  const hit = (list, text) => list.some((re) => text.match(new RegExp(re.source, re.flags)) !== null);
+  assert.ok(hit(PATTERNS.deviceDate, 'const a = new Date();'));
+  assert.ok(hit(PATTERNS.deviceDate, 'const a = new Date( );'));
+  assert.ok(!hit(PATTERNS.deviceDate, 'const a = new Date(0);'));
+  assert.ok(!hit(PATTERNS.time, 'const a = new Date();'));
+  assert.ok(!hit(PATTERNS.time, 'const a = new Date( );'));
+});
+
 test('PATTERNS: 凍結され、式はすべて g 付き', () => {
   assert.ok(Object.isFrozen(PATTERNS));
   for (const list of Object.values(PATTERNS)) {

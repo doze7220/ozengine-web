@@ -11,7 +11,7 @@
  *  - 開発資料1章の依存の向き・フォルダを変えたら DEPENDENCIES・HTML_FORBIDDEN_REFS（検査の対象のフォルダを足すなら SOURCE_ROOTS）。
  *  - 開発資料2章の責務の持ち主を足す・移したら FORBIDDEN_TOKENS の「責務の持ち主」の行。土台の js/ の持ち主は tools/check.mjs（ここでは oz/ の持ち主だけ）。
  *  - 憲法3章を変えたら FORBIDDEN_TOKENS の該当の行・REEXPORT_ONLY とこのコメントの「検査しないもの」。責務定義の印・行数・範囲は HEAD。
- *  - ループと時間管理を担うモジュールを変えたら「時間の取得」の行の allowedIn。
+ *  - ループと時間管理を担うモジュール・端末の日付を読むモジュールを変えたら「時間の取得」の行の allowedIn（端末の日付の行（PATTERNS.deviceDate）だけが日付を読むモジュールを許す）。
  *  - index.html の import map を変えたら IMPORT_MAP（tools/check.mjs の IMPORT_MAP も同じ行にそろえる）。
  *  - 自動テストの名前の規則を変えたら TEST_PLACEMENT。
  *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENTS。
@@ -33,7 +33,7 @@
  *    package.json を作らないこと（ルートのファイルは集めない）。
  *  - 各ファイルの責務定義に書いた個別の import の制限（例: UiButton は UiSpec・UiMetrics・UiRect だけ）。開発資料の層の地図の範囲だけを表にしている。
  *  - test/ は責務の持ち主・時間の取得・windowへの追加の対象にしない（持ち主のテストが偽の localStorage などを変数名に使うため）。
- *  - 時間の取得: Sound が currentTime を予定時刻だけに使い公開しないか。
+ *  - 時間の取得: Sound が currentTime を予定時刻だけに使い公開しないか、Today.js が読んだ日付を Engine.today() で返すほかに使わないか。
  *  - テストのグローバル: Object.defineProperty(globalThis, '…') の名前の判定。
  *  - Sound の音量: Sound の別名・分割代入を経由した代入、Object.assign(Sound, …)。
  *  - 標準の決まりに関わるもの（AudioContext の resume()、new Date(0)、window の別名、コメント・リテラルの中の語、動的 import の扱い）は oz/tools/checkGame.mjs の「検査しないもの」に書いてある。
@@ -128,6 +128,13 @@ export const REPO_RULES = defineRules({
       allowedIn: ['oz/src/GameLoop.js', 'oz/src/Time.js'],
       patterns: [...PATTERNS.time],
       message: '時間の取得は oz/src/GameLoop.js・oz/src/Time.js だけが持ちます（経過時間は引数で受け取ります）',
+    },
+    {
+      rule: '時間の取得',
+      scope: ['oz/**'],
+      allowedIn: ['oz/src/GameLoop.js', 'oz/src/Time.js', 'oz/src/Today.js'],
+      patterns: [...PATTERNS.deviceDate],
+      message: '端末の日付の読み取り（new Date()）は oz/src/GameLoop.js・oz/src/Time.js・oz/src/Today.js だけが持ちます（経過時間は引数で受け取ります）',
     },
     {
       rule: '時間の取得',

@@ -10,7 +10,7 @@
  *  - 語（GAME_SCOPE の中のどこでも使えない。FORBIDDEN_TOKENS の先頭に足す）:
  *    責務の持ち主 localStorage（エンジンの Storage を使う）／AudioContext・webkitAudioContext（エンジンの Sound を使う）、
  *    利用側の基礎処理 requestAnimationFrame・addEventListener・getContext、
- *    時間の取得 performance.now・Date.now・new Date()・.timeStamp・.currentTime、
+ *    時間の取得 performance.now・Date.now・new Date()・.timeStamp・.currentTime（実の日付は Engine.today() で取る）、
  *    windowへの追加 window.名前 への代入・window[…] への代入・Object.defineProperty(window, …) など。
  *  - import の向き（DENIED_IMPORTS の先頭に足す）: GAME_SCOPE のファイルは、エンジンの入口（oz/index.js と oz/three/index.js）以外の
  *    oz/ の中（内部の実装・同梱した外部のファイル・決まりの検査のスクリプト）を import できない。
@@ -33,9 +33,9 @@ export { defineRules };
 
 /**
  * 標準の決まりの語の式（凍結）。語の前後に区切り (?<![\w$]) と (?![\w$]) を付ける（\b は $ を語の文字として扱わない）。
- * ゲームの表と、エンジン自身を検査する表が同じ式を使い回すために export する（キー名 storage・soundTime は、エンジンの語の検査に自分が当たらないよう、語そのものを避けた名前にしている）。すべて `g` 付き（コメント・リテラルを空白にしたコードに当てる）。
+ * ゲームの表と、エンジン自身を検査する表が同じ式を使い回すために export する（キー名 storage・soundTime・deviceDate は、エンジンの語の検査に自分が当たらないよう、語そのものを避けた名前にしている）。すべて `g` 付き（コメント・リテラルを空白にしたコードに当てる）。
  * @type {Readonly<{
- *   storage: RegExp[], audioContext: RegExp[], frameAndEvents: RegExp[], time: RegExp[], soundTime: RegExp[], windowAdd: RegExp[]
+ *   storage: RegExp[], audioContext: RegExp[], frameAndEvents: RegExp[], time: RegExp[], deviceDate: RegExp[], soundTime: RegExp[], windowAdd: RegExp[]
  * }>}
  */
 export const PATTERNS = Object.freeze({
@@ -45,9 +45,9 @@ export const PATTERNS = Object.freeze({
   time: Object.freeze([
     /(?<![\w$])performance\s*\.\s*now(?![\w$])/g,
     /(?<![\w$])Date\s*\.\s*now(?![\w$])/g,
-    /(?<![\w$])new\s+Date\s*\(\s*\)/g,
     /\.\s*timeStamp(?![\w$])/g,
   ]),
+  deviceDate: Object.freeze([/(?<![\w$])new\s+Date\s*\(\s*\)/g]),
   soundTime: Object.freeze([/\.\s*currentTime(?![\w$])/g]),
   windowAdd: Object.freeze([
     assignTo(/(?<![\w$.])window\s*\.\s*[\w$]+/),
@@ -108,8 +108,8 @@ export function withStandardRules(table) {
       rule: '時間の取得',
       scope,
       allowedIn: [],
-      patterns: [...PATTERNS.time, ...PATTERNS.soundTime],
-      message: '時間を自分で取得できません（経過時間は引数で受け取ります）',
+      patterns: [...PATTERNS.time, ...PATTERNS.deviceDate, ...PATTERNS.soundTime],
+      message: '時間を自分で取得できません（経過時間は引数で受け取り、実の日付は Engine.today() で取ります）',
     },
     { rule: 'windowへの追加', scope, allowedIn: [], patterns: [...PATTERNS.windowAdd], message: 'window にプロパティを追加できません' },
   ];

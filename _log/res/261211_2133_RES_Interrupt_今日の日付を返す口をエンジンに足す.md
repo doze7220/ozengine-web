@@ -191,7 +191,7 @@ test/
 *   各タスクの実行時に影響が分かったときは、この欄へ追記する（反映はタスク7）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 検査をそろえる（標準の決まりの文と `PATTERNS`、ozengine-web だけの検査の「時間の取得」の行）
+*   [x] タスク1: 検査をそろえる（標準の決まりの文と `PATTERNS`、ozengine-web だけの検査の「時間の取得」の行）
     *   **監査** : あり（検査の表の変更。検査を弱めないこと・`Today.js` だけに `new Date()` を許すこと）
     *   **対象ファイル** :
         *   `./oz/tools/checkGame.mjs` : 更新（`PATTERNS` の `deviceDate`、「時間の取得」の行の `patterns` と `message`、先頭のコメント、`PATTERNS` のドキュメントコメント）
@@ -276,7 +276,11 @@ test/
 
 ### タスク1: 検査をそろえる（標準の決まりの文と `PATTERNS`、ozengine-web だけの検査の「時間の取得」の行）
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkGame.mjs`: `new Date()` の式を `PATTERNS.time` から新キー `deviceDate` へ移した（式の中身は不変）。標準の「時間の取得」の行の `patterns` を `[...time, ...deviceDate, ...soundTime]`、`message` を Engine.today() の案内付きにした。先頭コメントの標準の決まりの行と `PATTERNS` の JSDoc（名前の並び・`@type`）を更新。
+    *   `tools/checkRepo.mjs`: 「時間の取得」の行（GameLoop・Time）はそのまま残し、直後に `PATTERNS.deviceDate` を見て `Today.js` も許す行を追加。先頭コメントの【書き足す手順】と【検査しないもの】を更新。
+    *   `test/checkGame.test.js` に2テスト、`test/check.test.js` に1テストを追加（既存の期待値は不変）。
+    *   確かめ: 変更した4ファイルの構文チェック OK。`node --test` は pass 834 / fail 2（失敗は `test/FINGERPRINTS.test.js` の指紋の不一致2件のみ。タスク6で作り直す）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格。
+    *   JSDoc: 追加・変更した関数・定数の JSDoc の記載漏れなし（テスト内の小さなアロー関数 `hit` は検査に問題なく合格）。開発資料への影響なし。
 
 ### タスク2: 端末の日付を読むモジュール `oz/src/Today.js` と、その自動テストを作る
 *   **作業内容** :
