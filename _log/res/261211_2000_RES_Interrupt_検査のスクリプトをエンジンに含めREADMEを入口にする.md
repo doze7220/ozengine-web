@@ -262,7 +262,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   `test/check.test.js` の `formatViolation` の import を `../oz/tools/checkRunner.mjs` に直す（`checkFiles` は `../tools/check.mjs` のまま）。
         *   `oz/FINGERPRINTS.txt` を作り直し、構文チェック・`node --test`・`node tools/check.mjs` を確かめる。JSDoc の漏れを確かめ、4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク3: 表の形を直し、手入れの残り (1)・(3) を入れる
+*   [x] タスク3: 表の形を直し、手入れの残り (1)・(3) を入れる
     *   **監査** : あり（検査の処理と表の形の変更）
     *   **対象ファイル** :
         *   `./oz/tools/checkRunner.mjs` : 更新（表の形・表の検査・`DENIED_IMPORTS`・`allowLiterals`）
@@ -383,7 +383,13 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク3: 表の形を直し、手入れの残り (1)・(3) を入れる
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkRunner.mjs`: 表の型 `Rules` を要件2の形に書き直した（必須は `SOURCE_ROOTS`・`SOURCE_EXTENSIONS`、ほかは任意）。`HEAD.scope`・`DOC_COMMENTS`・`SAMPLE_MARKERS`（scope と文字を1つに）・`DOC_FILES`（pattern と上限を1つに）・`DENIED_IMPORTS`・`NAMES.allowLiterals` を実装。項目名の検査 `validateRules`（内部）を `checkFiles`・`collectFiles`・`runCheck` の入口で呼ぶ（`defineRules` は凍結だけ）。任意の項目が無いときはその検査をしない。検査を呼ぶ順は変えていない。
+    *   `oz/tools/checkDeps.mjs`: `checkImports(file, scan, allow, importMap, denied = [])`。`denied` に当たれば拒否の違反1件だけ（`allow` の照合はしない）。`allow` が `null` なら拒否に当たらないものは合格。違反の中身は「解決先 … は許されていません（行の message）」。
+    *   `oz/tools/checkTokens.mjs`: `assignTo(target)` と定数 `ASSIGN_SOURCE`（代入の記号の式は1か所）を足した。
+    *   `tools/check.mjs`: 表を新しい形に書き直し（値・範囲は今と同じ。`HEAD.scope`・`DOC_COMMENTS`・`NAMES.allowLiterals: []` は指示どおり）、`Sound` の音量・`window.名前`・`window[…]`・`globalThis.名前` の4つの式を `assignTo` で作った。【書き足す手順】を新しい項目名に直し、(2) の2つの文を残した。
+    *   `test/checkRunner.test.js`（10件）・`test/checkTokens.test.js`（3件）を新規作成。表はテストの中で作り、`src/`・`lib/` を使った。`test/check.test.js` は変えていない。
+    *   `oz/FINGERPRINTS.txt` を作り直した。構文チェック（変更・追加した .mjs・.js 6本）問題なし、`node --test` 813 件 fail 0、`node tools/check.mjs` OK（142 ファイル）。JSDoc の漏れは検査で OK。
+    *   開発資料の更新予定への追記は不要。
 
 ### タスク4: エンジンの標準の決まり（`oz/tools/checkGame.mjs`）を作る
 *   **作業内容** :
@@ -419,3 +425,4 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * **検査コマンドの `&&`**: 憲法1章の他のコマンドと同じく Git Bash で実行する前提（PowerShell 5.1 では `&&` が使えない）。
 * **停止条件**: 今の決まりのうち、どちらの検査にも置けないものは見つからなかった（2章の表）。
 * **タスク1の確認点**: `DEPENDENCIES` の `oz/tools/**` の行は `oz/index.js` の行より前に置いた（`tools/check.mjs` の表）。移した5ファイルのコメントの例の文は、一般の言葉（`src/**`・`lib/Ui*.js`・`dir/a.js`）に直した。`checkSource.mjs`・`checkTokens.mjs`・`checkDocs.mjs` には固有名は見つからなかった。
+* **タスク3の判断**: `DENIED_IMPORTS` の違反の中身は `message` を括弧で添える形にした（拒否の行の `message` は呼ぶ側の文）。`checkFiles` の JSDoc に「表の検査で Error を投げる」ことは型の説明（`Rules`）に書き、関数側の `@throws` は付けていない（目視確認の候補）。`oz/tools/checkRunner.mjs` の表の検査は `DEPENDENCIES` などの中身の型までは見ない（項目名だけ）。

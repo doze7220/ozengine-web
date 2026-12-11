@@ -178,16 +178,19 @@ export function resolveSpecifier(fromPath, specifier, importMap) {
  * 解決できない指定も違反にする。違反の中身には、解決先と許される先を書く。
  * 対象にしないもの: `extractImports` が取り出さない指定（式だけの動的 import など）。
  * `node:` の指定は、サブパス（`node:assert/strict` など）を除いた `node:assert` で照合する（`node:*` の `*` は `/` を含まないため）。
- * `allow` を決める（import する側に合う行を選ぶ）のは呼ぶ側で、どの行にも合わないファイルはこの関数を呼ばない。
+ * `allow` と `denied` を決める（import する側に合う行を選ぶ）のは呼ぶ側で、どちらの行にも合わないファイルはこの関数を呼ばない。
+ * 解決先が `denied` のどれかの `targets` に合い `except` に合わないときは、その行の `message` と解決先を中身にした違反を1件だけ出す（`allow` の照合はしない）。
+ * `allow` が `null` のときは、拒否に当たらない解決済みの指定をすべて合格にする（`allow` の行が無く、拒否の行だけがあるファイル）。
  * @param {import('./checkScan.mjs').SourceFile} file 検査するファイル
  * @param {import('./checkScan.mjs').JsScan} scan `file.text` を `scanJs` で切り分けた結果
- * @param {string[]} allow import してよい先のパターン（glob。`matchGlob` で照合する）
+ * @param {string[] | null} allow import してよい先のパターン（glob。`matchGlob` で照合する）。`null` は許す先の制限なし
  * @param {Record<string, string>} importMap import map
+ * @param {{ targets: string[], except?: string[], message: string }[]} [denied] import してはいけない先の行（`targets` に合い `except` に合わないものが違反）
  * @returns {import('./checkScan.mjs').Violation[]} 違反の一覧
  */
-export function checkImports(file, scan, allow, importMap) {
+export function checkImports(file, scan, allow, importMap, denied = []) {
   const violations = [];
-  const allowText = allow.length === 0 ? 'なし' : allow.join('・');
+  const allowText = allow === null || allow.length === 0 ? 'なし' : allow.join('・');
   for (const { specifier, line } of extractImports(file, scan)) {
     const resolved = resolveSpecifier(file.path, specifier, importMap);
     if (resolved === null) {
@@ -200,7 +203,17 @@ export function checkImports(file, scan, allow, importMap) {
       continue;
     }
     const target = resolved.startsWith('node:') ? resolved.split('/')[0] : resolved;
-    if (allow.some((glob) => matchGlob(target, glob))) continue;
+    const hit = denied.find((row) => row.targets.some((g) => matchGlob(target, g)) && !(row.except ?? []).some((g) => matchGlob(target, g)));
+    if (hit) {
+      violations.push({
+        path: file.path,
+        line,
+        rule: RULE_DEPS,
+        message: `import '${specifier}' の解決先 ${resolved} は許されていません（${hit.message}）`,
+      });
+      continue;
+    }
+    if (allow === null || allow.some((glob) => matchGlob(target, glob))) continue;
     violations.push({
       path: file.path,
       line,

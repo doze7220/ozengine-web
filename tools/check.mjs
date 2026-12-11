@@ -10,15 +10,15 @@
  *  - 開発資料1章の依存の向き・フォルダを変えたら DEPENDENCIES・HTML_FORBIDDEN_REFS（検査の対象のフォルダを足すなら SOURCE_ROOTS）。
  *  - 開発資料2章の責務の持ち主を足す・移したら FORBIDDEN_TOKENS の「責務の持ち主」の行（名前の値の置き場なら NAMES）。
  *  - 憲法3章を変えたら FORBIDDEN_TOKENS の該当の行・REEXPORT_ONLY とこのコメントの「検査しないもの」。
- *    サンプルコードの目印の範囲は SAMPLE_MARKERS、目印の文字は SAMPLE_MARKER_TEXTS、責務定義の印・行数は HEAD。
+ *    サンプルコードの目印の範囲と文字は SAMPLE_MARKERS、責務定義の印・行数・範囲は HEAD。
  *  - ループと時間管理を担うモジュールを変えたら「時間の取得」の行の allowedIn。
  *  - index.html の import map を変えたら IMPORT_MAP（ほかのルートの HTML の入口の import map も同じ行にそろえる）。
- *  - 開発資料の大きさの目安・本文の始まりの見出しの形を変えたら DOC_LIMITS。
+ *  - 開発資料の大きさの目安・本文の始まりの見出しの形を変えたら DOC_FILES。
  *  - 自動テストの名前の規則を変えたら TEST_PLACEMENT。
- *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENT_CONSTS。
- *  - 開発資料の分冊の名前（PROJECT_ARCHITECTURE_<領域>.md）を変えたら DOC_FILE_PATTERN。
+ *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENTS。
+ *  - 開発資料の分冊の名前（PROJECT_ARCHITECTURE_<領域>.md）を変えたら DOC_FILES の pattern。
  *  - ルートの HTML の入口（index.html のような起動ページ）を足したら HTML_FILES。
- *  - 検査するフォルダ（SOURCE_ROOTS）を足したら、DOC_COMMENT_CONSTS（定数にもドキュメントコメントを求めるか）・SAMPLE_MARKERS（サンプルの目印を見るか）にそのフォルダを入れるかを見直す。
+ *  - 検査するフォルダ（SOURCE_ROOTS）を足したら、HEAD（責務定義を見るか）・DOC_COMMENTS（定数にもドキュメントコメントを求めるか）・SAMPLE_MARKERS（サンプルの目印を見るか）の範囲にそのフォルダを入れるかを見直す。
  *  - .js・.mjs 以外の拡張子のソースを置くことにしたら SOURCE_EXTENSIONS。
  *  - 検査から外すフォルダ（同梱した外部のファイルなど）を足すときは SKIP_PATHS に `<フォルダ>/**` を足し、下の「検査しないもの」に書く。
  *  - 語の式を書くときは、語の前後に区切り (?<![\w$]) と (?![\w$]) を付ける（\b は $ を語の文字として扱わない）。
@@ -48,6 +48,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkFiles as runnerCheckFiles, defineRules, isDirectRun, runCheck } from '../oz/tools/checkRunner.mjs';
+import { assignTo } from '../oz/tools/checkTokens.mjs';
 
 /**
  * 決まりの表（凍結）。プロジェクト固有の決まりはすべてここに書き、検査の処理にはファイル名・フォルダ名・語を書かない。
@@ -64,12 +65,10 @@ export const RULES = defineRules({
   SKIP_PATHS: ['oz/three/vendor/**'],
   /** ルートの HTML のうち検査するもの。 */
   HTML_FILES: ['index.html', 'three.html'],
-  /** ルートの開発資料（本体と分冊）のファイル名の形。 */
-  DOC_FILE_PATTERN: /^PROJECT_ARCHITECTURE(_[^/]+)?\.md$/,
-  /** 責務定義の印と行数の上限。 */
-  HEAD: { marker: '責務:', maxLines: 3 },
-  /** 開発資料の大きさの目安と本文の始まりの見出しの形。 */
-  DOC_LIMITS: { maxChars: 5000, maxItemChars: 300, bodyStart: /^#{1,6}\s*1\.\s/ },
+  /** 責務定義の印と行数の上限と、見る範囲（ソースとルートの HTML）。 */
+  HEAD: { scope: ['oz/**', 'js/**', 'test/**', 'tools/**', '*.html'], marker: '責務:', maxLines: 3 },
+  /** ルートの開発資料（本体と分冊）のファイル名の形と、大きさの目安・本文の始まりの見出しの形。 */
+  DOC_FILES: { pattern: /^PROJECT_ARCHITECTURE(_[^/]+)?\.md$/, maxChars: 5000, maxItemChars: 300, bodyStart: /^#{1,6}\s*1\.\s/ },
   /** index.html の import map と同じ置き換え。 */
   IMPORT_MAP: { 'oz': 'oz/index.js', 'oz/three': 'oz/three/index.js', 'three': 'oz/three/vendor/three.module.js', 'assets/': 'assets/' },
   /** import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは見ない）。 */
@@ -127,7 +126,7 @@ export const RULES = defineRules({
       rule: '責務の持ち主',
       scope: ['oz/**', 'js/**'],
       allowedIn: ['oz/src/Sound.js', 'js/scenes/soundSettings.js'],
-      patterns: [/(?<![\w$])Sound\s*\.\s*(?:masterVolume|bgmVolume|seVolume)\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])/g],
+      patterns: [assignTo(/(?<![\w$])Sound\s*\.\s*(?:masterVolume|bgmVolume|seVolume)/)],
       message: 'Sound の音量・ミュートへの代入は js/scenes/soundSettings.js だけが持ちます',
     },
     {
@@ -168,8 +167,8 @@ export const RULES = defineRules({
       scope: ['oz/**', 'js/**'],
       allowedIn: [],
       patterns: [
-        /(?<![\w$.])window\s*\.\s*[\w$]+\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])/g,
-        /(?<![\w$.])window\s*\[[^\]\n]*\]\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])/g,
+        assignTo(/(?<![\w$.])window\s*\.\s*[\w$]+/),
+        assignTo(/(?<![\w$.])window\s*\[[^\]\n]*\]/),
         /(?<![\w$])Object\s*\.\s*(?:defineProperty|defineProperties|assign)\s*\(\s*window\s*,/g,
       ],
       message: 'window にプロパティを追加できません',
@@ -188,18 +187,16 @@ export const RULES = defineRules({
       rule: 'テストのグローバル',
       scope: ['test/**'],
       allowedIn: [],
-      patterns: [/(?<![\w$])globalThis\s*\.\s*(?!window(?![\w$]))[\w$]+\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])/g],
+      patterns: [assignTo(/(?<![\w$])globalThis\s*\.\s*(?!window(?![\w$]))[\w$]+/)],
       message: 'window 以外のグローバルには代入できません',
     },
   ],
   /** 名前の値（置き場のファイルと、直書きを見張る範囲、違反の決まりの名前）。 */
-  NAMES: { file: 'js/names.js', scope: ['js/**'], rule: '責務の持ち主' },
-  /** 0字下げの const・let にもドキュメントコメントを求める範囲。 */
-  DOC_COMMENT_CONSTS: ['oz/**', 'js/**', 'tools/**'],
-  /** サンプルコードの目印を検査する範囲。 */
-  SAMPLE_MARKERS: ['js/**'],
-  /** サンプルコードの目印の文字。 */
-  SAMPLE_MARKER_TEXTS: { whole: '/* ozengine sample */', begin: '/* ozengine sample: begin */', end: '/* ozengine sample: end */' },
+  NAMES: { file: 'js/names.js', scope: ['js/**'], rule: '責務の持ち主', allowLiterals: [] },
+  /** ドキュメントコメントを求める範囲と、そのうち 0字下げの const・let にも求める範囲。 */
+  DOC_COMMENTS: { scope: ['oz/**', 'js/**', 'test/**', 'tools/**'], consts: ['oz/**', 'js/**', 'tools/**'] },
+  /** サンプルコードの目印を検査する範囲と、目印の文字。 */
+  SAMPLE_MARKERS: { scope: ['js/**'], whole: '/* ozengine sample */', begin: '/* ozengine sample: begin */', end: '/* ozengine sample: end */' },
   /** 再exportだけにするファイル。 */
   REEXPORT_ONLY: ['oz/index.js', 'oz/three/index.js'],
   /** 自動テストの名前と置き場。 */
