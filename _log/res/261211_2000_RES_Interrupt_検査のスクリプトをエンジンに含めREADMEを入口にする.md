@@ -351,7 +351,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   6-5「検査の表の見直し」を足す（タスク5の写しての確かめの結果に合わせる）。
         *   README と同じ手順・文面を手順書に残していないことを確かめる。`_doc/newgame/` の外（`_doc/COWORK_STATUS*.md` と `_log/` を除く）に `GAME_RULES.md`・`settings.example.json`・手順書の章番号の参照が残っていないことを `grep` で確かめる（計画の時点では、`tools/`・`test/`・`PROJECT_ARCHITECTURE.md`・`PROJECT_CONSTITUTION.md` に参照は無い）。4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
+*   [x] タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
     *   **監査** : あり（層の地図と import の向きの変更を資料に書くため）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新
@@ -447,7 +447,10 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
 *   **作業内容** :
-    *   (未記入)
+    *   1章の層の地図: `oz/` の下に `README.md`・`tools/` を足し、`tools/` の注記を「check.mjs は土台の検査（ゲームに写す）、checkRepo.mjs はこのリポジトリだけの検査」に、`_doc/newgame/` の注記を「土台を写して新しいゲームを作るときの手順書」に直した（役割は1章の注記にだけ書いた）。
+    *   1章の import の向き: `test/` に `oz/tools/` を足し、`tools/` の行を `tools/`・`oz/tools/`・`node:*`（`oz/src/`・`js/` は import しない）に直し、`oz/tools/` の行を足した。`oz/tools/` の実行環境（標準モジュールだけ）はこの行に1か所だけ書き、3章の実行環境の行は変えていない（申し送りどおり重複させない）。
+    *   2章に `test/` は対象外の1文を足した。3章はエンジンの使い方（`oz/README.md` が入口、参照してよい資料は README とこの3つ）、決まりの検査（表の置き場と直す所だけ。役割は1章）、例のコマンドの `git ls-files` に `'oz/tools/*.mjs'` を足した。
+    *   本文は約 4,740 字（1章から、改行を除く）で 5,000 字以内（検査の `開発資料の大きさ` が合格）。`node --test` 833 件 fail 0、`node tools/check.mjs` は `check: OK（35 ファイル）`、`node tools/checkRepo.mjs` は `checkRepo: OK（146 ファイル）`。改行コード（CRLF）は保った。
 
 ## 5. 懸念事項・要確認ポイント
 * **【関係する範囲】の外で読んだもの**: `oz/ENGINE_API_THREE.md` の見出しと、`ICC`・`はみ出`・`地平線` の行だけを `grep` で見た（手順書 9-7 の「3D を使うときの注意」が27章に書いてあるか＝README に書き写さずに案内だけで済むかを確かめるため。3つとも27章にあった）。`PROJECT_CONSTITUTION.md`・`oz/ENGINE_API.md` の1章の前後、`test/FINGERPRINTS.test.js` は範囲の中。計画の前に `node --test`（799件・fail 0）と `node tools/check.mjs`（OK・139ファイル）を実行した（ファイルは変えていない）。移した後の5ファイルと今の `tools/check.mjs` を `oz/tools/` のパスにしたときに、今の表で違反が出ないことを、リポジトリの外の一時ファイルのスクリプトで確かめた。

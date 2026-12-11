@@ -22,12 +22,14 @@ ozengine-web/
 ├── three.html              # 3D の層のサンプルページ
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
+│   ├── README.md           # oz/ の入口の資料
 │   ├── ENGINE_API.md
 │   ├── ENGINE_API_UI.md
 │   ├── ENGINE_API_THREE.md
 │   ├── VERSION
 │   ├── FINGERPRINTS.txt    # oz/ の各ファイルの指紋の一覧
 │   ├── src/
+│   ├── tools/              # 決まりの検査の共通の部分とエンジンの標準の決まり（Node.js で実行し、ブラウザでは読まない）
 │   └── three/              # 3D の層（使うゲームだけが oz/three で import する）
 │       ├── index.js
 │       ├── src/
@@ -46,9 +48,9 @@ ozengine-web/
 │   ├── images/             # vpad/ はバーチャルパッドの既定の画像
 │   └── sounds/
 ├── test/                   # 自動テスト（oz/ の外に置く）
-├── tools/                  # 決まりの検査のスクリプト（入口は tools/check.mjs）
+├── tools/                  # check.mjs は土台の検査（ゲームに写す）、checkRepo.mjs はこのリポジトリだけの検査
 ├── _doc/                   # 発注者・設計AI用の資料
-│   └── newgame/            # ゲームのプロジェクトを作るとき・更新するときに使う資料
+│   └── newgame/            # 土台を写して新しいゲームを作るときの手順書
 ├── _log/                   # 作業の指示書と記録（憲法4章）
 ├── CLAUDE.md
 ├── PROJECT_ARCHITECTURE.md
@@ -60,15 +62,16 @@ ozengine-web/
   * 利用側の `js/` → `oz/index.js` と `oz/three/index.js`。
   * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/src/`）は `oz/three/` を import しない。
   * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品は UI 部品のファイルどうしだけを import する。例外: `Assets` → `Sound`。
-  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `tools/`。`oz/`・`js/`・`assets/`・ルートの HTML（`index.html`・`three.html`）は `test/`・`tools/` を参照しない。
-  * `tools/` は `tools/` の中だけを import し、`oz/`・`js/` は import しない（文字として読むだけ）。
+  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `oz/tools/`・`tools/`。`oz/`・`js/`・`assets/`・ルートの HTML（`index.html`・`three.html`）は `test/`・`tools/` を参照しない。
+  * `tools/` → `tools/`・`oz/tools/`・`node:*`。`oz/src/`・`js/` は import しない（文字として読むだけ）。
+  * `oz/tools/` → `oz/tools/` と `node:*` だけ。`oz/index.js`・`oz/src/`・`oz/three/`・`js/`・ルートの HTML は `oz/tools/` を参照しない。
 * **エンジンに入れないもの**：スプライトの描画処理（絵の中身を描くこと。`CanvasCache` の焼き付けはこれと両立する）、アニメーション（3D の層のカメラと不透明度の動きは `oz/three/` が持つ）、2D のカメラ（3D の層の中のカメラは `oz/three/` が持つ）、ゲームの物どうしの当たり判定（衝突。ボタン・バーチャルパッド・UI 部品の、押した位置がその中かの判定は含まない）、物理、パーティクル、Entity基底クラス、遷移演出。
 
 ---
 
 ### 2. 責務の持ち主
 どのファイルにも書けてしまいそうで、かつ1か所に置かないと壊れる概念だけを、1行ずつ挙げる（例：乱数・入力・当たり判定・ダメージの計算・時刻・保存・音を鳴らすきっかけ・画面の配置の値）。置き場が1つしか考えられないもの（特定の敵の行動、特定の画面の描き方など）は挙げない。迷ったら挙げず、散らばりが実際に起きたら挙げる。
-ここに挙げた概念を、持ち主の外で書いてはならない（監査で責務違反として扱う）。理由と細かい決まりは、持ち主のファイルの先頭とドキュメントコメントに書く。
+ここに挙げた概念を、持ち主の外で書いてはならない（監査で責務違反として扱う）。理由と細かい決まりは、持ち主のファイルの先頭とドキュメントコメントに書く。`test/` はこの章の対象外（理由は `tools/checkRepo.mjs` の先頭のコメント）。
 
 * `localStorage` の読み書き → `oz/src/Storage.js` だけ（ほかで `localStorage` を使わない）
 * `AudioContext` の作成と再開 → `oz/src/Sound.js` だけ（ほかで `AudioContext` を作らず、`resume()` を呼ばない）
@@ -79,12 +82,12 @@ ozengine-web/
 ---
 
 ### 3. ソースの引き方
-* **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' index.html three.html | grep -v '^oz/three/vendor/'); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
+* **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' 'oz/tools/*.mjs' index.html three.html | grep -v '^oz/three/vendor/'); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
 * **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。
 * `assets/sprites/ship.js` は OZ Vector Editor の書き出しファイル（生成物）で、先頭の責務定義を持たない。
 * `oz/three/vendor/` は同梱した Three.js で、先頭の責務定義を持たない。
-* エンジンの使い方は `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章。`oz/ENGINE_API_THREE.md`。3D の層の27章）にある。利用側（`js/`）の実装で参照してよいエンジンの資料はこの3つだけである（憲法3章）。
+* エンジンの使い方は、入口の `oz/README.md` から `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章。`oz/ENGINE_API_THREE.md`。3D の層の27章）へ辿る。利用側（`js/`）の実装で参照してよいエンジンの資料は `oz/README.md` とこの3つだけである（憲法3章）。
 * **自動テスト（`test/`）と `tools/` の実行環境**：`package.json` は作らず、Node.js の標準モジュールだけを使う（npm パッケージは使わない）。
-* **決まりの検査**：検査する決まりの表 `RULES` と、層の地図・責務の持ち主・憲法3章を変えたときに直す所（先頭のコメント）は `tools/check.mjs` にある。
+* **決まりの検査**：検査する決まりの表は `tools/check.mjs` と `tools/checkRepo.mjs` にある（役割は1章）。層の地図・責務の持ち主・憲法3章を変えたときに直す所は、各表のファイルの先頭のコメントにある。
 * **自動テスト（`test/`）の名前と置き場**：名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` の既定のパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けない。
 * **自動テスト（`test/`）の確かめ方**：対象のモジュールが export しているものだけを通して確かめ、テストのためにソースを変えない。`window` 以外のグローバルには代入しない。
