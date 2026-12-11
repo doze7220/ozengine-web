@@ -681,6 +681,25 @@ test('importの向き: test/ は oz/src/・tools/・node: に向けてよく、o
   assert.deepEqual(importHits('oz/index.js', ["export * from '../test/a.test.js';"]), ["export * from '../test/a.test.js';"]);
 });
 
+test('importの向き: oz/tools/ は oz/tools/ と node: だけを import してよい。tools/・test/ は oz/tools/ に向けてよく、js/・oz/ の本体・HTML は向けられない', () => {
+  assert.deepEqual(importHits('oz/tools/x.mjs', ["import { a } from './checkScan.mjs';", "import fs from 'node:fs';"]), []);
+  const bad = [
+    "import { Engine } from '../index.js';",
+    "import { T } from '../src/Time.js';",
+    "import { N } from '../../js/names.js';",
+    "import { c } from '../../tools/check.mjs';",
+  ];
+  assert.deepEqual(importHits('oz/tools/x.mjs', bad), bad);
+  const toTools = ["import { a } from '../oz/tools/checkScan.mjs';"];
+  assert.deepEqual(importHits('tools/x.mjs', toTools), []);
+  assert.deepEqual(importHits('test/a.test.js', toTools), []);
+  assert.deepEqual(importHits('js/a.js', ["import { a } from '../oz/tools/checkScan.mjs';"]), ["import { a } from '../oz/tools/checkScan.mjs';"]);
+  assert.deepEqual(importHits('oz/src/A.js', ["import { a } from '../tools/checkScan.mjs';"]), ["import { a } from '../tools/checkScan.mjs';"]);
+  assert.deepEqual(importHits('oz/index.js', ["export * from './tools/checkScan.mjs';"]), ["export * from './tools/checkScan.mjs';"]);
+  const html = hits([{ path: 'index.html', text: '<!-- 責務: x -->\n<script src="./oz/tools/x.mjs"></script>\n' }], 'importの向き');
+  assert.deepEqual(html, ['index.html:2']);
+});
+
 test('importの向き: 複数行の import も取り出し、from という名前の取り込みも見る', () => {
   const multi = ['import {', '  a,', '  b,', "} from '../../oz/src/Engine.js?x=1';", 'const z = 1;'];
   assert.equal(linesOf('js/scenes/A.js', makeJs(multi), 'importの向き').length, 1);

@@ -326,7 +326,7 @@ export function lineOf(text, index) {
 /**
  * パスが glob に全体で一致するか調べる。`**` は `/` を含む任意の並び、`*` は `/` を含まない任意の並び、ほかは文字そのもの。
  * @param {string} path `/` 区切りのパス
- * @param {string} glob パターン（例 `js/**`、`oz/src/Ui*.js`）
+ * @param {string} glob パターン（例 `src/**`、`lib/Ui*.js`）
  * @returns {boolean} 全体が一致したら true
  */
 export function matchGlob(path, glob) {

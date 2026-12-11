@@ -230,7 +230,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 *   本文は今 4,254 字（1章から、改行を除く）。5,000 字を超えないこと（超えそうなら言い回しを短くする）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 検査の処理の5ファイルを `oz/tools/` へ git mv し、import の向きを直す
+*   [x] タスク1: 検査の処理の5ファイルを `oz/tools/` へ git mv し、import の向きを直す
     *   **監査** : あり（ファイルをまたぐ移動・import の向きの変更）
     *   **対象ファイル** :
         *   `./tools/checkScan.mjs` → `./oz/tools/checkScan.mjs` : 移動（git mv）
@@ -365,7 +365,12 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク1: 検査の処理の5ファイルを `oz/tools/` へ git mv し、import の向きを直す
 *   **作業内容** :
-    *   (未記入)
+    *   `checkScan`・`checkSource`・`checkDeps`・`checkTokens`・`checkDocs` の5ファイルを `git mv` で `oz/tools/` へ移した（中の import は同じフォルダなので変更なし）。
+    *   `tools/check.mjs`: import を `../oz/tools/check*.mjs` に直した。`DEPENDENCIES` に `oz/tools/**`（allow は `oz/tools/**`・`node:*`）を `oz/index.js` の行の前に足し、`test/**` と `tools/**` の allow に `oz/tools/**` を足し、`HTML_FORBIDDEN_REFS` に `oz/tools/**` を足した。先頭のコメントの `tools/check*.mjs` を `oz/tools/check*.mjs` に直した。
+    *   (5) `oz/tools/checkDeps.mjs` の責務定義を「ルートの HTML の入口の参照先の検査」に、`checkHtmlRefs` のコメントの「index.html のような HTML」を「ルートの HTML の入口」に直した。プロジェクト固有の名前の拾い直し: `checkDeps.mjs` の例 `test/a.js` を `dir/a.js` に、`checkScan.mjs` の例 `js/**`・`oz/src/Ui*.js` を `src/**`・`lib/Ui*.js` に直した（grep で `js/`・`index.html`・`test/`・`names.js` が他に残っていないことを確認）。
+    *   `test/check.test.js` に `oz/tools/` の向きのテストを1件足した（`oz/tools/` 内と `node:` は合格、`../index.js`・`../src/Time.js`・`../../js/names.js`・`../../tools/check.mjs` は違反、`tools/`・`test/` から `oz/tools/` は合格、`js/a.js`・`oz/src/A.js`・`oz/index.js` から `oz/tools/` は違反、`index.html` の `./oz/tools/x.mjs` の参照は違反）。
+    *   `oz/FINGERPRINTS.txt` を作り直した。構文チェック（移動・変更した .mjs・.js）は問題なし、`node --test` は 800 件 fail 0、`node tools/check.mjs` は OK（139 ファイル）。JSDoc の漏れは検査（`check.mjs`）で OK。
+    *   開発資料の更新予定への追記は不要（2章に既に書いてある内容どおり）。
 
 ### タスク2: 表以外の処理を `oz/tools/checkRunner.mjs` へ移し、表を引数で受け取る形にする
 *   **作業内容** :
@@ -408,3 +413,4 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * **HTML が `test/` を参照しない決まりは `tools/checkRepo.mjs` に置く**: ゲームには `test/` が無いため。HTML の責務定義は土台の検査が見て、`tools/checkRepo.mjs` は参照先だけを見る（二重に出ないように `HEAD.scope` に HTML を入れない）。
 * **検査コマンドの `&&`**: 憲法1章の他のコマンドと同じく Git Bash で実行する前提（PowerShell 5.1 では `&&` が使えない）。
 * **停止条件**: 今の決まりのうち、どちらの検査にも置けないものは見つからなかった（2章の表）。
+* **タスク1の確認点**: `DEPENDENCIES` の `oz/tools/**` の行は `oz/index.js` の行より前に置いた（`tools/check.mjs` の表）。移した5ファイルのコメントの例の文は、一般の言葉（`src/**`・`lib/Ui*.js`・`dir/a.js`）に直した。`checkSource.mjs`・`checkTokens.mjs`・`checkDocs.mjs` には固有名は見つからなかった。

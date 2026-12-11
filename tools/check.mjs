@@ -1,6 +1,6 @@
 /**
- * 責務: 決まりの検査の入口。決まりの表 RULES を1か所に持ち、作業ツリーのファイルを集めて各検査（tools/check*.mjs）に当て、結果をまとめて出力する。
- * 検査の処理そのものは tools/check*.mjs に任せ、ここにはプロジェクト固有の決まり（ファイル名・フォルダ名・語）を書く。
+ * 責務: 決まりの検査の入口。決まりの表 RULES を1か所に持ち、作業ツリーのファイルを集めて各検査（oz/tools/check*.mjs）に当て、結果をまとめて出力する。
+ * 検査の処理そのものは oz/tools/check*.mjs に任せ、ここにはプロジェクト固有の決まり（ファイル名・フォルダ名・語）を書く。
  */
 /*
  * 使い方: リポジトリのルートで `node tools/check.mjs`（引数なし）。合格なら `check: OK（N ファイル）` の1行を出して終了コード 0、
@@ -42,17 +42,17 @@
  *  - URL の読み取り: `location?.search` のような ?. の書き方、window 以外の別名を経由した location。
  *  - Sound の音量: Sound の別名・分割代入を経由した代入、Object.assign(Sound, …)。
  *  - 名前の値の直書き: 組み立てた文字列、タグ付きテンプレート（集めず、違反にもしない）、名前の値の置き場（js/names.js）の三項演算子の値（名前の値として集めない）、oz/ と test/。別の意味でたまたま同じ文字列を書いた場合は違反になる。
- *  - 各検査の細かい対象外は、tools/check*.mjs の各関数の JSDoc「対象にしないもの」に書いた。開発資料の検査は ``` の囲み・`>` の引用・横線で項目を区切る。
+ *  - 各検査の細かい対象外は、oz/tools/check*.mjs の各関数の JSDoc「対象にしないもの」に書いた。開発資料の検査は ``` の囲み・`>` の引用・横線で項目を区切る。
  *  - ドキュメントコメント: 4字下げ以上のメソッド、引数が複数行・引数の括弧の中に括弧を含むメソッド、test/ の定数、文字列の定数（各検査のドキュメントコメントに詳細）。
  */
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { matchGlob, scanJs } from './checkScan.mjs';
-import { checkDocComments, checkHead, checkReexportOnly, checkSampleMarkers, checkTestPlacement } from './checkSource.mjs';
-import { checkHtmlRefs, checkImports } from './checkDeps.mjs';
-import { checkForbiddenTokens, checkNameLiterals, collectNameValues } from './checkTokens.mjs';
-import { checkArchitectureDoc } from './checkDocs.mjs';
+import { matchGlob, scanJs } from '../oz/tools/checkScan.mjs';
+import { checkDocComments, checkHead, checkReexportOnly, checkSampleMarkers, checkTestPlacement } from '../oz/tools/checkSource.mjs';
+import { checkHtmlRefs, checkImports } from '../oz/tools/checkDeps.mjs';
+import { checkForbiddenTokens, checkNameLiterals, collectNameValues } from '../oz/tools/checkTokens.mjs';
+import { checkArchitectureDoc } from '../oz/tools/checkDocs.mjs';
 
 /**
  * 値を深く凍結する（配列・オブジェクトの中まで。RegExp は lastIndex を使うので凍結しない）。
@@ -91,6 +91,7 @@ export const RULES = deepFreeze({
   /** import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは見ない）。 */
   DEPENDENCIES: [
     { from: 'js/**', allow: ['oz/index.js', 'oz/three/index.js', 'js/**', 'assets/**'] },
+    { from: 'oz/tools/**', allow: ['oz/tools/**', 'node:*'] },
     { from: 'oz/index.js', allow: ['oz/src/**'] },
     { from: 'oz/three/index.js', allow: ['oz/three/src/**'] },
     { from: 'oz/three/src/**', allow: ['oz/three/src/**', 'oz/three/vendor/three.module.js', 'oz/src/Layer3DSlot.js'] },
@@ -98,11 +99,11 @@ export const RULES = deepFreeze({
     { from: 'oz/src/Assets.js', allow: ['oz/src/Sound.js'] },
     { from: 'oz/src/Ui*.js', allow: ['oz/src/Ui*.js'] },
     { from: 'oz/src/**', allow: [] },
-    { from: 'test/**', allow: ['oz/src/**', 'oz/three/src/**', 'tools/**', 'node:*'] },
-    { from: 'tools/**', allow: ['tools/**', 'node:*'] },
+    { from: 'test/**', allow: ['oz/src/**', 'oz/three/src/**', 'oz/tools/**', 'tools/**', 'node:*'] },
+    { from: 'tools/**', allow: ['tools/**', 'oz/tools/**', 'node:*'] },
   ],
   /** ルートの HTML の入口（HTML_FILES）が参照してはいけない先。 */
-  HTML_FORBIDDEN_REFS: ['test/**', 'tools/**'],
+  HTML_FORBIDDEN_REFS: ['test/**', 'tools/**', 'oz/tools/**'],
   /** 決まった場所の外で使ってはいけない語（コードの中だけ）。1行が1つの決まり。 */
   FORBIDDEN_TOKENS: [
     {

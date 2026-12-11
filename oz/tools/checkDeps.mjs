@@ -1,5 +1,5 @@
 /**
- * 責務: import の向きの検査。import の指定の取り出し、指定からリポジトリ内のパスへの解決、許された向きとの照合、index.html の参照先の検査を行う。
+ * 責務: import の向きの検査。import の指定の取り出し、指定からリポジトリ内のパスへの解決、許された向きとの照合、ルートの HTML の入口の参照先の検査を行う。
  * フォルダ名・ファイル名・許される向きの表は持たず、許される先・import map・禁止の範囲は呼ぶ側から引数で受け取る。
  */
 import { posix } from 'node:path';
@@ -232,11 +232,11 @@ function normalizeHtmlRef(value) {
 }
 
 /**
- * index.html のような HTML の参照先が、参照してはいけない範囲に当たらないか検査する（決まりの名前 `importの向き`）。
+ * ルートの HTML の入口の参照先が、参照してはいけない範囲に当たらないか検査する（決まりの名前 `importの向き`）。
  * 見る値: 開始タグの `src="…"`・`href="…"` と、`<script type="importmap">` の JSON の `imports` の値（`<SCRIPT TYPE="importmap">` のような大文字と、引用符の無い `<script type=importmap>` も見る。`type` の値が `importmap-x` のようなものは import map として扱わない）。
  * 対象にしないもの: HTML コメントの中、スキーム付きの URL、`>` を含む属性値のタグ（引用符の無い値と大文字の属性名は見る）、JSON として読めない import map、`scopes`、
  * `<script>` の中身の JS の `import`。
- * 属性値の中に書いた `src=`・`href=` の文字も参照として読む（例: `<a title="see src=test/a.js">` は違反になる。属性の区切りまでは見分けない）。
+ * 属性値の中に書いた `src=`・`href=` の文字も参照として読む（例: `<a title="see src=dir/a.js">` は違反になる。属性の区切りまでは見分けない）。
  * @param {import('./checkScan.mjs').SourceFile} file 検査する HTML
  * @param {string[]} forbidden 参照してはいけない範囲のパターン（glob）
  * @returns {import('./checkScan.mjs').Violation[]} 違反の一覧
