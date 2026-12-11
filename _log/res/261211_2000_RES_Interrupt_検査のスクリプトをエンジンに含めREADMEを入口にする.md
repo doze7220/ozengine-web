@@ -340,7 +340,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   2章「要件5・7」のとおりに直す。`oz/ENGINE_API.md` は3行目だけを直し、章の中身は変えない。憲法は3章の「ゲーム固有知識の混入禁止」「入口の一本化」「利用側の実装で `oz/src/` を読むことの禁止」だけを直す（「公開APIとドキュメントの同時更新」は変えない）。`CLAUDE.md` は変えない（エンジンの資料の入口の記述が無い）。
         *   `oz/VERSION` を `0.3.1` にする。`oz/FINGERPRINTS.txt` を作り直し、`node --test`・検査コマンドを確かめる。4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク8: `_doc/newgame/` を土台を写すときの作業だけにする
+*   [x] タスク8: `_doc/newgame/` を土台を写すときの作業だけにする
     *   **監査** : あり（新しい節 6-5 で検査の振る舞い（見本を消した後の表の行と合否）について技術的な主張を書き、手順書に残す所・README に任せる所の判断を含むため）
     *   **対象ファイル** :
         *   `./_doc/newgame/NEW_GAME_GUIDE.md` : 更新
@@ -435,7 +435,15 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク8: `_doc/newgame/` を土台を写すときの作業だけにする
 *   **作業内容** :
-    *   (未記入)
+    *   `_doc/newgame/GAME_RULES.md`・`settings.example.json` を `git rm` で消した。
+    *   `NEW_GAME_GUIDE.md` を、章の番号を変えずに直した。1章（付属ファイルの表を手順書と `oz/README.md` の2行にし、用語の場所・`<GAMENAME>` を README 参照に）、2章（章の表の4・5・8・9・10章に README の節を案内。Step 0 の表に順4（担当は Claude Code、「`oz/README.md` を読む」）を足して順を9つにし、設定は README 4章・照合は README 8章・憲法と開発資料は README 5・6章を案内）、3章（コピーを5つにして `tools/check.mjs` を足し、`tools/checkRepo.mjs` は写さないと書いた。3-4 の形に `oz/README.md`・`oz/tools/`・`tools/check.mjs` を足した）。3-1 に「決まりの検査を行うなら Node.js」を足し、3-5 は参照を README 4章にして、期待する結果に README を読むことを足した。
+    *   監査修正1: 9章の冒頭の2文を README 9章の冒頭への案内に置き換えた（二重記載の解消）。ほか、6-5 に `HTML_FILES` の `three.html` の項を足し、Step 0 の順4の「誰が」を Claude Code に、順9の章の欄と 3-3 の置き場の書きぶりを直した。
+    *   監査修正2: Step 0 の順9を「`oz/README.md` 5章・6章と、この手順書の 8-3」に、9-5 の2か所の参照先を `oz/README.md` 9章の冒頭に直し、6-5 の見出しの前の空行と、6章・8章の末尾の空行の2連続を整え、この欄と5章の順4の記述を手順書の文に合わせた。
+    *   4章・5章・8-1・8-2・9-1〜9-4・9-6・9-8・10章は、見出しを残して本文を README の節（4章→README 4章、5章→README 8章、8-1→README 5章と 6-2、8-2→README 6-1、9-1〜9-4→README の同じ番号、9-6→README 10-1、9-8→README 10-2、10章→README 11章）への案内にした。9章の冒頭は、README 9章・10章へ移したことと手順書に残る節（9-5・9-7）の案内、土台の `js/` が置き換えでは届かないことの `oz/README.md` 9章の冒頭への案内だけにした（監査修正1）。
+    *   残した所: 6章（手順の順7に直した。9-7 への参照は README 9-5 に直した）、7章（7-2 の起動の確認に `node tools/check.mjs` が `check: OK` になることを足し、7-3 の参照を README 4章・8章に直した）、8-3（初回コミットに `tools/check.mjs` を含め、版の確かめ方を README 8章に直した）、9-5（参照を README 9-1・9-2・9-4 に直した）、9-7（土台の見本の部分だけ: `three.html` は写さない・残さない、自分のページは README 9-5 と27章から作る）。
+    *   6章に 6-5「検査の表の見直し」を足した。内容はタスク5の写しての確かめの結果（見本を消した後も `check: OK（9 ファイル）`、終了コード 0）に合わせた。
+    *   確認: 手順書に README と同じ手順・文面（設定の JSON、憲法に貼る文面、照合のコマンド、更新の手順、連絡票の雛形）が残っていないこと。`grep` で `GAME_RULES`・`settings.example` が `_doc/newgame/` の外（`_doc/COWORK_STATUS*.md` と `_log/` を除く）に無いことを確認した（`oz/README.md`・`tools/`・`test/`・`PROJECT_ARCHITECTURE.md`・`PROJECT_CONSTITUTION.md` にも無い）。`node tools/check.mjs` は `check: OK（35 ファイル）`、`node tools/checkRepo.mjs` は `checkRepo: OK（146 ファイル）`。`NEW_GAME_GUIDE.md` の改行コードは元のまま（LF）。
+    *   開発資料の更新予定への追記は不要（2章に書いてある `_doc/newgame/` の注記の直しだけで足りる）。
 
 ### タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
 *   **作業内容** :
@@ -455,3 +463,4 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * **タスク4の判断**: `oz/**` の語の検査が `checkGame.mjs` 自身に当たるため、`PATTERNS` のキーは語そのものを避け `storage`・`soundTime` とした（監査指摘で文字列キー＋添字の形から変更。すべて通常のプロパティで引け、添字で引く必要は無い）。`withStandardRules` の `HTML_FORBIDDEN_REFS`・`DENIED_IMPORTS`・`FORBIDDEN_TOKENS` はゲームの表の項目の前に足す。
 * **タスク5の判断**: `test/check.test.js` の補助 `checkFiles` は、同じパス・行では土台の検査の違反を先に並べる（添字で安定に並べ直す）。今のテストの期待値はそのまま通った。`tools/check.mjs` は末尾の `runGameCheckIfDirect(import.meta.url, RULES)` を `if` なしで呼ぶ（直接実行のときだけ動く判定は `oz/tools/checkGame.mjs` 側）。`tools/checkRepo.mjs` の `REPO_RULES` の URL の読み取りの行は `oz/**`・`allowedIn: []`（今の表で `oz/` に許す先は無かったため）。
 * **タスク6の判断**: README 8章・11章は、見出しの構成（2章「要件1」）に小見出しが無いので、手順書の5-1〜5-9・10-1〜10-5 を太字の見出しにして移した。7-3 の「文面の項との対応」の表は、設定・照合が守る項（編集禁止・内部を読む禁止）と、検査が無い項も行にした。9-5（3D の層）は手順表の順2 の4つの案内を、27章の節名だけにして残した。目視確認の候補: 5-2 の囲みの文面が 2章「5-2 の文面の直し方」の各項に合っているか、10-3 の順4（土台の最新の `tools/check.mjs` を元にする書き方）。
+* **タスク8の判断**: Step 0 の表は順が1つ増え（順4。担当は Claude Code、「`oz/README.md` を読む」）、順の番号が1つずつ後ろにずれた（README は手順書の順の番号を参照していない）。手順書の 9-5・9-7 の中の「9-5」「9-7」は手順書の節のまま、README の節は `oz/README.md` を付けて書き分けた。9-5 の表の順2の伝え方（手順書の 9-5）は手順書の節。目視確認の候補: 手順書 1章の付属ファイルの表と、9章の冒頭の文、6-5 の言い回し。
