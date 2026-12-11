@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: oz/src/Keys.js の自動テスト（短い押下、入力元の合成、blur、取りこぼし、ポインタの通過）。
+ * @fileoverview 責務: oz/src/Keys.js の自動テスト（短い押下、入力元の合成、blur、取りこぼし、ポインタ・ホイールの通過）。
  * 公開されたメソッドだけを通して確かめる。
  */
 import { test } from 'node:test';
@@ -25,6 +25,18 @@ function down(code, source = 'keyboard') {
 function up(code, source = 'keyboard') {
   return { kind: 'keyup', code, source };
 }
+
+test('ホイールのイベントはそのまま順に返り、キーの状態は変わらない', () => {
+  const keys = new Keys();
+  const wheel = { kind: 'wheel', x: 1, y: 2, deltaY: 30 };
+  const wheel2 = { kind: 'wheel', x: 3, y: 4, deltaY: -10 };
+  const out = keys.confirm([wheel, down('KeyA'), wheel2]);
+  assert.deepEqual(out, [wheel, down('KeyA'), wheel2]);
+  assert.equal(out[0], wheel);
+  assert.equal(out[2], wheel2);
+  assert.equal(keys.isDown('KeyA'), true);
+  assert.equal(keys.isDown('Space'), false);
+});
 
 test('キーボードだけ: 押すと isDown が真になり keydown が配られる', () => {
   const keys = new Keys();
