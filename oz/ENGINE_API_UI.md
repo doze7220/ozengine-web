@@ -150,7 +150,7 @@ import { Scene, Ui } from 'oz';
 * `addScroll` が返す領域のオブジェクト（凍結）も、同じ7つの操作を持つ。5種類で足したものは領域の中に入る（位置の原点は領域の中身の左上）。5種類の項目は、窓に足すときと同じ。ポインタの受け方は「スクロールする領域の中の部品のポインタの受け方」のとおり（窓に足すときとは違う）。
 * 部品の入れ方: どのタブに入れるかは、足す操作をどのオブジェクトに対して呼ぶかで決める（部品の設定に「タブの番号」の項目は無い）。タブの列は1つの窓に1つまで。どのオブジェクトに何を足せるかは、下の「窓・タブ・領域のオブジェクトの操作の一覧」の表のとおり。
 * 自動の並べ方はしない。部品の位置は呼ぶ側が決める（タブの列の下に部品を置くなら、`y` をタブの列の高さより大きくする）。描く順と押すときの順は、「`addButton(spec)`・`addValue(spec)`」の箇条書き「後に足した部品が上に描かれ…」のとおり。選ばれていないタブの部品と、隠した部品（`visible` が偽）の扱いは「タブの切り替わり方」「隠した部品（`visible`）」のとおりで、その位置にある出ているほかの部品が調べられる。
-* タブの切り替わり方、スクロールの動き、領域の中の部品のポインタの受け方の詳しい決まりは、この章の後の節に書く。例は「タブとスクロールする領域の使い方の例」。
+* タブの切り替わり方、スクロールの動き、領域の中の部品のポインタの受け方の詳しい決まりは、この章の後の節に書く。例は「タブとスクロールする領域の使い方の例」と「カテゴリごとに中身を替える使い方の例」。
 
 窓・タブ・領域のオブジェクトの操作の一覧:
 
@@ -427,6 +427,124 @@ class TabsScene extends Scene {
       x: 20, y: 372, width: 560,
       label: '閉じる',
       onPress: () => Engine.popScene(),
+    });
+  }
+
+  onPointer(pointer) {
+    this.window.onPointer(pointer);
+  }
+
+  draw(ctx, layer) {
+    if (layer === 'ui') this.window.draw(ctx);
+  }
+}
+```
+
+### カテゴリごとに中身を替える使い方の例
+
+部品の数が多いとき、1本のスクロールする領域に全部を並べると、目当ての部品が遠くなる。「← カテゴリ名 →」で選んだカテゴリの部品だけを出したいときは、カテゴリごとにスクロールする領域を1つずつ作って同じ位置に重ね、`visible` で今のカテゴリの領域だけを出す。
+
+* 領域ごとの中身の高さは、そのカテゴリの部品だけで決まる。スクロールの位置もカテゴリごとに保たれ、カテゴリを戻すと元の位置で出る。
+* 重ねた領域のうち隠れた領域は出ず、押下を妨げない（「隠した部品（`visible`）」のとおり）。同じ位置に重ねても、出ている領域だけが押せる。
+* 1本の領域の中で、部品ごとに `visible` を切り替える形は勧めない。隠した部品も中身の高さに数えるので、そのカテゴリの部品が少なくても、中身の高さが縮まず、空いた余白をスクロールすることになる。
+* `visible`・`label`・`read` は `draw` の中から呼ばれるので、中で状態を変えない（カテゴリを変えるのは、ボタンの `onPress` の中だけ）。
+
+窓は 600 × 600（窓の内側は 600 × 512）。一番上の行に「←」ボタン、カテゴリ名の表示、「→」ボタンを置き、その下（y 112、高さ 388）にカテゴリごとの領域を重ねる。領域の中の部品は、右端の 12 を空ける（領域の幅 560 に対して幅 548）。「動き」は中身の高さが 432 で領域の高さ 388 を越えるので、スクロールできる。「見た目」「敵」は、領域に収まる。
+
+```js
+import { Engine, Scene, Ui } from 'oz';
+
+const NAMES = ['動き', '見た目', '敵'];
+
+class CategoryScene extends Scene {
+  init() {
+    this.category = 0; // 今のカテゴリの番号（NAMES の添字）
+    this.speed = 5;
+    this.through = false;
+    this.shadow = true;
+    this.enemies = 3;
+
+    this.window = Ui.createWindow({
+      title: 'カテゴリ',
+      width: 600,
+      height: 600,
+      onClose: () => Engine.popScene(),
+    });
+
+    // 一番上の行（窓に直接置く。どのカテゴリでも出ている）
+    this.window.addButton({
+      x: 20, y: 12, width: 88,
+      label: '←',
+      // 先頭なら末尾へ回る。状態を変えるのは onPress の中だけ
+      onPress: () => { this.category = (this.category + NAMES.length - 1) % NAMES.length; },
+    });
+    this.window.addValue({
+      x: 120, y: 12, width: 360,
+      label: '',
+      read: () => NAMES[this.category],
+    });
+    this.window.addButton({
+      x: 492, y: 12, width: 88,
+      label: '→',
+      onPress: () => { this.category = (this.category + 1) % NAMES.length; },
+    });
+
+    // カテゴリごとの領域を、同じ位置（x 20・y 112・幅 560・高さ 388）に重ねる。
+    // visible は呼ぶだけで、状態を変えない。今のカテゴリの領域だけが出て、押せる
+    const areas = NAMES.map((name, i) => this.window.addScroll({
+      x: 20, y: 112, width: 560, height: 388,
+      visible: () => this.category === i,
+    }));
+
+    // 「動き」: 中身の高さは 344 + 88 = 432。領域の高さ 388 を越えるので、44 だけスクロールできる
+    const [move, look, enemy] = areas;
+    move.addSlider({
+      x: 0, y: 0, width: 548,
+      label: '速さ',
+      min: 0, max: 10, step: 1,
+      read: () => this.speed,
+      write: (v) => { this.speed = v; },
+    });
+    move.addCheckbox({
+      x: 0, y: 144, width: 548,
+      label: 'すり抜け',
+      read: () => this.through,
+      write: (on) => { this.through = on; },
+    });
+    move.addValue({
+      x: 0, y: 244, width: 548,
+      label: '速さ × 2',
+      read: () => this.speed * 2,
+    });
+    move.addButton({
+      x: 0, y: 344, width: 548,
+      label: '動きを戻す',
+      onPress: () => { this.speed = 5; this.through = false; },
+    });
+
+    // 「見た目」: 中身の高さは 100 + 88 = 188（領域に収まる。スクロールしない）
+    look.addCheckbox({
+      x: 0, y: 0, width: 548,
+      label: '影を出す',
+      read: () => this.shadow,
+      write: (on) => { this.shadow = on; },
+    });
+    look.addButton({
+      x: 0, y: 100, width: 548,
+      label: '見た目を戻す',
+      onPress: () => { this.shadow = true; },
+    });
+
+    // 「敵」: 中身の高さは 100 + 88 = 188
+    enemy.addValue({
+      x: 0, y: 0, width: 548,
+      label: '敵の数',
+      read: () => this.enemies,
+    });
+    enemy.addButton({
+      x: 0, y: 100, width: 548,
+      label: '敵を増やす',
+      onPress: () => { this.enemies += 1; },
     });
   }
 
