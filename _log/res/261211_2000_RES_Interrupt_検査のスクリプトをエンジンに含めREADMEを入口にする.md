@@ -119,7 +119,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * 表の項目名の検査（知らない項目名・必須の項目）の置き場: `defineRules` ではなく、`checkFiles` の入口と `runCheck` の入口（`collectFiles` の前）で行う。`defineRules` は凍結だけにする（ゲームの表は `checkRunner.mjs` の知らない `GAME_SCOPE` を持ったまま `defineRules` で凍結されるため）。ゲームの検査では、`checkGame.mjs` の `withStandardRules` が `GAME_SCOPE` を取り除いて標準の決まりを足した後の表を `checkFiles`／`runCheck` に渡すので、そこで検査される。
 
 **`oz/tools/checkGame.mjs`（新規）** — 責務: エンジンの標準の決まり（どのゲームにも当てはまる決まり）を持ち、ゲームの表に足して検査する（ゲームの検査の入口）。
-* export: `PATTERNS`（標準の決まりの語の式。凍結。`localStorage`・`audioContext`・`frameAndEvents`（`requestAnimationFrame`・`addEventListener`・`getContext`）・`time`（`performance.now`・`Date.now`・`new Date()`・`.timeStamp`）・`currentTime`・`windowAdd`（今の3つの式）。`tools/checkRepo.mjs` もこの式を使い回す）、`withStandardRules(table)`、`checkGameFiles(files, table)`、`runGameCheck(root, table)`、`runGameCheckIfDirect(moduleUrl, table)`（呼ぶ側のファイルの1つ上のフォルダをルートとして、直接実行されたときだけ `runGameCheck`）、`defineRules`（`checkRunner.mjs` のものをそのまま export する。ゲームの `tools/check.mjs` が `checkGame.mjs` だけを import すれば済むように。凍結だけなので `GAME_SCOPE` を持つゲームの表もそのまま通る）。
+* export: `PATTERNS`（標準の決まりの語の式。凍結。`storage`（localStorage の式）・`audioContext`・`frameAndEvents`（`requestAnimationFrame`・`addEventListener`・`getContext`）・`time`（`performance.now`・`Date.now`・`new Date()`・`.timeStamp`）・`soundTime`（`.currentTime` の式）・`windowAdd`（今の3つの式）。`tools/checkRepo.mjs` もこの式を使い回す）、`withStandardRules(table)`、`checkGameFiles(files, table)`、`runGameCheck(root, table)`、`runGameCheckIfDirect(moduleUrl, table)`（呼ぶ側のファイルの1つ上のフォルダをルートとして、直接実行されたときだけ `runGameCheck`）、`defineRules`（`checkRunner.mjs` のものをそのまま export する。ゲームの `tools/check.mjs` が `checkGame.mjs` だけを import すれば済むように。凍結だけなので `GAME_SCOPE` を持つゲームの表もそのまま通る）。
 * ゲームの表は `checkRunner.mjs` の表の項目に、必須の `GAME_SCOPE`（標準の決まりを当てるゲーム側の範囲の glob。土台では `['js/**']`）を足したもの。ゲームの表の項目名（知らない項目名・必須の項目）は、`checkGameFiles`・`runGameCheck` が `withStandardRules` の結果を `checkRunner.mjs` の `checkFiles`・`runCheck` に渡したときに検査される（`GAME_SCOPE` の有無と中身は `withStandardRules` が検査する）。
 * `withStandardRules(table)` が足すもの（ゲームの表で外せない。外す口は作らない。README 7-3 に書く）:
   * `FORBIDDEN_TOKENS` の先頭に、`scope: GAME_SCOPE`・`allowedIn: []` の次の行（決まりの名前は今と同じにする。今のテストが名前で絞っているため）:
@@ -281,7 +281,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   `test/checkRunner.test.js`・`test/checkTokens.test.js` を足す（2章「要件4」。表はテストの中で `defineRules` で作り、`js/`・`oz/` 以外のフォルダ名（例 `src/`・`lib/`）も使って、範囲が表から来ることを確かめる）。`test/check.test.js` の今のテストはこのタスクでは期待値を変えずに通ること。
         *   `oz/FINGERPRINTS.txt` を作り直し、構文チェック・`node --test`・`node tools/check.mjs` を確かめる。JSDoc の漏れを確かめ、4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク4: エンジンの標準の決まり（`oz/tools/checkGame.mjs`）を作る
+*   [x] タスク4: エンジンの標準の決まり（`oz/tools/checkGame.mjs`）を作る
     *   **監査** : あり（標準の決まり・表の項目名の検査の置き場・`oz/tools/` に固有の名前を書かないこと）
     *   **対象ファイル** :
         *   `./oz/tools/checkGame.mjs` : 新規
@@ -393,7 +393,11 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク4: エンジンの標準の決まり（`oz/tools/checkGame.mjs`）を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkGame.mjs` を新規作成。`PATTERNS`（凍結）・`withStandardRules`・`checkGameFiles`・`runGameCheck`（合格の行の名前は `check`）・`runGameCheckIfDirect`・`defineRules`（再export）を export。`windowAdd` の式は `assignTo` で作った。`withStandardRules` は GAME_SCOPE・SOURCE_ROOTS を検査し（無い・空・`oz/` の中・`.`・空文字は Error）、標準の語5種・`DENIED_IMPORTS`・`HTML_FORBIDDEN_REFS`（`tools/**`・`oz/tools/**`）をゲームの表の項目より先に足し、GAME_SCOPE を除いた表を返す（ゲームの表は変えない）。項目名の検査は `checkRunner.mjs` の `checkFiles`・`runCheck` に渡ったときに行われる。先頭に標準の決まりの一覧・外せないこと・「検査しないもの」を書いた。固有の名前は書いていない。
+    *   `test/checkGame.test.js`（12件）を新規作成（GAME_SCOPE を `src/**` にして語5種・import の拒否と例外・HTML の参照先・表の Error・外せないことを確認）。
+    *   `oz/FINGERPRINTS.txt` を作り直した。構文チェック（2本）問題なし、`node --test` 825 件 fail 0、`node tools/check.mjs` OK（144 ファイル）。JSDoc の漏れは検査で OK。
+    *   開発資料の更新予定への追記は不要。
+    *   監査の指摘で `PATTERNS` のキーを `localStorage`・`currentTime`（文字列キー＋添字）から `storage`・`soundTime`（通常のプロパティ）に変更し、5章の判断も合わせた。FINGERPRINTS を作り直し、検証は再度 OK。
 
 ### タスク5: 土台の検査（`tools/check.mjs`）と ozengine-web だけの検査（`tools/checkRepo.mjs`）に分ける
 *   **作業内容** :
@@ -426,3 +430,4 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * **停止条件**: 今の決まりのうち、どちらの検査にも置けないものは見つからなかった（2章の表）。
 * **タスク1の確認点**: `DEPENDENCIES` の `oz/tools/**` の行は `oz/index.js` の行より前に置いた（`tools/check.mjs` の表）。移した5ファイルのコメントの例の文は、一般の言葉（`src/**`・`lib/Ui*.js`・`dir/a.js`）に直した。`checkSource.mjs`・`checkTokens.mjs`・`checkDocs.mjs` には固有名は見つからなかった。
 * **タスク3の判断**: `DENIED_IMPORTS` の違反の中身は `message` を括弧で添える形にした（拒否の行の `message` は呼ぶ側の文）。`checkFiles` の JSDoc に「表の検査で Error を投げる」ことは型の説明（`Rules`）に書き、関数側の `@throws` は付けていない（目視確認の候補）。`oz/tools/checkRunner.mjs` の表の検査は `DEPENDENCIES` などの中身の型までは見ない（項目名だけ）。
+* **タスク4の判断**: `oz/**` の語の検査が `checkGame.mjs` 自身に当たるため、`PATTERNS` のキーは語そのものを避け `storage`・`soundTime` とした（監査指摘で文字列キー＋添字の形から変更。すべて通常のプロパティで引け、添字で引く必要は無い）。`withStandardRules` の `HTML_FORBIDDEN_REFS`・`DENIED_IMPORTS`・`FORBIDDEN_TOKENS` はゲームの表の項目の前に足す。
