@@ -1,10 +1,11 @@
 /**
- * 責務: tools/check.mjs（checkFiles・formatViolation）の自動テスト。書き方と置き場・import の向き・語・開発資料の検査を、文字列の入力だけで確かめる。
+ * 責務: tools/check.mjs の checkFiles と oz/tools/checkRunner.mjs の formatViolation の自動テスト。書き方と置き場・import の向き・語・開発資料の検査を、文字列の入力だけで確かめる。
  * ファイルは書かず、入力は { path, text } の配列で渡す。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFiles, formatViolation } from '../tools/check.mjs';
+import { checkFiles } from '../tools/check.mjs';
+import { formatViolation } from '../oz/tools/checkRunner.mjs';
 
 /** 責務定義の行数（makeJs が先頭に付ける行数。本文はこの次の行から始まる）。 */
 const HEAD_LINES = 3;

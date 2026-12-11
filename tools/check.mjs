@@ -1,5 +1,5 @@
 /**
- * 責務: 決まりの検査の入口。決まりの表 RULES を1か所に持ち、作業ツリーのファイルを集めて各検査（oz/tools/check*.mjs）に当て、結果をまとめて出力する。
+ * 責務: 土台の決まりの表 RULES を持ち、oz/tools/ の検査（checkRunner.mjs）に渡す入口。
  * 検査の処理そのものは oz/tools/check*.mjs に任せ、ここにはプロジェクト固有の決まり（ファイル名・フォルダ名・語）を書く。
  */
 /*
@@ -45,25 +45,9 @@
  *  - 各検査の細かい対象外は、oz/tools/check*.mjs の各関数の JSDoc「対象にしないもの」に書いた。開発資料の検査は ``` の囲み・`>` の引用・横線で項目を区切る。
  *  - ドキュメントコメント: 4字下げ以上のメソッド、引数が複数行・引数の括弧の中に括弧を含むメソッド、test/ の定数、文字列の定数（各検査のドキュメントコメントに詳細）。
  */
-import { readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { matchGlob, scanJs } from '../oz/tools/checkScan.mjs';
-import { checkDocComments, checkHead, checkReexportOnly, checkSampleMarkers, checkTestPlacement } from '../oz/tools/checkSource.mjs';
-import { checkHtmlRefs, checkImports } from '../oz/tools/checkDeps.mjs';
-import { checkForbiddenTokens, checkNameLiterals, collectNameValues } from '../oz/tools/checkTokens.mjs';
-import { checkArchitectureDoc } from '../oz/tools/checkDocs.mjs';
-
-/**
- * 値を深く凍結する（配列・オブジェクトの中まで。RegExp は lastIndex を使うので凍結しない）。
- * @param {*} value 凍結する値
- * @returns {*} 同じ値（凍結済み）
- */
-function deepFreeze(value) {
-  if (value === null || typeof value !== 'object' || value instanceof RegExp) return value;
-  for (const key of Object.keys(value)) deepFreeze(value[key]);
-  return Object.freeze(value);
-}
+import { checkFiles as runnerCheckFiles, defineRules, isDirectRun, runCheck } from '../oz/tools/checkRunner.mjs';
 
 /**
  * 決まりの表（凍結）。プロジェクト固有の決まりはすべてここに書き、検査の処理にはファイル名・フォルダ名・語を書かない。
@@ -71,7 +55,7 @@ function deepFreeze(value) {
  * FORBIDDEN_TOKENS の patterns は、コメント・リテラルを空白にしたコードに `g` 付きで当てる。
  * @type {Readonly<Object>}
  */
-export const RULES = deepFreeze({
+export const RULES = defineRules({
   /** 検査するソースのフォルダ（その下を再帰的にたどる）。 */
   SOURCE_ROOTS: ['oz', 'js', 'test', 'tools'],
   /** ソースとして検査するファイルの拡張子。 */
@@ -227,165 +211,14 @@ export const RULES = deepFreeze({
 });
 
 /**
- * パスが glob のどれかに合うかを返す。
- * @param {string} path ルートからの相対パス
- * @param {readonly string[]} globs glob の一覧
- * @returns {boolean} どれかに合えば true
- */
-function matchesAny(path, globs) {
-  return globs.some((g) => matchGlob(path, g));
-}
-
-/**
- * パスが検査する JS のソース（`SOURCE_EXTENSIONS` の拡張子）かを返す。
- * @param {string} path ルートからの相対パス
- * @returns {boolean} JS のソースなら true
- */
-function isSource(path) {
-  return RULES.SOURCE_EXTENSIONS.some((ext) => path.endsWith(ext));
-}
-
-/**
- * ファイルの集まりに、表 `RULES` の決まりをすべて当てて、違反をパス・行の順に並べて返す。
- * 入口で、各ファイルの先頭の BOM を除き、改行（CRLF・CR）を LF にそろえ、パスの区切りを `/` にそろえる。
- * JS は1回だけ `scanJs` する。`js/names.js`（`NAMES.file`）が入力に無ければ名前の値の検査はせず、開発資料が入力に無ければその検査はしない。
- * 対象にしないもの: `RULES` の範囲に合わないファイル（範囲の外は検査しない）、`SKIP_PATHS` に合うファイル（渡されても検査せず、テストの置き場の検査にも渡さない）、JS・ルートの HTML の入口（`HTML_FILES`）・開発資料以外のファイル。
- * @param {import('./checkScan.mjs').SourceFile[]} files 検査するファイル（`path` はルートからの相対パス）
- * @returns {import('./checkScan.mjs').Violation[]} 違反の一覧（パス・行の順）
+ * 土台の決まりの表 RULES を、検査の処理（oz/tools/checkRunner.mjs）に渡して検査する。
+ * @param {import('../oz/tools/checkScan.mjs').SourceFile[]} files 検査するファイル（`path` はルートからの相対パス）
+ * @returns {import('../oz/tools/checkScan.mjs').Violation[]} 違反の一覧（パス・行の順）
  */
 export function checkFiles(files) {
-  const normalized = files
-    .map((f) => ({
-      path: f.path.replace(/\\/g, '/'),
-      text: f.text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'),
-    }))
-    .filter((f) => !matchesAny(f.path, RULES.SKIP_PATHS));
-  const scans = new Map();
-  for (const f of normalized) {
-    if (isSource(f.path)) scans.set(f.path, scanJs(f.text));
-  }
-  const out = [];
-  const sources = normalized.filter((f) => scans.has(f.path));
-  for (const f of normalized) {
-    const scan = scans.get(f.path);
-    if (scan) {
-      out.push(...checkHead(f, RULES.HEAD));
-      out.push(...checkDocComments(f, scan, { consts: matchesAny(f.path, RULES.DOC_COMMENT_CONSTS) }));
-      if (matchesAny(f.path, RULES.SAMPLE_MARKERS)) out.push(...checkSampleMarkers(f, scan, RULES.SAMPLE_MARKER_TEXTS));
-      if (matchesAny(f.path, RULES.REEXPORT_ONLY)) out.push(...checkReexportOnly(f, scan));
-      const dep = RULES.DEPENDENCIES.find((row) => matchGlob(f.path, row.from));
-      if (dep) out.push(...checkImports(f, scan, dep.allow, RULES.IMPORT_MAP));
-      for (const row of RULES.FORBIDDEN_TOKENS) {
-        if (matchesAny(f.path, row.scope) && !matchesAny(f.path, row.allowedIn)) out.push(...checkForbiddenTokens(f, scan, row));
-      }
-    } else if (RULES.HTML_FILES.includes(f.path)) {
-      out.push(...checkHead(f, RULES.HEAD));
-      out.push(...checkHtmlRefs(f, RULES.HTML_FORBIDDEN_REFS));
-    } else if (RULES.DOC_FILE_PATTERN.test(f.path)) {
-      out.push(...checkArchitectureDoc(f, RULES.DOC_LIMITS));
-    }
-  }
-  const namesScan = scans.get(RULES.NAMES.file);
-  if (namesScan) {
-    const values = collectNameValues(namesScan);
-    for (const f of sources) {
-      if (f.path !== RULES.NAMES.file && matchesAny(f.path, RULES.NAMES.scope)) {
-        out.push(...checkNameLiterals(f, scans.get(f.path), values, RULES.NAMES.rule));
-      }
-    }
-  }
-  out.push(...checkTestPlacement(sources.map((f) => f.path), RULES.TEST_PLACEMENT));
-  return out
-    .map((v, i) => ({ v, i }))
-    .sort((a, b) => (a.v.path < b.v.path ? -1 : a.v.path > b.v.path ? 1 : a.v.line - b.v.line || a.i - b.i))
-    .map((x) => x.v);
+  return runnerCheckFiles(files, RULES);
 }
 
-/**
- * 違反を1行の文字列にする（`パス:行 決まりの名前: 中身`。中身の改行は空白1つにする）。
- * @param {import('./checkScan.mjs').Violation} v 違反
- * @returns {string} 1行の文字列
- */
-export function formatViolation(v) {
-  return `${v.path}:${v.line} ${v.rule}: ${v.message.replace(/\s*\n\s*/g, ' ')}`;
-}
-
-/**
- * フォルダの下の、検査するソース（`SOURCE_EXTENSIONS`）のパスを再帰的に集める（フォルダが無ければ空）。`SKIP_PATHS` に合うファイルは集めず、読まない。
- * @param {string} root リポジトリのルートの絶対パス
- * @param {string} rel ルートからの相対パス（`/` 区切り）
- * @returns {string[]} ルートからの相対パス
- */
-function walk(root, rel) {
-  let entries;
-  try {
-    entries = readdirSync(join(root, rel), { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  const found = [];
-  for (const e of entries) {
-    const path = `${rel}/${e.name}`;
-    if (e.isDirectory()) found.push(...walk(root, path));
-    else if (e.isFile() && isSource(path) && !matchesAny(path, RULES.SKIP_PATHS)) found.push(path);
-  }
-  return found;
-}
-
-/**
- * 作業ツリーから検査の対象のファイルを集める（`git ls-files` は使わない）。
- * `SOURCE_ROOTS` の下の JS のソース（`SKIP_PATHS` に合うものは除く）、ルートの `HTML_FILES`、ルートの開発資料（`DOC_FILE_PATTERN`）。`assets/`・`_doc/`・`_log/`・`.claude/` はたどらない。
- * @param {string} root リポジトリのルートの絶対パス
- * @returns {import('./checkScan.mjs').SourceFile[]} パス（`/` 区切り）の順に並べたファイル
- */
-export function collectFiles(root) {
-  const paths = [];
-  for (const dir of RULES.SOURCE_ROOTS) paths.push(...walk(root, dir));
-  let rootNames = [];
-  try {
-    rootNames = readdirSync(root, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
-  } catch {
-    rootNames = [];
-  }
-  for (const name of rootNames) {
-    if (RULES.HTML_FILES.includes(name) || RULES.DOC_FILE_PATTERN.test(name)) paths.push(name);
-  }
-  paths.sort();
-  return paths.map((path) => ({ path, text: readFileSync(join(root, path), 'utf8') }));
-}
-
-/**
- * 作業ツリーを検査して結果を出力する。合格なら1行を出し、違反があれば1件1行で出して `process.exitCode` を 1 にする。
- * @param {string} root リポジトリのルートの絶対パス
- * @returns {void}
- */
-export function main(root) {
-  const files = collectFiles(root);
-  const violations = checkFiles(files);
-  if (violations.length === 0) {
-    console.log(`check: OK（${files.length} ファイル）`);
-    return;
-  }
-  for (const v of violations) console.log(formatViolation(v));
-  process.exitCode = 1;
-}
-
-/**
- * このファイルが `node tools/check.mjs` で直接実行されたかを返す（テストなどから import されたときは false）。
- * `process.argv[1]` と自分自身の実パスを比べる（win32 では大文字・小文字を区別しない）。
- * @returns {boolean} 直接実行されたとき true
- */
-function isDirectRun() {
-  if (!process.argv[1]) return false;
-  try {
-    const self = realpathSync.native(fileURLToPath(import.meta.url));
-    const entry = realpathSync.native(resolve(process.argv[1]));
-    return process.platform === 'win32' ? self.toLowerCase() === entry.toLowerCase() : self === entry;
-  } catch {
-    return false;
-  }
-}
-
-if (isDirectRun()) {
-  main(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+if (isDirectRun(import.meta.url)) {
+  runCheck(resolve(dirname(fileURLToPath(import.meta.url)), '..'), RULES, 'check');
 }

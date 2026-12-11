@@ -248,7 +248,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   `test/check.test.js` に、`oz/tools/` の向き（`oz/tools/x.mjs` から `./checkScan.mjs`・`node:fs` は合格、`../index.js`・`../src/Time.js`・`../../js/names.js`・`../../tools/check.mjs` は違反）、`tools/x.mjs`・`test/a.test.js` から `../oz/tools/checkScan.mjs` は合格、`js/a.js` から `../oz/tools/checkScan.mjs` は違反、`oz/src/A.js`・`oz/index.js` から `oz/tools/` は違反、`index.html` の `./oz/tools/x.mjs` の参照は違反、のテストを足す（JSDoc の補助関数は今のものを使う）。
         *   `oz/FINGERPRINTS.txt` を作り直す。変更・追加した `.mjs`・`.js` の構文チェック、`node --test`（fail 0）、`node tools/check.mjs`（OK）を確かめる。JSDoc の漏れが無いことを確かめ、4章に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク2: 表以外の処理を `oz/tools/checkRunner.mjs` へ移し、表を引数で受け取る形にする
+*   [x] タスク2: 表以外の処理を `oz/tools/checkRunner.mjs` へ移し、表を引数で受け取る形にする
     *   **監査** : あり（ファイルをまたぐ移動・検査の処理）
     *   **対象ファイル** :
         *   `./oz/tools/checkRunner.mjs` : 新規
@@ -374,7 +374,12 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク2: 表以外の処理を `oz/tools/checkRunner.mjs` へ移し、表を引数で受け取る形にする
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkRunner.mjs` を新規作成。`defineRules`・`checkFiles(files, rules)`・`collectFiles(root, rules)`・`formatViolation`・`runCheck(root, rules, label)`・`isDirectRun(moduleUrl)` を export（`matchesAny`・`isSource`・`walk`・`deepFreeze` は内部）。処理の順・並べ方・出力の文は変えていない。表の型 `Rules` を `@typedef` に書いた（項目名は今のまま）。`main` は `runCheck` に改名。
+    *   `tools/check.mjs`: 表 `RULES`（`defineRules`）と `checkFiles(files)` と直接実行時の `runCheck(root, RULES, 'check')` だけにした。責務定義を直した。`formatViolation`・`collectFiles`・`main` は `tools/check.mjs` からの export をやめた。
+    *   `test/check.test.js`: `formatViolation` の import を `../oz/tools/checkRunner.mjs` に直した。
+    *   `oz/FINGERPRINTS.txt` を作り直した。構文チェック（3ファイル）問題なし、`node --test` 800 件 fail 0、`node tools/check.mjs` OK（140 ファイル）。JSDoc の漏れは検査で OK。
+    *   開発資料の更新予定への追記は不要。
+    *   監査の指摘を修正: `checkRunner.mjs` の BOM を除く正規表現を元の `\uFEFF` のエスケープ表記に戻した（BOM 文字の直書きを解消）。`test/check.test.js` の責務定義を checkFiles と formatViolation の置き場の違いが分かる文に直し、`oz/FINGERPRINTS.txt` を作り直した。
 
 ### タスク3: 表の形を直し、手入れの残り (1)・(3) を入れる
 *   **作業内容** :
