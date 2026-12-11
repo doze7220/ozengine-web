@@ -1,13 +1,14 @@
 /**
- * 責務: 窓を1つ置くシーン（窓を作る関数の呼び出しとポインタ・描画の受け渡し、窓の下でのバーチャルパッドの指の受け止め）と、その開き方。
+ * 責務: 窓を1つ置くシーン（窓を作る関数の呼び出しとポインタ・ホイール・描画の受け渡し、窓の下でのバーチャルパッドの指の受け止め）と、その開き方。
  * 窓の中身は呼ぶ側から受け取る。
  */
 import { Engine, Scene } from 'oz';
 import { VIRTUAL_PAD_LAYOUT } from '../ui/virtualPadConfig.js';
 
 /**
- * @typedef {Object} PlacedWindow 窓の操作のオブジェクト（Ui.createWindow の戻り値のうち、このシーンが使う2つ）
+ * @typedef {Object} PlacedWindow 窓の操作のオブジェクト（Ui.createWindow の戻り値のうち、このシーンが使う3つ）
  * @property {(pointer: object) => void} onPointer ポインタを窓へ渡す
+ * @property {(wheel: object) => void} onWheel ホイールを窓へ渡す
  * @property {(ctx: CanvasRenderingContext2D) => void} draw 窓を描く
  */
 
@@ -52,6 +53,15 @@ export class WindowScene extends Scene {
    */
   onPointer(pointer) {
     this.window.onPointer(pointer);
+  }
+
+  /**
+   * ホイールを窓へ渡す。
+   * @param {object} wheel エンジンから受けたホイール
+   * @returns {void}
+   */
+  onWheel(wheel) {
+    this.window.onWheel(wheel);
   }
 
   /**
