@@ -296,3 +296,15 @@
 
 **持ち越し**
 * 違反の文が時間の取得のすべての語に出ること、`ENGINE_API.md` 11章の「操作」の言い回し、`PATTERNS.time` の形の変更、連絡票の削除を `COWORK_STATUS.md` 3章に記録した。バトリティアの `dateSeed.js` の置き換えの予定を `COWORK_STATUS.md` 1章に書いた。
+
+
+#### Interrupt 261211_2230（決まりの検査の表に文字列リテラルの中身を見る項目を足す。2026-12-11）
+**解決**
+* **FANQ からの連絡票（決まりの検査で、文字列リテラルの中身を見る口が無い。2026-12-11）:** 表に任意の項目 `FORBIDDEN_LITERALS`（`{ rule, scope, allowedIn, patterns, message }[]`）を足した。`scope` のファイルのうち `allowedIn` の外で、文字列リテラルの中身の全体が `patterns` に合ったら違反にする（エンジンが全体の一致で当てる。`^`・`$` は要らない）。見る文字列リテラルは `NAMES` の検査と同じ範囲（引用符の文字列と `${` を含まないテンプレート。import の指定は除く）で、選ぶ処理は共通の1つ。`NAMES` と重なると違反は2件出る（README 7-2 に書いた）。どれも発注者の決定。連絡票 `_doc/BRIDGE_FROM_FANQ.md`（未追跡）は削除した。FANQ は 0.3.3 に置き換えて、キーの割り当ての決まりを表で検査に戻す（REQ: `./_log/req/261211_2230_Interrupt_決まりの検査の表に文字列リテラルの中身を見る項目を足す.md`、RES: `./_log/res/261211_2245_RES_Interrupt_決まりの検査の表に文字列リテラルの中身を見る項目を足す.md`）。
+* **FANQ の RES にあった要望（ルートの HTML の入口が参照してよい先を書けない）:** 表に任意の項目 `HTML_ALLOWED_REFS`（glob の一覧）を足した。書いたときは、一覧に合わない参照先をすべて違反にする。対象の参照は今の `HTML_FORBIDDEN_REFS` と同じで、外部の URL は見ない。参照してはいけない先（標準の決まりの `tools/**`・`oz/tools/**` を含む）が優先で、1つの参照先に違反は1件。どれも発注者の決定（同REQ・RES）。
+* **バトリティアからの連絡票（端末の今日の日付を読む口が無い。2026-12-11）:** 0.3.2 の `Engine.today()` で対応済み。ゲーム側は `oz/README.md` 10-4 で `js/scenes/dateSeed.js` を置き換える。連絡票 `_doc/BRIDGE_FROM_BATTLITAIRE.md`（未追跡）は削除した。
+* **決まりの検査のスクリプトの残り（`COWORK_STATUS.md` 3章の (2)(3)）:** 表で `NAMES` の `allowLiterals` を省くと、TypeError ではなく何が足りないかが分かる `Error` で止まるようにした。`oz/tools/checkGame.mjs` の先頭のコメントと `@throws` に、`SOURCE_ROOTS` の `.`・空文字がエラーになることを書いた（同REQ・RES）。
+* README 7-2 に2つの項目の行を、10章に 10-5（0.3.3 に置き換えるとき。公開 API は変わらず、使うゲームだけが表に書く）を足し、`oz/VERSION` を 0.3.3 にした。公開 API・`oz/src/` は変えていない。ozengine-web 自身の検査の表では2つの項目を使わない（発注者の決定）。自動テストは 863 件。テストプレイは発注者が OK とした。
+
+**持ち越し**
+* `NAMES: null` の扱い、`m` の旗を外すこと、行の形を検査しないこと、ルートそのものを指す参照、土台の `js/` の `js/names.js` の外のキーの値を、`COWORK_STATUS.md` 3章に記録した。バトリティア・FANQ が 0.3.3 に置き換えた後に行うことを `COWORK_STATUS.md` 1章に書いた。
