@@ -293,7 +293,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   `tools/check.mjs`・`test/check.test.js` はこのタスクでは変えない（表の分割はタスク5）。このタスクだけで、構文チェック・`node --test`（fail 0）・今の検査コマンド `node tools/check.mjs`（OK。新しい `oz/tools/checkGame.mjs` も今の表の `oz/**` の行に当たる）に合格する状態で終える。
         *   `oz/FINGERPRINTS.txt` を作り直す。JSDoc の漏れを確かめ、4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク5: 土台の検査（`tools/check.mjs`）と ozengine-web だけの検査（`tools/checkRepo.mjs`）に分ける
+*   [x] タスク5: 土台の検査（`tools/check.mjs`）と ozengine-web だけの検査（`tools/checkRepo.mjs`）に分ける
     *   **監査** : あり（表の分け方・検査を弱めないこと・import の向き）
     *   **対象ファイル** :
         *   `./tools/check.mjs` : 更新（土台の表だけにする）
@@ -401,7 +401,19 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク5: 土台の検査（`tools/check.mjs`）と ozengine-web だけの検査（`tools/checkRepo.mjs`）に分ける
 *   **作業内容** :
-    *   (未記入)
+    *   `tools/check.mjs` を土台の表 `RULES`（`GAME_SCOPE: ['js/**']`、`SOURCE_ROOTS: ['js']`、URL・Storage・音量の持ち主の行、`NAMES`、`HEAD`・`DOC_COMMENTS`・`SAMPLE_MARKERS`・`DOC_FILES`・`IMPORT_MAP`・`DEPENDENCIES` の `js/**` の行）だけにし、`checkGame.mjs` の `defineRules`・`checkGameFiles`・`runGameCheckIfDirect` と `assignTo` を呼ぶ形に書き直した。`checkFiles(files)` を export。先頭に【書き足す手順】（標準の決まりと同じ語の行を書かない・(2) の2つの文を含む）と【検査しないもの】（土台に関わるもの）を書いた。
+    *   `tools/checkRepo.mjs` を新規作成（`REPO_RULES`・`checkFiles`。`PATTERNS` を使い回し、直接実行のときだけ `runCheck(root, REPO_RULES, 'checkRepo')`）。2章の置き場の表の行を1つずつ置いた（`js/` は `TEST_PLACEMENT` のためだけに集める、`HTML_FORBIDDEN_REFS: ['test/**']`、`HEAD` に HTML を入れない、URL の読み取りは `oz/**` にどこにも許さない）。【書き足す手順】と【検査しないもの】（ozengine-web だけのもの・`test/` を持ち主・時間・window の対象にしない理由）を書いた。
+    *   申し送りの対応: 両ファイルの `DEPENDENCIES` のコメントを型の文言（どの行にも合わないファイルは、許す先の制限なし）にそろえた。
+    *   `test/check.test.js`: import を `tools/check.mjs` と `tools/checkRepo.mjs` の `checkFiles`（別名）に変え、2つの結果をつないで並べ直す補助関数 `checkFiles(files)`（JSDoc つき）をファイルの中に書いた。責務定義を直した。66件の入力・期待値は変えていない（そのまま全件合格）。`test/checkRepo.test.js`（4件）・`test/check.split.test.js`（4件）を新規作成。
+    *   `PROJECT_CONSTITUTION.md` 1章の検査コマンドを `node tools/check.mjs && node tools/checkRepo.mjs`（どちらも合格なら終了コード 0）にした。
+    *   `oz/FINGERPRINTS.txt` を作り直した（`oz/` は変えていないので `git status` に出ない）。構文チェック（5本）問題なし、`node --test` 833 件 fail 0、`node tools/check.mjs` は `check: OK（35 ファイル）`、`node tools/checkRepo.mjs` は `checkRepo: OK（146 ファイル）`、`&&` でつなぐと終了コード 0。JSDoc の漏れは検査で OK。
+    *   写しての確かめ（リポジトリの外の `mktemp -d` の一時フォルダに `index.html`・`oz/`・`js/`・`assets/`・`tools/check.mjs` だけを写した）:
+        *   `node tools/check.mjs` → `check: OK（33 ファイル）`、終了コード 0。
+        *   写した `js/main.js` の末尾に `import { Time } from '../oz/src/Time.js';` を足して実行 → `js/main.js:47 importの向き: import '../oz/src/Time.js' の解決先 oz/src/Time.js は許されていません（エンジンの入口（oz/index.js と oz/three/index.js）以外は import できません）`、終了コード 1（違反はこの1件だけ）。
+        *   足した行を戻して実行 → `check: OK（33 ファイル）`、終了コード 0。
+        *   手順書 6-2 の手順2・3・5のコマンドを実行（手順4の確認の `grep` は何も出ず終了コード 1。`ls *.html` は `index.html` だけ）→ `node tools/check.mjs` は `check: OK（9 ファイル）`、終了コード 0（見本を消して `js/scenes/soundSettings.js` が無くなっても合格する。タスク8の 6-5 の根拠）。
+        *   一時フォルダは削除した（存在しないことを確認）。
+    *   開発資料の更新予定への追記は不要（2章に既に書いてある内容どおり）。
 
 ### タスク6: 入口 `oz/README.md` を作る
 *   **作業内容** :
@@ -431,3 +443,4 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * **タスク1の確認点**: `DEPENDENCIES` の `oz/tools/**` の行は `oz/index.js` の行より前に置いた（`tools/check.mjs` の表）。移した5ファイルのコメントの例の文は、一般の言葉（`src/**`・`lib/Ui*.js`・`dir/a.js`）に直した。`checkSource.mjs`・`checkTokens.mjs`・`checkDocs.mjs` には固有名は見つからなかった。
 * **タスク3の判断**: `DENIED_IMPORTS` の違反の中身は `message` を括弧で添える形にした（拒否の行の `message` は呼ぶ側の文）。`checkFiles` の JSDoc に「表の検査で Error を投げる」ことは型の説明（`Rules`）に書き、関数側の `@throws` は付けていない（目視確認の候補）。`oz/tools/checkRunner.mjs` の表の検査は `DEPENDENCIES` などの中身の型までは見ない（項目名だけ）。
 * **タスク4の判断**: `oz/**` の語の検査が `checkGame.mjs` 自身に当たるため、`PATTERNS` のキーは語そのものを避け `storage`・`soundTime` とした（監査指摘で文字列キー＋添字の形から変更。すべて通常のプロパティで引け、添字で引く必要は無い）。`withStandardRules` の `HTML_FORBIDDEN_REFS`・`DENIED_IMPORTS`・`FORBIDDEN_TOKENS` はゲームの表の項目の前に足す。
+* **タスク5の判断**: `test/check.test.js` の補助 `checkFiles` は、同じパス・行では土台の検査の違反を先に並べる（添字で安定に並べ直す）。今のテストの期待値はそのまま通った。`tools/check.mjs` は末尾の `runGameCheckIfDirect(import.meta.url, RULES)` を `if` なしで呼ぶ（直接実行のときだけ動く判定は `oz/tools/checkGame.mjs` 側）。`tools/checkRepo.mjs` の `REPO_RULES` の URL の読み取りの行は `oz/**`・`allowedIn: []`（今の表で `oz/` に許す先は無かったため）。

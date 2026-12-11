@@ -1,11 +1,23 @@
 /**
- * 責務: tools/check.mjs の checkFiles と oz/tools/checkRunner.mjs の formatViolation の自動テスト。書き方と置き場・import の向き・語・開発資料の検査を、文字列の入力だけで確かめる。
- * ファイルは書かず、入力は { path, text } の配列で渡す。
+ * 責務: tools/check.mjs（土台）と tools/checkRepo.mjs（ozengine-web だけ）の2つの検査を合わせて、今までの決まりがどれも当たることの自動テスト。
+ * 書き方と置き場・import の向き・語・開発資料の検査を、文字列の入力だけで確かめる。ファイルは書かず、入力は { path, text } の配列で渡す。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFiles } from '../tools/check.mjs';
+import { checkFiles as gameCheckFiles } from '../tools/check.mjs';
+import { checkFiles as repoCheckFiles } from '../tools/checkRepo.mjs';
 import { formatViolation } from '../oz/tools/checkRunner.mjs';
+
+/**
+ * 土台の検査（tools/check.mjs）と ozengine-web だけの検査（tools/checkRepo.mjs）の結果をつないで、パス・行・出た順に並べ直す。
+ * @param {{ path: string, text: string }[]} files 検査する入力
+ * @returns {import('../oz/tools/checkScan.mjs').Violation[]} 違反の一覧（パス・行の順。同じパス・行では土台の検査の違反が先）
+ */
+function checkFiles(files) {
+  const tagged = [...gameCheckFiles(files), ...repoCheckFiles(files)].map((v, i) => ({ v, i }));
+  tagged.sort((a, b) => (a.v.path < b.v.path ? -1 : a.v.path > b.v.path ? 1 : a.v.line - b.v.line || a.i - b.i));
+  return tagged.map((t) => t.v);
+}
 
 /** 責務定義の行数（makeJs が先頭に付ける行数。本文はこの次の行から始まる）。 */
 const HEAD_LINES = 3;

@@ -1,111 +1,71 @@
 /**
- * 責務: 土台の決まりの表 RULES を持ち、oz/tools/ の検査（checkRunner.mjs）に渡す入口。
- * 検査の処理そのものは oz/tools/check*.mjs に任せ、ここにはプロジェクト固有の決まり（ファイル名・フォルダ名・語）を書く。
+ * 責務: 土台（ゲームに写す js/ と index.html）の決まりの表 RULES を持ち、oz/tools/ の検査（checkGame.mjs）に渡す入口。
+ * 検査の処理とエンジンの標準の決まりは oz/tools/ に任せ、ここには土台に固有の決まり（ファイル名・フォルダ名・語）だけを書く。
  */
 /*
- * 使い方: リポジトリのルートで `node tools/check.mjs`（引数なし）。合格なら `check: OK（N ファイル）` の1行を出して終了コード 0、
+ * 使い方: リポジトリ（ゲーム）のルートで `node tools/check.mjs`（引数なし）。合格なら `check: OK（N ファイル）` の1行を出して終了コード 0、
  * 違反があれば `パス:行 決まりの名前: 中身` を1件1行で出して終了コード 1。
+ * このファイルは新しいゲームに写す（ozengine-web だけの検査は tools/checkRepo.mjs。写さない）。
  *
  * 【書き足す手順】決まりを変えるときは、下の表 RULES のこの項目を直す。
- *  - 開発資料1章の依存の向き・フォルダを変えたら DEPENDENCIES・HTML_FORBIDDEN_REFS（検査の対象のフォルダを足すなら SOURCE_ROOTS）。
- *  - 開発資料2章の責務の持ち主を足す・移したら FORBIDDEN_TOKENS の「責務の持ち主」の行（名前の値の置き場なら NAMES）。
- *  - 憲法3章を変えたら FORBIDDEN_TOKENS の該当の行・REEXPORT_ONLY とこのコメントの「検査しないもの」。
+ *  - 標準の決まり（oz/tools/checkGame.mjs。localStorage・AudioContext・基礎処理・時間の取得・window への追加の語、エンジンの入口以外の import、HTML の tools/ への参照）と同じ語の行を表に書かない（二重に出る）。標準の決まりは表で外せない。
+ *  - import の向き・フォルダを変えたら DEPENDENCIES（検査の対象のフォルダを足すなら SOURCE_ROOTS と GAME_SCOPE）。
+ *  - 保存・音量・URL の読み取り・名前の値の持ち主を足す・移したら FORBIDDEN_TOKENS の「責務の持ち主」の行（名前の値の置き場なら NAMES）。
  *    サンプルコードの目印の範囲と文字は SAMPLE_MARKERS、責務定義の印・行数・範囲は HEAD。
- *  - ループと時間管理を担うモジュールを変えたら「時間の取得」の行の allowedIn。
  *  - index.html の import map を変えたら IMPORT_MAP（ほかのルートの HTML の入口の import map も同じ行にそろえる）。
  *  - 開発資料の大きさの目安・本文の始まりの見出しの形を変えたら DOC_FILES。
- *  - 自動テストの名前の規則を変えたら TEST_PLACEMENT。
- *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENTS。
  *  - 開発資料の分冊の名前（PROJECT_ARCHITECTURE_<領域>.md）を変えたら DOC_FILES の pattern。
+ *  - ドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENTS。
  *  - ルートの HTML の入口（index.html のような起動ページ）を足したら HTML_FILES。
  *  - 検査するフォルダ（SOURCE_ROOTS）を足したら、HEAD（責務定義を見るか）・DOC_COMMENTS（定数にもドキュメントコメントを求めるか）・SAMPLE_MARKERS（サンプルの目印を見るか）の範囲にそのフォルダを入れるかを見直す。
  *  - .js・.mjs 以外の拡張子のソースを置くことにしたら SOURCE_EXTENSIONS。
- *  - 検査から外すフォルダ（同梱した外部のファイルなど）を足すときは SKIP_PATHS に `<フォルダ>/**` を足し、下の「検査しないもの」に書く。
  *  - 語の式を書くときは、語の前後に区切り (?<![\w$]) と (?![\w$]) を付ける（\b は $ を語の文字として扱わない）。
- *    前に `.` を許さないのは、`Storage`・`location`・`window`（windowへの追加の行）のように、`.` の後ろの同名のプロパティを使っていても違反にしない語だけ。
- *  - 決まりを足した・変えたときは、test/check.test.js に違反あり・なしのテストを足す。
+ *    前に `.` を許さないのは、`Storage`・`location` のように、`.` の後ろの同名のプロパティを使っていても違反にしない語だけ。
+ *  - 決まりを足した・変えたときは、test/ に違反あり・なしのテストを足す（ozengine-web のリポジトリの場合。ゲームの検査には自動テストの置き場の検査が無い）。
  *
  * 【検査しないもの（判定できない・迷うものは拾わない側に倒している）】
- *  - 憲法3章: フレームワーク・ビルドツールの導入の判断（npm の import は importの向き で解決できない指定として出るだけ）、
- *    ゲーム固有知識の混入、公開APIとドキュメントの同時更新（oz/ENGINE_API.md と分冊 oz/ENGINE_API_UI.md・oz/ENGINE_API_THREE.md）、利用側の実装で oz/src/・oz/three/src/ を読むこと、
- *    同梱した外部のファイル（oz/three/vendor/。SKIP_PATHS で集めない）の手編集・中身（同梱のファイルが自ら行う window への追加を含む。憲法3章で対象外）、
- *    生成物の手編集（assets/ はたどらない）、ロジックと描画の分離、Canvas 状態の保護（save と restore の対は関数・分岐をまたぐ）、
- *    先回り実装、外部ライブラリの承諾、責務定義を逸脱しないこと、決まりと手順をソースに書くこと、エンジンに入れないもの、
- *    目印の部分を消しても起動できること、package.json を作らないこと（ルートのファイルは集めない）。
- *  - 各ファイルの責務定義に書いた個別の import の制限（例: UiButton は UiSpec・UiMetrics・UiRect だけ）。開発資料の層の地図の範囲だけを表にしている。
- *  - AudioContext の resume()（メソッド名が一般的で、呼ぶ相手が AudioContext かをコードから判定できない）。作成は語 AudioContext で見る。
- *  - test/ は責務の持ち主・時間の取得・windowへの追加の対象にしない（持ち主のテストが偽の localStorage などを変数名に使うため）。
- *  - コメント・文字列・テンプレートリテラル・正規表現リテラルの中の語（コードとみなさない）、テンプレートリテラルの ${} の中。`${` を含み、その前に `?`・`#` の無いテンプレートリテラルの動的 import（指定の全体を見ない）、式だけの動的 import。
- *  - 時間の取得: Sound が currentTime を予定時刻だけに使い公開しないか。new Date(0) のように引数のあるものは時刻の取得でないので見ない。括弧の無い new Date も拾わない。
- *  - windowへの追加: window[…] の括弧の中に ] を含む書き方（window[a[0]] = 1）、window を別名にした代入、Object.defineProperty(globalThis, …) などの別の経路。
- *  - テストのグローバル: Object.defineProperty(globalThis, '…') の名前の判定。
+ *  - 標準の決まりに関わるもの（AudioContext の resume()、new Date(0)、window の別名など）は oz/tools/checkGame.mjs の「検査しないもの」に書いてある。
+ *  - 目印の部分を消しても起動できること（目印は SAMPLE_MARKERS で対の形だけを見る）。
  *  - URL の読み取り: `location?.search` のような ?. の書き方、window 以外の別名を経由した location。
  *  - Sound の音量: Sound の別名・分割代入を経由した代入、Object.assign(Sound, …)。
- *  - 名前の値の直書き: 組み立てた文字列、タグ付きテンプレート（集めず、違反にもしない）、名前の値の置き場（js/names.js）の三項演算子の値（名前の値として集めない）、oz/ と test/。別の意味でたまたま同じ文字列を書いた場合は違反になる。
+ *  - 名前の値の直書き: 組み立てた文字列、タグ付きテンプレート（集めず、違反にもしない）、名前の値の置き場（js/names.js）の三項演算子の値（名前の値として集めない）。別の意味でたまたま同じ文字列を書いた場合は違反になる。
  *  - 各検査の細かい対象外は、oz/tools/check*.mjs の各関数の JSDoc「対象にしないもの」に書いた。開発資料の検査は ``` の囲み・`>` の引用・横線で項目を区切る。
- *  - ドキュメントコメント: 4字下げ以上のメソッド、引数が複数行・引数の括弧の中に括弧を含むメソッド、test/ の定数、文字列の定数（各検査のドキュメントコメントに詳細）。
+ *  - ドキュメントコメント: 4字下げ以上のメソッド、引数が複数行・引数の括弧の中に括弧を含むメソッド、文字列の定数（各検査のドキュメントコメントに詳細）。
  */
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { checkFiles as runnerCheckFiles, defineRules, isDirectRun, runCheck } from '../oz/tools/checkRunner.mjs';
+import { defineRules, checkGameFiles, runGameCheckIfDirect } from '../oz/tools/checkGame.mjs';
 import { assignTo } from '../oz/tools/checkTokens.mjs';
 
 /**
- * 決まりの表（凍結）。プロジェクト固有の決まりはすべてここに書き、検査の処理にはファイル名・フォルダ名・語を書かない。
+ * 土台の決まりの表（凍結）。プロジェクト固有の決まりはすべてここに書き、検査の処理にはファイル名・フォルダ名・語を書かない。
+ * 項目は oz/tools/checkRunner.mjs の表の型に、標準の決まりを当てる範囲 GAME_SCOPE を足したもの。
  * 範囲の指定（scope・allowedIn・from・allow など）は、ルートからのパスの glob（`**` は `/` を含む任意の並び、`*` は `/` を含まない任意の並び）。
  * FORBIDDEN_TOKENS の patterns は、コメント・リテラルを空白にしたコードに `g` 付きで当てる。
  * @type {Readonly<Object>}
  */
 export const RULES = defineRules({
-  /** 検査するソースのフォルダ（その下を再帰的にたどる）。 */
-  SOURCE_ROOTS: ['oz', 'js', 'test', 'tools'],
+  /** 検査するソースのフォルダ（その下を再帰的にたどる。oz/ は集めない）。 */
+  SOURCE_ROOTS: ['js'],
   /** ソースとして検査するファイルの拡張子。 */
   SOURCE_EXTENSIONS: ['.js', '.mjs'],
-  /** 検査しないファイル（その下を集めず、渡されても検査しない。同梱した外部のファイルなど）。 */
-  SKIP_PATHS: ['oz/three/vendor/**'],
+  /** 標準の決まり（oz/tools/checkGame.mjs）を当てるゲーム側の範囲。 */
+  GAME_SCOPE: ['js/**'],
   /** ルートの HTML のうち検査するもの。 */
   HTML_FILES: ['index.html', 'three.html'],
   /** 責務定義の印と行数の上限と、見る範囲（ソースとルートの HTML）。 */
-  HEAD: { scope: ['oz/**', 'js/**', 'test/**', 'tools/**', '*.html'], marker: '責務:', maxLines: 3 },
+  HEAD: { scope: ['js/**', '*.html'], marker: '責務:', maxLines: 3 },
   /** ルートの開発資料（本体と分冊）のファイル名の形と、大きさの目安・本文の始まりの見出しの形。 */
   DOC_FILES: { pattern: /^PROJECT_ARCHITECTURE(_[^/]+)?\.md$/, maxChars: 5000, maxItemChars: 300, bodyStart: /^#{1,6}\s*1\.\s/ },
   /** index.html の import map と同じ置き換え。 */
   IMPORT_MAP: { 'oz': 'oz/index.js', 'oz/three': 'oz/three/index.js', 'three': 'oz/three/vendor/three.module.js', 'assets/': 'assets/' },
-  /** import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは見ない）。 */
+  /** import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは、許す先の制限なし）。 */
   DEPENDENCIES: [
     { from: 'js/**', allow: ['oz/index.js', 'oz/three/index.js', 'js/**', 'assets/**'] },
-    { from: 'oz/tools/**', allow: ['oz/tools/**', 'node:*'] },
-    { from: 'oz/index.js', allow: ['oz/src/**'] },
-    { from: 'oz/three/index.js', allow: ['oz/three/src/**'] },
-    { from: 'oz/three/src/**', allow: ['oz/three/src/**', 'oz/three/vendor/three.module.js', 'oz/src/Layer3DSlot.js'] },
-    { from: 'oz/src/Engine.js', allow: ['oz/src/**'] },
-    { from: 'oz/src/Assets.js', allow: ['oz/src/Sound.js'] },
-    { from: 'oz/src/Ui*.js', allow: ['oz/src/Ui*.js'] },
-    { from: 'oz/src/**', allow: [] },
-    { from: 'test/**', allow: ['oz/src/**', 'oz/three/src/**', 'oz/tools/**', 'tools/**', 'node:*'] },
-    { from: 'tools/**', allow: ['tools/**', 'oz/tools/**', 'node:*'] },
   ],
-  /** ルートの HTML の入口（HTML_FILES）が参照してはいけない先。 */
-  HTML_FORBIDDEN_REFS: ['test/**', 'tools/**', 'oz/tools/**'],
-  /** 決まった場所の外で使ってはいけない語（コードの中だけ）。1行が1つの決まり。 */
+  /** 決まった場所の外で使ってはいけない語（コードの中だけ）。1行が1つの決まり（標準の決まりは別に足される）。 */
   FORBIDDEN_TOKENS: [
     {
       rule: '責務の持ち主',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: ['oz/src/Storage.js'],
-      patterns: [/(?<![\w$])localStorage(?![\w$])/g],
-      message: 'localStorage の読み書きは oz/src/Storage.js だけが持ちます',
-    },
-    {
-      rule: '責務の持ち主',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: ['oz/src/Sound.js'],
-      patterns: [/(?<![\w$])(?:webkitAudioContext|AudioContext)(?![\w$])/g],
-      message: 'AudioContext の作成は oz/src/Sound.js だけが持ちます',
-    },
-    {
-      rule: '責務の持ち主',
-      scope: ['oz/**', 'js/**'],
+      scope: ['js/**'],
       allowedIn: ['js/main.js'],
       patterns: [
         /(?<![\w$])URLSearchParams(?![\w$])/g,
@@ -117,105 +77,34 @@ export const RULES = defineRules({
     },
     {
       rule: '責務の持ち主',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: ['oz/src/Storage.js', 'oz/index.js', 'js/scenes/soundSettings.js'],
+      scope: ['js/**'],
+      allowedIn: ['js/scenes/soundSettings.js'],
       patterns: [/(?<![\w$.])Storage(?![\w$])/g],
       message: 'Storage の呼び出しは js/scenes/soundSettings.js だけが持ちます',
     },
     {
       rule: '責務の持ち主',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: ['oz/src/Sound.js', 'js/scenes/soundSettings.js'],
+      scope: ['js/**'],
+      allowedIn: ['js/scenes/soundSettings.js'],
       patterns: [assignTo(/(?<![\w$])Sound\s*\.\s*(?:masterVolume|bgmVolume|seVolume)/)],
       message: 'Sound の音量・ミュートへの代入は js/scenes/soundSettings.js だけが持ちます',
-    },
-    {
-      rule: '利用側の基礎処理',
-      scope: ['js/**'],
-      allowedIn: [],
-      patterns: [/(?<![\w$])(?:requestAnimationFrame|addEventListener|getContext)(?![\w$])/g],
-      message: 'js/ に基礎処理を直書きできません（エンジンに口を足します）',
-    },
-    {
-      rule: '時間の取得',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: ['oz/src/GameLoop.js', 'oz/src/Time.js'],
-      patterns: [
-        /(?<![\w$])performance\s*\.\s*now(?![\w$])/g,
-        /(?<![\w$])Date\s*\.\s*now(?![\w$])/g,
-        /(?<![\w$])new\s+Date\s*\(\s*\)/g,
-        /\.\s*timeStamp(?![\w$])/g,
-      ],
-      message: '時間の取得は oz/src/GameLoop.js・oz/src/Time.js だけが持ちます（経過時間は引数で受け取ります）',
-    },
-    {
-      rule: '時間の取得',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: ['oz/src/Sound.js'],
-      patterns: [/\.\s*currentTime(?![\w$])/g],
-      message: 'currentTime は oz/src/Sound.js の音の予定時刻にだけ使えます',
-    },
-    {
-      rule: '時間の取得',
-      scope: ['oz/**'],
-      allowedIn: ['oz/src/GameLoop.js', 'oz/src/Time.js'],
-      patterns: [/(?<![\w$])requestAnimationFrame(?![\w$])/g],
-      message: 'requestAnimationFrame のコールバックの時刻は oz/src/GameLoop.js・oz/src/Time.js だけが受け取ります',
-    },
-    {
-      rule: 'windowへの追加',
-      scope: ['oz/**', 'js/**'],
-      allowedIn: [],
-      patterns: [
-        assignTo(/(?<![\w$.])window\s*\.\s*[\w$]+/),
-        assignTo(/(?<![\w$.])window\s*\[[^\]\n]*\]/),
-        /(?<![\w$])Object\s*\.\s*(?:defineProperty|defineProperties|assign)\s*\(\s*window\s*,/g,
-      ],
-      message: 'window にプロパティを追加できません',
-    },
-    {
-      rule: 'エンジンのDOM操作',
-      scope: ['oz/**'],
-      allowedIn: [],
-      patterns: [
-        /(?<![\w$])(?:appendChild|insertBefore|replaceChild|insertAdjacentElement|insertAdjacentHTML|innerHTML|outerHTML)(?![\w$])/g,
-        /(?<![\w$])document\s*\.\s*(?:body|writeln|write)(?![\w$])/g,
-      ],
-      message: 'エンジンはページに要素を追加できません（渡された canvas の操作だけ）',
-    },
-    {
-      rule: 'テストのグローバル',
-      scope: ['test/**'],
-      allowedIn: [],
-      patterns: [assignTo(/(?<![\w$])globalThis\s*\.\s*(?!window(?![\w$]))[\w$]+/)],
-      message: 'window 以外のグローバルには代入できません',
     },
   ],
   /** 名前の値（置き場のファイルと、直書きを見張る範囲、違反の決まりの名前）。 */
   NAMES: { file: 'js/names.js', scope: ['js/**'], rule: '責務の持ち主', allowLiterals: [] },
   /** ドキュメントコメントを求める範囲と、そのうち 0字下げの const・let にも求める範囲。 */
-  DOC_COMMENTS: { scope: ['oz/**', 'js/**', 'test/**', 'tools/**'], consts: ['oz/**', 'js/**', 'tools/**'] },
+  DOC_COMMENTS: { scope: ['js/**'], consts: ['js/**'] },
   /** サンプルコードの目印を検査する範囲と、目印の文字。 */
   SAMPLE_MARKERS: { scope: ['js/**'], whole: '/* ozengine sample */', begin: '/* ozengine sample: begin */', end: '/* ozengine sample: end */' },
-  /** 再exportだけにするファイル。 */
-  REEXPORT_ONLY: ['oz/index.js', 'oz/three/index.js'],
-  /** 自動テストの名前と置き場。 */
-  TEST_PLACEMENT: {
-    testGlob: 'test/**',
-    testName: /^test\/[^/]+\.test\.js$/,
-    runnerName: /(^|\/)([^/]+\.test\.[cm]?js|[^/]+[-_]test\.[^/]+|test-[^/]+|test\.[cm]?js)$/,
-  },
 });
 
 /**
- * 土台の決まりの表 RULES を、検査の処理（oz/tools/checkRunner.mjs）に渡して検査する。
+ * 土台の決まりの表 RULES に標準の決まりを足して、ファイルの集まりに当てる（自動テスト用）。
  * @param {import('../oz/tools/checkScan.mjs').SourceFile[]} files 検査するファイル（`path` はルートからの相対パス）
  * @returns {import('../oz/tools/checkScan.mjs').Violation[]} 違反の一覧（パス・行の順）
  */
 export function checkFiles(files) {
-  return runnerCheckFiles(files, RULES);
+  return checkGameFiles(files, RULES);
 }
 
-if (isDirectRun(import.meta.url)) {
-  runCheck(resolve(dirname(fileURLToPath(import.meta.url)), '..'), RULES, 'check');
-}
+runGameCheckIfDirect(import.meta.url, RULES);
