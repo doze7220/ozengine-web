@@ -12,11 +12,13 @@
  *  - import の向き・フォルダを変えたら DEPENDENCIES（検査の対象のフォルダを足すなら SOURCE_ROOTS と GAME_SCOPE）。
  *  - 保存・音量・URL の読み取り・名前の値の持ち主を足す・移したら FORBIDDEN_TOKENS の「責務の持ち主」の行（名前の値の置き場なら NAMES）。
  *    サンプルコードの目印の範囲と文字は SAMPLE_MARKERS、責務定義の印・行数・範囲は HEAD。
+ *  - 文字列の値（キーの値など）の持ち主を足す・移したら FORBIDDEN_LITERALS の行（名前の値なら NAMES。同じ値を両方で見張らない）。
  *  - index.html の import map を変えたら IMPORT_MAP（ほかのルートの HTML の入口の import map も同じ行にそろえる）。
  *  - 開発資料の大きさの目安・本文の始まりの見出しの形を変えたら DOC_FILES。
  *  - 開発資料の分冊の名前（PROJECT_ARCHITECTURE_<領域>.md）を変えたら DOC_FILES の pattern。
  *  - ドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENTS。
  *  - ルートの HTML の入口（index.html のような起動ページ）を足したら HTML_FILES。
+ *  - ルートの HTML の入口が参照してよい先を決めるなら HTML_ALLOWED_REFS（参照先のフォルダを足したら一覧も直す）。
  *  - 検査するフォルダ（SOURCE_ROOTS）を足したら、HEAD（責務定義を見るか）・DOC_COMMENTS（定数にもドキュメントコメントを求めるか）・SAMPLE_MARKERS（サンプルの目印を見るか）の範囲にそのフォルダを入れるかを見直す。
  *  - .js・.mjs 以外の拡張子のソースを置くことにしたら SOURCE_EXTENSIONS。
  *  - 語の式を書くときは、語の前後に区切り (?<![\w$]) と (?![\w$]) を付ける（\b は $ を語の文字として扱わない）。

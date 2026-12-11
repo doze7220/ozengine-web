@@ -210,7 +210,7 @@
         *   確かめ: 構文チェック、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残る）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   JSDoc の記載漏れが無いことを確かめ、4章の「タスク3」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク4: 資料（`oz/README.md` 7-2・10章 10-5、`tools/check.mjs` の先頭のコメント）
+*   [x] タスク4: 資料（`oz/README.md` 7-2・10章 10-5、`tools/check.mjs` の先頭のコメント）
     *   **監査** : なし（2章に決めた文と表を足すだけの資料の文面とコメント）
     *   **対象ファイル** :
         *   `./oz/README.md` : 更新（7-2 の表の2行・`NAMES` の行の1文・箇条書き1つ、10章の冒頭の文、10-5 の新しい節）
@@ -272,7 +272,11 @@
 
 ### タスク4: 資料（`oz/README.md` 7-2・10章 10-5、`tools/check.mjs` の先頭のコメント）
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/README.md` 7-2: 表に `HTML_ALLOWED_REFS`（`HTML_FORBIDDEN_REFS` の行の後）・`FORBIDDEN_LITERALS`（`FORBIDDEN_TOKENS` の行の後。`g`・`y`・`m` の旗を外して当てると実装どおりに記載）の行を足し、`NAMES` の行に「省くと検査が `Error` で止まる」を足し、表の下の箇条書きに見る文字列リテラルの説明を足した。
+    *   `oz/README.md` 10章: 冒頭の文を 10-5 を含む形にし、10-4 の後に `### 10-5. 0.3.3 に置き換えるとき`（箇条書き・手順の表）を足した。10-1〜10-4 は変えていない。
+    *   `tools/check.mjs`: 先頭のコメント「書き足す手順」に2行（FORBIDDEN_LITERALS・HTML_ALLOWED_REFS）を足した。表 `RULES` は変えていない。
+    *   確かめ: `tools/check.mjs` の構文チェック OK。`node --test` は pass 861・fail 2（指紋の不一致の2件だけ）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格。
+    *   開発資料への影響: なし。
 
 ### タスク5: 版を 0.3.3 に上げ、指紋一覧を作り直し、全体とゲームの表での動きを確かめる
 *   **作業内容** :
