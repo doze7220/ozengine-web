@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { matchGlob, scanJs } from './checkScan.mjs';
 import { checkDocComments, checkHead, checkReexportOnly, checkSampleMarkers, checkTestPlacement } from './checkSource.mjs';
 import { checkHtmlRefs, checkImports } from './checkDeps.mjs';
-import { checkForbiddenLiterals, checkForbiddenTokens,checkNameLiterals, collectNameValues } from './checkTokens.mjs';
+import { checkForbiddenLiterals, checkForbiddenTokens, checkNameLiterals, collectNameValues } from './checkTokens.mjs';
 import { checkArchitectureDoc } from './checkDocs.mjs';
 
 /**
@@ -24,6 +24,7 @@ import { checkArchitectureDoc } from './checkDocs.mjs';
  * @property {string[]} [SKIP_PATHS] 検査しないファイル（その下を集めず、渡されても検査しない。同梱した外部のファイルなど）。
  * @property {string[]} [HTML_FILES] ルートの HTML のうち検査するもの（ルートの HTML の入口）。
  * @property {string[]} [HTML_FORBIDDEN_REFS] ルートの HTML の入口（HTML_FILES）が参照してはいけない先。
+ * @property {string[]} [HTML_ALLOWED_REFS] ルートの HTML の入口（HTML_FILES）が参照してよい先。書くと、どれにも合わない参照先が違反になる（HTML_FORBIDDEN_REFS に合う参照先は、そちらの違反だけを出す）。外部の URL は見ない。
  * @property {Object<string, string>} [IMPORT_MAP] HTML の import map と同じ置き換え。無いと裸の指定（`three` など）は解決できず違反になる。
  * @property {{from: string, allow: string[]}[]} [DEPENDENCIES] import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは、許す先の制限なし）。
  * @property {{scope: string[], targets: string[], except?: string[], message: string}[]} [DENIED_IMPORTS] import してはいけない先。`scope` に合うファイルの import の解決先が `targets` に合い `except` に合わなければ違反（`DEPENDENCIES` の行が無いファイルにも当たる。1つの import に違反は1件だけで、拒否に当たったら `DEPENDENCIES` の照合はしない）。
@@ -43,7 +44,7 @@ const REQUIRED_KEYS = ['SOURCE_ROOTS', 'SOURCE_EXTENSIONS'];
 
 /** 表の任意の項目名（`Rules` の型の項目のうち必須でないもの）。 */
 const OPTIONAL_KEYS = [
-  'SKIP_PATHS', 'HTML_FILES', 'HTML_FORBIDDEN_REFS', 'IMPORT_MAP', 'DEPENDENCIES', 'DENIED_IMPORTS', 'FORBIDDEN_TOKENS',
+  'SKIP_PATHS', 'HTML_FILES', 'HTML_FORBIDDEN_REFS', 'HTML_ALLOWED_REFS', 'IMPORT_MAP', 'DEPENDENCIES', 'DENIED_IMPORTS', 'FORBIDDEN_TOKENS',
   'FORBIDDEN_LITERALS', 'NAMES', 'HEAD', 'DOC_COMMENTS', 'SAMPLE_MARKERS', 'REEXPORT_ONLY', 'DOC_FILES', 'TEST_PLACEMENT',
 ];
 
@@ -148,7 +149,7 @@ export function checkFiles(files, rules) {
       }
     } else if (htmlFiles.includes(f.path)) {
       if (rules.HEAD && matchesAny(f.path, rules.HEAD.scope)) out.push(...checkHead(f, rules.HEAD));
-      if (rules.HTML_FORBIDDEN_REFS) out.push(...checkHtmlRefs(f, rules.HTML_FORBIDDEN_REFS));
+      if (rules.HTML_FORBIDDEN_REFS || rules.HTML_ALLOWED_REFS) out.push(...checkHtmlRefs(f, rules.HTML_FORBIDDEN_REFS ?? [], rules.HTML_ALLOWED_REFS ?? null));
     } else if (rules.DOC_FILES && rules.DOC_FILES.pattern.test(f.path)) {
       out.push(...checkArchitectureDoc(f, rules.DOC_FILES));
     }

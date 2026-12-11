@@ -185,7 +185,7 @@
         *   確かめ: 変更・作成した `.mjs`・`.js` の構文チェック（`node --input-type=module --check < <ファイル>`）、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残り、ほかは失敗しない）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   JSDoc の記載漏れが無いことを確かめ、4章の「タスク1」に記録する。開発資料に影響があれば2章の更新予定へ追記する（資料本体は直さない）。
 
-*   [ ] タスク2: 表に `HTML_ALLOWED_REFS` を足す（参照してよい先の照合）
+*   [x] タスク2: 表に `HTML_ALLOWED_REFS` を足す（参照してよい先の照合）
     *   **監査** : あり（新しい検査の処理、`HTML_FORBIDDEN_REFS` の検査と処理を使い回す変更、表の項目名の追加）
     *   **対象ファイル** :
         *   `./oz/tools/checkDeps.mjs` : 更新（`checkHtmlRefs` の引数 `allowed` と照合、JSDoc。必要なら先頭の責務定義の2行目）
@@ -255,7 +255,11 @@
 
 ### タスク2: 表に `HTML_ALLOWED_REFS` を足す（参照してよい先の照合）
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkDeps.mjs`: `checkHtmlRefs(file, forbidden, allowed = null)` にして、`judge` の中だけで照合した（参照してはいけない先を優先して1件で終わり、次に `allowed` が `null` でなく合わなければ `参照してよい先（…）のどれにも合いません` の違反を1件。空の一覧は `なし`）。参照を拾う処理と `normalizeHtmlRef` は変えていない。JSDoc に `@param allowed`・優先の順・1件だけ・`null` なら照合しないことを足し、先頭の責務定義の2行目を「許す・禁止の範囲」にした（3行以内）。
+    *   `oz/tools/checkRunner.mjs`: `Rules` に `HTML_ALLOWED_REFS` の `@property`、`OPTIONAL_KEYS` に項目名、`checkFiles` の HTML の枝を `HTML_FORBIDDEN_REFS || HTML_ALLOWED_REFS` のとき `checkHtmlRefs(f, forbidden ?? [], allowed ?? null)` を呼ぶ形にした。あわせて注意事項の指示どおり、import 行の `checkForbiddenTokens,` の後の空白を足した。
+    *   `test/checkRunner.htmlAllowedRefs.test.js` を新規作成（7テスト: 合格・違反5種・見ない7種・空の一覧・両方を書いた優先・項目なしの表・表の検査）。補助関数 `table`・`run`、定数 `ALLOWED` に JSDoc を付けた。
+    *   確かめ: 3ファイルの構文チェック OK。`node --test` は指紋の不一致の2件だけが失敗（ほかは失敗なし）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格。
+    *   JSDoc: 記載漏れなし。開発資料への影響: なし。
 
 ### タスク3: `NAMES` の `allowLiterals` の表の検査、`checkGame.mjs` のコメントと、ゲームの表のテスト
 *   **作業内容** :
