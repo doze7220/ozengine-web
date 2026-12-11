@@ -1,6 +1,6 @@
 # OZ Engine API
 
-このドキュメントと分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）だけで、エンジンを使うゲーム（利用側）を実装できる。
+エンジンの資料の入口は `oz/README.md`。このドキュメントと分冊（`oz/ENGINE_API_UI.md`・`oz/ENGINE_API_THREE.md`）は公開 API の使い方を書き、README とこの3つでエンジンを使うゲーム（利用側）を実装できる。
 
 ## 1. 概要と使えるもの
 

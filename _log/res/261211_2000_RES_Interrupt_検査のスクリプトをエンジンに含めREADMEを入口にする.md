@@ -328,7 +328,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   8章〜11章を2章「要件1」のとおりに書く。手順書から移す文の中の手順書の章・節への参照は、README の中の節への参照に書き換える（README から手順書の章を参照しない。2章「要件1」の「移すときの注意」）。特に 10-2 へ移す手順書 9-8 の「9-5 と同じ形」は README の中の節（CR を取り除いて比べる形は README 9-2）への参照に、10-1 へ移す手順書 9-6 の表の順3の「`GAME_RULES.md` の「この文面の使い方」」は README 5-1 への参照に書き換える。10-3（0.3.1）に REQ 要件1 の4点（貼った文面の差し替え、README を入口として読む（`CLAUDE.md`・`README.md`・開発資料の記述を6章のとおり直す）、ゲームの検査を `oz/tools/` を呼ぶ小さい `tools/check.mjs` にする（自前の検査のスクリプトを持つゲームは置き換える REQ をゲームの流れで作る）・憲法1章の検査コマンド、`.claude/settings.json` に足す規則は無い）と、指紋一覧に `oz/README.md`・`oz/tools/` が入ること、公開 API は変わらないこと、0.3.0 より前からなら 10-2（0.2.0 より前からなら 10-1 も）を先に行うことを書く。
         *   README に `oz/ENGINE_API.md` と分冊の中身を書き写していないことを確かめる。`oz/FINGERPRINTS.txt` を作り直し、`node --test`・検査コマンドを確かめる。4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク7: エンジンの資料の入口の記述と版をそろえる（`ENGINE_API.md` の冒頭・憲法3章・ルートの README・`VERSION`）
+*   [x] タスク7: エンジンの資料の入口の記述と版をそろえる（`ENGINE_API.md` の冒頭・憲法3章・ルートの README・`VERSION`）
     *   **監査** : あり（憲法の絶対禁止事項の文面を決めるため）
     *   **対象ファイル** :
         *   `./oz/ENGINE_API.md` : 更新（3行目だけ）
@@ -427,7 +427,11 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク7: エンジンの資料の入口の記述と版をそろえる（`ENGINE_API.md` の冒頭・憲法3章・ルートの README・`VERSION`）
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/ENGINE_API.md` 3行目だけを要件5・7の形（入口は `oz/README.md`、README とこの3つで実装できる）に直した。
+    *   `PROJECT_CONSTITUTION.md` 3章の「ゲーム固有知識の混入禁止」に `oz/tools/` も同じ（土台のファイル名・`test/` の置き場を書かない）、「入口の一本化」に `oz/tools/` は公開APIの入口ではなく `oz/index.js`・`oz/src/`・`oz/three/` から import しない旨、「利用側の実装で `oz/src/` を読むことの禁止」の参照してよい資料に `oz/README.md` を足した。「公開APIとドキュメントの同時更新」は変えていない。
+    *   ルートの `README.md` の案内を「`oz/README.md`（エンジンの資料の入口）から読み、`oz/ENGINE_API.md` と分冊を見て」に直した。`CLAUDE.md` は変えていない。
+    *   `oz/VERSION` を `0.3.1` にし、`oz/FINGERPRINTS.txt` を作り直した（`ENGINE_API.md`・`VERSION` の2行が変わった）。`node --test` 833 件 fail 0、`node tools/check.mjs` は `check: OK（35 ファイル）`、`node tools/checkRepo.mjs` は `checkRepo: OK（146 ファイル）`。改行コード（CRLF）は保った。
+    *   開発資料の更新予定への追記は不要（2章に既に書いてある内容どおり）。
 
 ### タスク8: `_doc/newgame/` を土台を写すときの作業だけにする
 *   **作業内容** :
