@@ -232,7 +232,7 @@
         *   HTML の確かめ（REQ のテストプレイ3。同じ一時フォルダ）: 写した `tools/check.mjs` の表に `HTML_ALLOWED_REFS: ['js/**', 'assets/**', 'oz/index.js', 'oz/three/index.js', 'oz/three/vendor/**']` を足すと合格する。写した `index.html` に `<script src="./other/x.js"></script>` を足すと違反が1件出る。それを消し、一覧に `'tools/**'` を足して `<script src="./tools/check.mjs"></script>` を書くと、参照してはいけない先の違反が1件だけ出る。それを消し、`<link rel="stylesheet" href="https://example.com/a.css">` を書いても違反にならない。確かめたら一時フォルダを消す。各段の出力を4章に書く。
         *   4章の「タスク5」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク6: 開発資料の更新予定を確認し、必要なら開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
+*   [x] タスク6: 開発資料の更新予定を確認し、必要なら開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
     *   **監査** : あり（更新予定に追記があり、`PROJECT_ARCHITECTURE.md` を変えるとき。冗長さの判断が要るため。更新予定が「特になし」のままで資料を変えないときは監査なし）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新予定に項目が追記されていたときだけ更新
@@ -298,7 +298,7 @@
 
 ### タスク6: 開発資料の更新予定を確認し、必要なら開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
 *   **作業内容** :
-    *   (未記入)
+    *   2章「開発資料の更新予定」を確認した。「特になし」のままで、タスク1〜5の4章にも開発資料への影響の追記はなかった。そのため `PROJECT_ARCHITECTURE.md` は変えていない（監査なし）。
 
 ## 5. 懸念事項・要確認ポイント
 * **読んだ範囲（【関係する範囲】の外）**: `test/FINGERPRINTS.test.js` の `HINT`（作り直しのコマンドの確かめ）、`test/check.test.js` の HTML の参照先のテスト（770 行目付近。今の `HTML_FORBIDDEN_REFS` の結果を変えないことの確かめ）と冒頭、`test/check.split.test.js` の冒頭、`tools/checkRepo.mjs` の表の冒頭（`NAMES` が無く、`HTML_FORBIDDEN_REFS: ['test/**']` だけであることの確かめ）、`index.html`・`three.html` の `src`・`href`・import map の行（REQ の参照してよい先の例の一覧で合格することの確かめ）、`js/` の中のキーの値の文字列（テストプレイ2で足しただけの状態の違反の見込みのため。`js/scenes/FlightScene.js` の `'KeyM'`、`js/scenes/PlayScene.js` の `'KeyS'`・`'KeyF'`、`js/scenes/BootScene.js` の `'Escape'` がある）、前回の RES（`_log/res/261211_2133_RES_…`）の書式。どれも変えない。
