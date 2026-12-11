@@ -6,3 +6,6 @@ HTML+JS 製ゲームの基礎機能（時間管理、レイヤー、入力、シ
 
 ## 開発の進め方
 本リポジトリは、Claude Code を用いた DIR/REQ/RES 駆動の AI 開発ワークフロー（OZFrameWorks AI駆動開発メソッド）で開発している。発注者（人間）向けの見取り図と操作手順は `_doc/PROJECT_README.md` を参照。
+
+## 同梱しているもの
+`oz/three/vendor/` の Three.js（r187）は three.js authors の著作物で、MIT ライセンスで配布されています。ライセンスの全文は `oz/three/vendor/LICENSE` にあります。
