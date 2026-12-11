@@ -172,7 +172,7 @@
 *   各タスクの実行時に影響が分かったときは、この欄へ追記する（反映はタスク6）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 表に `FORBIDDEN_LITERALS` を足す（文字列リテラルの選び方を1か所にし、新しい検査を足して表に通す）
+*   [x] タスク1: 表に `FORBIDDEN_LITERALS` を足す（文字列リテラルの選び方を1か所にし、新しい検査を足して表に通す）
     *   **監査** : あり（新しい検査の処理、`NAMES` の検査と処理を使い回す変更、表の項目名の追加）
     *   **対象ファイル** :
         *   `./oz/tools/checkTokens.mjs` : 更新（先頭の責務定義、`isImportAttributeValue`・`isCheckedString` を足し `checkNameLiterals` から使う、`checkForbiddenLiterals` を足す）
@@ -246,7 +246,12 @@
 
 ### タスク1: 表に `FORBIDDEN_LITERALS` を足す（文字列リテラルの選び方を1か所にし、新しい検査を足して表に通す）
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkTokens.mjs`: 先頭の責務定義を「語と文字列」の形に直した。定数 `RE_IMPORT_ATTR_HEAD`・`ATTR_LOOKBEHIND` と内部関数 `isImportAttributeValue`・`isCheckedString` を足し、`checkNameLiterals` はこれを使う形にした（判定の中身は同じ）。内部関数 `wholeMatch` と export `checkForbiddenLiterals(file, scan, row)` を足した（リテラルごと・行ごとに違反1件、`g`・`y`・`m` を外した `^(?:…)$` の写しで当てる）。`collectNameValues` は変えていない。
+    *   `oz/tools/checkRunner.mjs`: `Rules` の前置き1行と `FORBIDDEN_LITERALS` の `@property`、`OPTIONAL_KEYS`、`checkFiles` のループ（`FORBIDDEN_TOKENS` の直後）、import を足した。
+    *   `test/checkRunner.forbiddenLiterals.test.js` を新規作成（8テスト: 範囲・全体の一致・見るリテラル・g/y の旗・違反の中身・NAMES との重なり・表の検査・並び）。
+    *   確かめ: 3ファイルの構文チェック OK。`node --test` は pass 851・fail 2（指紋の不一致の2件だけ）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格。
+    *   JSDoc: 新しい定数・関数（`RE_IMPORT_ATTR_HEAD`・`ATTR_LOOKBEHIND`・`isImportAttributeValue`・`isCheckedString`・`wholeMatch`・`checkForbiddenLiterals`、テストの補助関数 `row`・`table`・`lines`）すべてに付けた。記載漏れなし。
+    *   開発資料への影響: なし。
 
 ### タスク2: 表に `HTML_ALLOWED_REFS` を足す（参照してよい先の照合）
 *   **作業内容** :

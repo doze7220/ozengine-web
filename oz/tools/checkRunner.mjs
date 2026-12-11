@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { matchGlob, scanJs } from './checkScan.mjs';
 import { checkDocComments, checkHead, checkReexportOnly, checkSampleMarkers, checkTestPlacement } from './checkSource.mjs';
 import { checkHtmlRefs, checkImports } from './checkDeps.mjs';
-import { checkForbiddenTokens, checkNameLiterals, collectNameValues } from './checkTokens.mjs';
+import { checkForbiddenLiterals, checkForbiddenTokens,checkNameLiterals, collectNameValues } from './checkTokens.mjs';
 import { checkArchitectureDoc } from './checkDocs.mjs';
 
 /**
@@ -17,6 +17,7 @@ import { checkArchitectureDoc } from './checkDocs.mjs';
  * 範囲の指定（scope・allowedIn・from・allow・targets・except など）は、ルートからのパスの glob
  * （`**` は `/` を含む任意の並び、`*` は `/` を含まない任意の並び）。
  * FORBIDDEN_TOKENS の patterns は、コメント・リテラルを空白にしたコードに `g` 付きで当てる。
+ * FORBIDDEN_LITERALS の patterns は、文字列リテラルの中身の全体に当てる（`^`・`$` は要らない。`g`・`y`・`m` の旗は外して当てる）。
  * @typedef {Object} Rules
  * @property {string[]} SOURCE_ROOTS 【必須】検査するソースのフォルダ（その下を再帰的にたどる）。
  * @property {string[]} SOURCE_EXTENSIONS 【必須】ソースとして検査するファイルの拡張子。
@@ -27,6 +28,7 @@ import { checkArchitectureDoc } from './checkDocs.mjs';
  * @property {{from: string, allow: string[]}[]} [DEPENDENCIES] import の向き。上から順に、import する側のパスに最初に合った行を使う（どの行にも合わないファイルは、許す先の制限なし）。
  * @property {{scope: string[], targets: string[], except?: string[], message: string}[]} [DENIED_IMPORTS] import してはいけない先。`scope` に合うファイルの import の解決先が `targets` に合い `except` に合わなければ違反（`DEPENDENCIES` の行が無いファイルにも当たる。1つの import に違反は1件だけで、拒否に当たったら `DEPENDENCIES` の照合はしない）。
  * @property {{rule: string, scope: string[], allowedIn: string[], patterns: RegExp[], message: string}[]} [FORBIDDEN_TOKENS] 決まった場所の外で使ってはいけない語（コードの中だけ）。1行が1つの決まり。
+ * @property {{rule: string, scope: string[], allowedIn: string[], patterns: RegExp[], message: string}[]} [FORBIDDEN_LITERALS] 決まった場所の外で書いてはいけない文字列（文字列リテラルの中身の全体に当てる。見るリテラルは NAMES の直書きの検査と同じ）。1行が1つの決まり。
  * @property {{file: string, scope: string[], rule: string, allowLiterals: {value: string, scope: string[]}[]}} [NAMES] 名前の値（置き場のファイルと、直書きを見張る範囲、違反の決まりの名前）。`allowLiterals` は、`scope` に合うファイルではその値を直書きとみなさない。
  * @property {{scope: string[], marker: string, maxLines: number}} [HEAD] 責務定義の印と行数の上限。`scope` に合うソースと HTML だけを見る。
  * @property {{scope: string[], consts: string[]}} [DOC_COMMENTS] ドキュメントコメントを求める範囲（`scope`）と、そのうち 0字下げの const・let にも求める範囲（`consts`）。
@@ -42,7 +44,7 @@ const REQUIRED_KEYS = ['SOURCE_ROOTS', 'SOURCE_EXTENSIONS'];
 /** 表の任意の項目名（`Rules` の型の項目のうち必須でないもの）。 */
 const OPTIONAL_KEYS = [
   'SKIP_PATHS', 'HTML_FILES', 'HTML_FORBIDDEN_REFS', 'IMPORT_MAP', 'DEPENDENCIES', 'DENIED_IMPORTS', 'FORBIDDEN_TOKENS',
-  'NAMES', 'HEAD', 'DOC_COMMENTS', 'SAMPLE_MARKERS', 'REEXPORT_ONLY', 'DOC_FILES', 'TEST_PLACEMENT',
+  'FORBIDDEN_LITERALS', 'NAMES', 'HEAD', 'DOC_COMMENTS', 'SAMPLE_MARKERS', 'REEXPORT_ONLY', 'DOC_FILES', 'TEST_PLACEMENT',
 ];
 
 /**
@@ -140,6 +142,9 @@ export function checkFiles(files, rules) {
       if (dep || denied.length > 0) out.push(...checkImports(f, scan, dep ? dep.allow : null, rules.IMPORT_MAP ?? {}, denied));
       for (const row of rules.FORBIDDEN_TOKENS ?? []) {
         if (matchesAny(f.path, row.scope) && !matchesAny(f.path, row.allowedIn)) out.push(...checkForbiddenTokens(f, scan, row));
+      }
+      for (const row of rules.FORBIDDEN_LITERALS ?? []) {
+        if (matchesAny(f.path, row.scope) && !matchesAny(f.path, row.allowedIn)) out.push(...checkForbiddenLiterals(f, scan, row));
       }
     } else if (htmlFiles.includes(f.path)) {
       if (rules.HEAD && matchesAny(f.path, rules.HEAD.scope)) out.push(...checkHead(f, rules.HEAD));
