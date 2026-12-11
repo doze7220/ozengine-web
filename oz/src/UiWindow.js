@@ -1,5 +1,5 @@
 /**
- * 責務: 1つの窓の設定の検証と保持、窓の形の計算、部品・タブの列・スクロールする領域の追加と並び、タブと visible による出し分け、ポインタの振り分け、描くための情報（view）の組み立て。
+ * 責務: 1つの窓の設定の検証と保持、窓の形の計算、部品・タブの列・スクロールする領域の追加と並び、タブと visible による出し分け、ポインタの振り分け、押している最中に隠れた持ち主の押下の終わり、描くための情報（view）の組み立て。
  * Canvas の操作、タブの切り替え・スクロールの計算・タップとドラッグの区別の中身、部品ごとの押下の中身と値の計算、値の保存は行わず、UiSpec・UiMetrics・UiRect・UiButton（閉じるボタン）・UiPartKinds・UiTabs・UiScroll だけを import する。
  * write を呼ぶかの判断は部品に任せる。
  */
@@ -49,7 +49,13 @@ import { UiScroll, validateScrollSpec } from './UiScroll.js';
 
 /**
  * ポインタの持ち主になれるもの（hitTest・pointerDown の後に pointerMove・pointerUp を受ける部品）。
- * @typedef {{pointerMove: function(number, number): void, pointerUp: function(number, number): void}} UiPointerOwner
+ * pointerCancel は、押している最中に隠れたときに窓が呼ぶ（何も呼ばず押下を終える）。visible を持てる持ち主
+ * （押せる4つの部品・スクロールする領域）が持つ。閉じるボタンも UiButton なので持つが、visible を持てず覚える visible が常に null なので呼ばれない。
+ * タブの列は持たないが、覚える visible が常に null なので呼ばれない。
+ * @typedef {Object} UiPointerOwner
+ * @property {function(number, number): void} pointerMove 押している間の移動
+ * @property {function(number, number): void} pointerUp 離したとき
+ * @property {function(): void} [pointerCancel] 押下の取り消し（任意）
  */
 
 /**
@@ -139,6 +145,8 @@ export class UiWindow {
   /** @type {UiTabs | null} タブの列（1つまで。無ければ null） */
   #tabs = null;
   #capture = null;
+  /** @type {(() => *) | null} 押している持ち主の visible（持ち主が部品でないか visible が無ければ null）。 */
+  #captureVisible = null;
 
   /**
    * @param {Object} options 窓の設定（title・width・height・x・y・onClose・closeOnOutside・titleBarHeight・textSize・look）
@@ -359,28 +367,46 @@ export class UiWindow {
 
   /**
    * ポインタを受けて、押し始めの持ち主に振り分ける。知らない type は何もしない。
+   * 'move'・'up' では、持ち主の visible を調べ、偽なら持ち主の押下を取り消して終える（その指は離すまで何にも渡さず、離しても閉じない）。
    * @param {{type: string, x: number, y: number}} pointer ポインタ（論理座標）
    * @returns {void}
    */
   onPointer({ type, x, y }) {
     if (type === 'down') {
-      if (this.#capture === null) this.#capture = this.#findOwner(x, y);
+      if (this.#capture === null) {
+        this.#captureVisible = null;
+        this.#capture = this.#findOwner(x, y);
+      }
     } else if (type === 'move') {
       const owner = this.#capture;
-      if (owner !== null && owner !== OUTSIDE && owner !== NONE) owner.pointerMove(x, y);
+      if (owner !== null && owner !== OUTSIDE && owner !== NONE) {
+        if (readVisible(this.#captureVisible)) {
+          owner.pointerMove(x, y);
+        } else {
+          owner.pointerCancel();
+          this.#capture = NONE;
+          this.#captureVisible = null;
+        }
+      }
     } else if (type === 'up') {
       const owner = this.#capture;
+      const visible = this.#captureVisible;
       this.#capture = null;
+      this.#captureVisible = null;
       if (owner === OUTSIDE) {
         if (this.#closeOnOutside && !containsPoint(this.#windowRect, x, y)) this.#onClose();
       } else if (owner !== null && owner !== NONE) {
-        owner.pointerUp(x, y);
+        if (readVisible(visible)) {
+          owner.pointerUp(x, y);
+        } else {
+          owner.pointerCancel();
+        }
       }
     }
   }
 
   /**
-   * 押し始めの位置から持ち主を決める。
+   * 押し始めの位置から持ち主を決める。部品が持ち主になったときは、その部品の visible を #captureVisible に覚える。
    * @param {number} x 論理座標の x
    * @param {number} y 論理座標の y
    * @returns {UiPointerOwner | symbol} 持ち主になる部品（閉じるボタン・5種類の部品・タブの列・スクロールする領域）、OUTSIDE、または NONE
@@ -397,7 +423,9 @@ export class UiWindow {
         const part = entry.part;
         if (!part.hitTest(x, y)) continue;
         if (!readVisible(entry.visible)) continue;
-        return part.pointerDown(x, y) ? part : NONE;
+        if (!part.pointerDown(x, y)) return NONE;
+        this.#captureVisible = entry.visible;
+        return part;
       }
     }
     return NONE;

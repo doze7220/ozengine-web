@@ -307,6 +307,15 @@ export class UiSlider {
   }
 
   /**
+   * 押下を取り消す（窓が、押している最中に部品が隠れたときに呼ぶ）。何も呼ばず、押されている状態を残さない。
+   * @returns {void}
+   */
+  pointerCancel() {
+    this.#pressed = false;
+    this.#dragIndex = null;
+  }
+
+  /**
    * 離したとき。ドラッグを終えるだけで、離した位置では値を変えない（取り消しも無い）。
    * @returns {void}
    */

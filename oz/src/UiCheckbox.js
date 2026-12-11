@@ -146,6 +146,14 @@ export class UiCheckbox {
   }
 
   /**
+   * 押下を取り消す（窓が、押している最中に部品が隠れたときに呼ぶ）。何も呼ばず、押されている状態を残さない。
+   * @returns {void}
+   */
+  pointerCancel() {
+    this.#pressed = false;
+  }
+
+  /**
    * 離したとき。押せる範囲の中で離したら、読んだ値の反対の真偽を write に渡す（外で離せば取り消し）。
    * 押されている状態は write を呼ぶ前に解く。
    * @param {number} x 画面の論理座標の x

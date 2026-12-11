@@ -1,5 +1,5 @@
 /**
- * 責務: スクロールする領域の設定の検証、中の部品の追加と並び、visible による中の部品の出し分け、スクロールの位置の計算とその位置での中の部品の作り直し、領域による当たり判定、位置の表示の形の計算、描くための情報。
+ * 責務: スクロールする領域の設定の検証、中の部品の追加と並び、visible による中の部品の出し分け、スクロールの位置の計算とその位置での中の部品の作り直し、領域による当たり判定、押下の終わり（ジェスチャへの依頼）、位置の表示の形の計算、描くための情報。
  * Canvas の操作とタップとドラッグの区別の中身は行わず、UiSpec・UiMetrics・UiRect・UiPartKinds・UiScrollGesture だけを import する。
  */
 
@@ -284,16 +284,27 @@ export class UiScroll {
    */
   pointerDown(x, y) {
     if (!this.hitTest(x, y)) return false;
-    let child = null;
+    let found = null;
     for (let i = this.#children.length - 1; i >= 0; i--) {
       const c = this.#children[i];
       if (c.part.hitTest(x, y) && readVisible(c.visibleFn)) {
-        child = c.part;
+        found = c;
         break;
       }
     }
-    this.#gesture.down(x, y, child);
+    // 押した位置の部品が数値・文字の表示・押せないボタンでも shown は渡す（隠れたら押下を終える）。部品が無ければ null。
+    const shown =
+      found === null || found.visibleFn === null ? null : () => readVisible(found.visibleFn);
+    this.#gesture.down(x, y, found === null ? null : found.part, shown);
     return true;
+  }
+
+  /**
+   * 押下の取り消し（領域が隠れたとき、窓が呼ぶ）。ジェスチャに依頼するだけ。
+   * @returns {void}
+   */
+  pointerCancel() {
+    this.#gesture.abort();
   }
 
   /**

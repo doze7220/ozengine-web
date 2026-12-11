@@ -162,6 +162,14 @@ export class UiButton {
   }
 
   /**
+   * 押下を取り消す（窓が、押している最中に部品が隠れたときに呼ぶ）。何も呼ばず、押されている状態を残さない。
+   * @returns {void}
+   */
+  pointerCancel() {
+    this.#pressed = false;
+  }
+
+  /**
    * 離したとき。押せる範囲の中で離し、押せるなら onPress を呼ぶ（外で離せば取り消し）。
    * @param {number} x 画面の論理座標の x
    * @param {number} y 画面の論理座標の y

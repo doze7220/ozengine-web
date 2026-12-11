@@ -244,6 +244,15 @@ export class UiChoices {
   }
 
   /**
+   * 押下を取り消す（窓が、押している最中に部品が隠れたときに呼ぶ）。何も呼ばず、押されている状態を残さない。
+   * @returns {void}
+   */
+  pointerCancel() {
+    this.#pressed = false;
+    this.#pressedIndex = null;
+  }
+
+  /**
    * 離したとき。押し始めた選択肢の上で離し、読んだ値がその値と違うときだけ write に渡す。
    * 押されている状態は write を呼ぶ前に解く。外やほかの選択肢の上で離せば取り消し。
    * @param {number} x 画面の論理座標の x
