@@ -1,7 +1,7 @@
 /**
  * @fileoverview 責務: 論理解像度の保持、縦横比を保った（または整数倍の）表示サイズと画素数の調整（上限 2 は整数倍では当てない）、
- * 下に重ねる canvas への同じ値の適用、画面座標から論理座標への変換を担う。ctx の操作、描画、入力の配信は行わない。
- * 他のエンジンモジュールを import しない。
+ * 下に重ねる canvas への同じ値の適用、画面座標から論理座標への変換（ホイールの回した量の長さへの換算を含む）を担う。
+ * ctx の操作、描画、入力の配信は行わない。他のエンジンモジュールを import しない。
  */
 
 /**
@@ -15,6 +15,12 @@ const MAX_PIXEL_RATIO = 2;
  * @type {number}
  */
 const INTEGER_SCALE_EPSILON = 1e-9;
+
+/**
+ * 行の単位（deltaMode 1）のホイールの1行を何 CSS 画素とみなすか。エンジンの仕様。
+ * @type {number}
+ */
+const WHEEL_LINE_CSS_PX = 40;
 
 /**
  * 論理解像度を保持し、表示サイズと Canvas の画素数をウィンドウと画素密度に合わせ、画面座標を論理座標へ変換する。
@@ -57,6 +63,24 @@ export class Screen {
       x: ((clientX - rect.left) * this._width) / rect.width,
       y: ((clientY - rect.top) * this._height) / rect.height,
     };
+  }
+
+  /**
+   * ホイールの回した量（縦）を論理座標の長さへ換算する。画素・行の単位では呼ぶたびに矩形を取り（ページの単位は矩形を使わない）、丸めない。状態は変えない。
+   * deltaMode は WheelEvent.DOM_DELTA_PIXEL = 0・DOM_DELTA_LINE = 1・DOM_DELTA_PAGE = 2 に当たる（Node に定数が無いので数値で比べる）。
+   * - 2（ページ）: deltaY × 論理解像度の高さ（1ページ = 論理解像度の高さ）。
+   * - 1（行）: deltaY × WHEEL_LINE_CSS_PX × 論理解像度の高さ ÷ 表示の高さ（1行 = 40 CSS 画素）。
+   * - それ以外（0 = 画素、知らない値）: deltaY × 論理解像度の高さ ÷ 表示の高さ（toLogical の y と同じ倍率）。
+   * 0 や有限でない値を弾くのは呼ぶ側。
+   * @param {number} deltaY WheelEvent.deltaY。
+   * @param {number} deltaMode WheelEvent.deltaMode。
+   * @returns {number} 論理座標の長さ（正で下）。
+   */
+  toLogicalWheelDelta(deltaY, deltaMode) {
+    if (deltaMode === 2) return deltaY * this._height;
+    const rect = this._canvas.getBoundingClientRect();
+    if (deltaMode === 1) return (deltaY * WHEEL_LINE_CSS_PX * this._height) / rect.height;
+    return (deltaY * this._height) / rect.height;
   }
 
   /**

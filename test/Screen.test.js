@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: oz/src/Screen.js の自動テスト（表示サイズの調整、画素数（devicePixelRatio と上限）、リサイズ、toLogical）。
+ * @fileoverview 責務: oz/src/Screen.js の自動テスト（表示サイズの調整、画素数（devicePixelRatio と上限）、リサイズ、toLogical、ホイールの量の換算）。
  * 偽の window と偽の canvas を使い、公開されたものだけを通して確かめる。
  */
 import { test } from 'node:test';
@@ -246,6 +246,36 @@ test('toLogical: 呼ぶたびに矩形を取り直す', (t) => {
   assert.deepEqual(screen.toLogical(320, 180), { x: 320, y: 180 });
   canvas.rect = { left: 0, top: 0, width: 640, height: 360 };
   assert.deepEqual(screen.toLogical(320, 180), { x: 160, y: 90 });
+});
+
+test('toLogicalWheelDelta: 画素の単位は表示の高さに対する論理の高さの倍率で換算される', (t) => {
+  const { screen } = createScreen(t, 1280, 720, { left: 0, top: 0, width: 160, height: 90 });
+  assert.equal(screen.toLogicalWheelDelta(100, 0), 200);
+  assert.equal(screen.toLogicalWheelDelta(-100, 0), -200);
+  assert.equal(screen.toLogicalWheelDelta(0, 0), 0);
+});
+
+test('toLogicalWheelDelta: 行の単位は1行を 40 CSS 画素として換算される', (t) => {
+  const { screen } = createScreen(t, 1280, 720, { left: 0, top: 0, width: 160, height: 90 });
+  assert.equal(screen.toLogicalWheelDelta(3, 1), 3 * 40 * 2);
+});
+
+test('toLogicalWheelDelta: ページの単位は1ページが論理解像度の高さになる', (t) => {
+  const { screen } = createScreen(t, 1280, 720, { left: 0, top: 0, width: 160, height: 90 });
+  assert.equal(screen.toLogicalWheelDelta(1, 2), 180);
+  assert.equal(screen.toLogicalWheelDelta(-1, 2), -180);
+});
+
+test('toLogicalWheelDelta: 知らない deltaMode は画素の単位と同じ', (t) => {
+  const { screen } = createScreen(t, 1280, 720, { left: 0, top: 0, width: 160, height: 90 });
+  assert.equal(screen.toLogicalWheelDelta(100, 5), 200);
+});
+
+test('toLogicalWheelDelta: 表示の大きさが変わると次の呼び出しから新しい倍率になる', (t) => {
+  const { screen, canvas } = createScreen(t, 1280, 720);
+  assert.equal(screen.toLogicalWheelDelta(100, 0), 100);
+  canvas.rect = { left: 0, top: 0, width: 640, height: 360 };
+  assert.equal(screen.toLogicalWheelDelta(100, 0), 50);
 });
 
 test('integerScale: false を明示したときと省略したときが同じ値になる', async (t) => {
