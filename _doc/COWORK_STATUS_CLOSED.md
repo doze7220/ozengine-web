@@ -281,3 +281,11 @@
 * **ログの移動:** Phase 10 の DIR・REQ・RES と、前のクローズの後に行った Interrupt（261208_1200）の REQ・RES を `_log/dir/closed/`・`_log/req/closed/`・`_log/res/closed/` へ移した。移動後のパスに直したのは `COWORK_STATUS.md` の中だけ（`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 4章）。
 * **`PROJECT_ARCHITECTURE.md`:** Phase 10 では変わっていない（各サブフェイズの RES の「開発資料の更新予定」は「特になし」。フォルダの追加・import の向きの変更・責務の持ち主の追加や移動は無い）。経緯の語は無い。前の記録と同じ 4,329 字（1章からの本文）で、目安の 5,000 字以下。
 * **`COWORK_STATUS.md`:** 1章の現況を要約し直し、詳しい記録は上の「Phase 09 クローズ後〜Phase 10 の現況の記録」へ移した。
+
+#### Interrupt 261211_1937（検査のスクリプトをエンジンに含め、`oz/README.md` を入口にする。2026-12-11）
+**解決**
+* **決まりの検査のスクリプトの手入れの残り（`COWORK_STATUS.md` 3章の (1)〜(5)）:** (1) 代入の記号の式の断片を1か所に置いて使い回す形にした。(2) は Phase 09-01 で済み、移した後の先頭のコメントにも残した。(3) 名前の値の直書きの検査に、直書きとみなさない値を書ける口（`allowLiterals`）を足した。(4) 開発資料2章に、`test/` は持ち主の決まりの対象外であることを1文足した。(5) `checkDeps.mjs`（今は `oz/tools/`）の責務定義を「ルートの HTML の入口の参照先の検査」に直した（RES: `./_log/res/261211_2000_RES_Interrupt_検査のスクリプトをエンジンに含めREADMEを入口にする.md`）。
+* **ゲームの AI が `oz/` の中だけからエンジンの使い方と決まりを辿れるようにした:** 入口 `oz/README.md`（11章）を作り、`GAME_RULES.md`・`settings.example.json` と手順書の設定・照合・更新・連絡票の章を移した。検査の共通の処理とエンジンの標準の決まりを `oz/tools/` に置き、土台の `tools/check.mjs` は表を渡すだけの形にした（ゲームへ写す）。ozengine-web だけの検査は `tools/checkRepo.mjs`。`oz/VERSION` は 0.3.1。テストプレイは発注者が OK とした。
+
+**持ち越し**
+* README 5-2 の文面の `js/` の書き方、`allowLiterals` を省いたときのエラー、`checkGame.mjs` のコメント、検査コマンドの `&&`、標準の決まりを外せないことを `COWORK_STATUS.md` 3章に記録した。
