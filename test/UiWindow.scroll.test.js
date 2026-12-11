@@ -1,7 +1,7 @@
 /**
  * @fileoverview 責務: oz/src/UiWindow.js のスクロールする領域（addScroll と、領域のモデルの足す操作）の自動テスト。
  * 検証・エラーの先頭・view() の形・中身の高さ・スクロールの位置の計算・位置の表示の形・切り取りと当たり・タブを切り替えても保たれることを確かめる。
- * タブの列は UiWindow.tabs.test.js、タップとドラッグの区別と領域の中のスライダーは UiWindow.scrollDrag.test.js、公開の口は Ui.tabsScroll.test.js が受け持つ。Canvas と window は使わない。
+ * タブの列は UiWindow.tabs.test.js、タップとドラッグの区別と領域の中のスライダーは UiWindow.scrollDrag.test.js、位置の表示の帯を押したときのつまみのドラッグは UiWindow.scrollBar.test.js、公開の口は Ui.tabsScroll.test.js が受け持つ。Canvas と window は使わない。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -411,16 +411,6 @@ test('位置の表示: つまみは最短 SCROLL_THUMB_MIN_LENGTH（44）より�
   const small = win2.addScroll({ x: 0, y: 0, width: 300, height: 30 });
   small.addButton({ x: 0, y: 100, width: 200, height: 88, label: 'B', onPress: () => {} });
   assert.equal(scrollView(win2).scrollBar.thumb.height, 30);
-});
-
-test('位置の表示の上を押しても、領域のほかの場所と同じ扱い（ずらすと中身が指に付いて動く）', () => {
-  const win = makeWindow();
-  addScrollWithButtons(win);
-  const barX = WX + 300 - SCROLL_BAR_WIDTH / 2;
-  const y = OY + 100;
-  startDrag(win, barX, y, [y - (SCROLL_DRAG_DISTANCE + 1) - 40]);
-  assert.equal(scrollY(win), 40);
-  up(win, barX, y);
 });
 
 test('切り取り: 領域と重ならない中の部品は view() に出ず、read も呼ばれない', () => {

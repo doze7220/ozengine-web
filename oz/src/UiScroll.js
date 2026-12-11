@@ -1,5 +1,6 @@
 /**
- * 責務: スクロールする領域の設定の検証、中の部品の追加と並び、visible による中の部品の出し分け、スクロールの位置の計算とその位置での中の部品の作り直し、領域による当たり判定、押下の終わり（ジェスチャへの依頼）、位置の表示の形の計算、描くための情報。
+ * 責務: スクロールする領域の設定の検証、中の部品の追加と並び、visible による中の部品の出し分け、スクロールの位置の計算とその位置での中の部品の作り直し、領域による当たり判定、押下の終わり（ジェスチャへの依頼）、位置の表示の形の計算、
+ * 帯を押したときのつまみのドラッグ（つかんだ位置の保持と、指の位置からのスクロールの位置の計算）、描くための情報。
  * Canvas の操作とタップとドラッグの区別の中身は行わず、UiSpec・UiMetrics・UiRect・UiPartKinds・UiScrollGesture だけを import する。
  */
 
@@ -41,7 +42,7 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @property {number} scrollY スクロールの位置（0 が上端）
  * @property {number} contentHeight 中身の高さ
  * @property {boolean} scrollable スクロールできるか
- * @property {boolean} dragging スクロールのドラッグ中か
+ * @property {boolean} dragging スクロールのドラッグ中か（中身をずらしているときと、つまみをずらしているとき。区別しない）
  * @property {number} textSize 文字の大きさ
  */
 
@@ -55,7 +56,7 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @property {UiRectangle} thumb つまみの矩形
  * @property {number} scrollY スクロールの位置
  * @property {number} contentHeight 中身の高さ
- * @property {boolean} dragging スクロールのドラッグ中か
+ * @property {boolean} dragging スクロールのドラッグ中か（中身をずらしているときと、つまみをずらしているとき。区別しない）
  */
 
 /**
@@ -73,6 +74,15 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @property {Object} part 部品
  * @property {UiRectangle} rect 今のスクロールの位置での画面の矩形
  * @property {(() => *) | null} visibleFn 出すかを返す関数。無ければ null（常に出る。#visible とは別のもの）
+ */
+
+/**
+ * 位置の表示の形（座標は画面の論理座標）。
+ * @typedef {Object} BarShape
+ * @property {UiRectangle} bar 帯の矩形
+ * @property {UiRectangle} thumb つまみの矩形
+ * @property {number} travel つまみの動ける幅（領域の高さ - つまみの長さ。0 以上。0 なら動かせない）
+ * @property {number} maxScroll スクロールの位置の最大（中身の高さ - 領域の高さ。正）
  */
 
 /** スクロールする領域の設定で使ってよい項目名の一覧。これ以外の項目名はエラーにする。 */
@@ -117,6 +127,8 @@ export class UiScroll {
   /** 今のスクロールの位置での中の部品の並び（#items と同じ順。型 UiScrollChild。画面の矩形と visibleFn を含む）。 */
   #children = [];
   #gesture;
+  /** つまみのドラッグ中の、つかんだ位置（つまみの上端から指までの縦の距離）。ドラッグ中でなければ null。 */
+  #thumbGrab = null;
 
   /**
    * @param {Object} params
@@ -253,13 +265,46 @@ export class UiScroll {
   }
 
   /**
-   * スクロールの位置を dy だけ動かす（上端・下端で止める）。変わったときだけ中の部品を作り直す。
+   * スクロールの位置を dy だけ動かす（#scrollTo を呼ぶ。上端・下端で止まる）。
    * @param {number} dy 動かす量（正で下へ）
    * @returns {void}
    */
   #scrollBy(dy) {
+    this.#scrollTo(this.#scrollY + dy);
+  }
+
+  /**
+   * 位置の表示の形（帯・つまみ・動ける幅・スクロールの最大）を求める。view() とつまみのドラッグが共有する。
+   * 状態を変えず、利用側の関数も呼ばない。呼ぶたびに新しい矩形を作る。
+   * @returns {BarShape | null} スクロールできないときは null
+   */
+  #barShape() {
+    const rect = this.#rect;
+    const height = rect.height;
+    const contentHeight = this.#contentHeight;
+    if (!(contentHeight - height > 0)) return null;
+    const thumbH = Math.min(
+      height,
+      Math.max(SCROLL_THUMB_MIN_LENGTH, (height * height) / contentHeight),
+    );
+    const thumbY = rect.y + ((height - thumbH) * this.#scrollY) / (contentHeight - height);
+    const barX = rect.x + rect.width - SCROLL_BAR_WIDTH;
+    return {
+      bar: { x: barX, y: rect.y, width: SCROLL_BAR_WIDTH, height },
+      thumb: { x: barX, y: thumbY, width: SCROLL_BAR_WIDTH, height: thumbH },
+      travel: height - thumbH,
+      maxScroll: contentHeight - height,
+    };
+  }
+
+  /**
+   * スクロールの位置を target にする（0〜最大に収める）。変わったときだけ中の部品を作り直す。
+   * @param {number} target 目標のスクロールの位置
+   * @returns {void}
+   */
+  #scrollTo(target) {
     const max = Math.max(0, this.#contentHeight - this.#rect.height);
-    const next = Math.min(max, Math.max(0, this.#scrollY + dy));
+    const next = Math.min(max, Math.max(0, target));
     if (next !== this.#scrollY) {
       this.#scrollY = next;
       this.#rebuild();
@@ -278,12 +323,19 @@ export class UiScroll {
 
   /**
    * 押し始め。見える範囲の中なら、押した位置のいちばん上の出ている中の部品（隠した部品は飛ばす）を探してジェスチャに渡し、持ち主になる。
+   * スクロールできるときに位置の表示の帯を押したときは、中の部品を探さず（その visible も呼ばず）、ジェスチャにも渡さず、
+   * 押した瞬間からつまみのドラッグになる（持ち主になる）。
    * @param {number} x 画面の論理座標の x
    * @param {number} y 画面の論理座標の y
    * @returns {boolean} 持ち主になるなら true
    */
   pointerDown(x, y) {
     if (!this.hitTest(x, y)) return false;
+    const shape = this.#barShape();
+    if (shape !== null && containsPoint(shape.bar, x, y)) {
+      this.#startThumbDrag(shape, x, y);
+      return true;
+    }
     let found = null;
     for (let i = this.#children.length - 1; i >= 0; i--) {
       const c = this.#children[i];
@@ -300,30 +352,70 @@ export class UiScroll {
   }
 
   /**
-   * 押下の取り消し（領域が隠れたとき、窓が呼ぶ）。ジェスチャに依頼するだけ。
+   * つまみのドラッグを始める。つまみの上を押したときはつかんだ位置を覚えるだけ（スクロールの位置は変えない）。
+   * 帯のつまみ以外を押したときは、つかんだ位置をつまみの中心にして、押した瞬間につまみの中心が押した位置へ来るように移す。
+   * つまみが動かせないとき（帯と同じ長さ）は、つかんだ位置を覚えるだけで位置は変えない。
+   * @param {BarShape} shape 今の位置の表示の形
+   * @param {number} x 画面の論理座標の x（つまみの当たりの判定にだけ使う。帯とつまみは横の範囲が同じ）
+   * @param {number} y 画面の論理座標の y
+   * @returns {void}
+   */
+  #startThumbDrag(shape, x, y) {
+    if (containsPoint(shape.thumb, x, y)) {
+      this.#thumbGrab = y - shape.thumb.y;
+    } else {
+      this.#thumbGrab = shape.thumb.height / 2;
+      this.#thumbTo(y);
+    }
+  }
+
+  /**
+   * 指の縦の位置からスクロールの位置を決める。位置の表示の式（つまみの上端 = 領域の y + 動ける幅 × scrollY / 最大）を逆にたどり、
+   * 帯の範囲（0〜1）に収める。スクロールできないとき・つまみが動かせないときは何もしない。横の位置は使わない。
+   * @param {number} y 画面の論理座標の y
+   * @returns {void}
+   */
+  #thumbTo(y) {
+    const shape = this.#barShape();
+    if (shape === null || shape.travel <= 0) return;
+    const r = Math.min(1, Math.max(0, (y - this.#thumbGrab - this.#rect.y) / shape.travel));
+    this.#scrollTo(r * shape.maxScroll);
+  }
+
+  /**
+   * 押下の取り消し（領域が隠れたとき、窓が呼ぶ）。つまみのドラッグも終え、ジェスチャに依頼する。
    * @returns {void}
    */
   pointerCancel() {
+    this.#thumbGrab = null;
     this.#gesture.abort();
   }
 
   /**
-   * 押している間の移動。ジェスチャに渡す。
+   * 押している間の移動。つまみのドラッグ中ならつまみを動かし、そうでなければジェスチャに渡す。
    * @param {number} x 画面の論理座標の x
    * @param {number} y 画面の論理座標の y
    * @returns {void}
    */
   pointerMove(x, y) {
+    if (this.#thumbGrab !== null) {
+      this.#thumbTo(y);
+      return;
+    }
     this.#gesture.move(x, y);
   }
 
   /**
-   * 離したとき。ジェスチャに渡す。
+   * 離したとき。つまみのドラッグ中ならそこで終える（位置は動かさない）。そうでなければジェスチャに渡す。
    * @param {number} x 画面の論理座標の x
    * @param {number} y 画面の論理座標の y
    * @returns {void}
    */
   pointerUp(x, y) {
+    if (this.#thumbGrab !== null) {
+      this.#thumbGrab = null;
+      return;
+    }
     this.#gesture.up(x, y);
   }
 
@@ -337,7 +429,7 @@ export class UiScroll {
     const height = rect.height;
     const contentHeight = this.#contentHeight;
     const scrollable = contentHeight - height > 0;
-    const dragging = this.#gesture.dragging;
+    const dragging = this.#thumbGrab !== null || this.#gesture.dragging;
     const parts = [];
     for (const child of this.#children) {
       const o = intersectRect(child.rect, rect);
@@ -345,25 +437,20 @@ export class UiScroll {
         parts.push({ kind: child.part.kind, info: child.part.info(textSize) });
       }
     }
-    let scrollBar = null;
-    if (scrollable) {
-      const thumbH = Math.min(
-        height,
-        Math.max(SCROLL_THUMB_MIN_LENGTH, (height * height) / contentHeight),
-      );
-      const thumbY = rect.y + ((height - thumbH) * this.#scrollY) / (contentHeight - height);
-      const barX = rect.x + rect.width - SCROLL_BAR_WIDTH;
-      scrollBar = {
-        x: barX,
-        y: rect.y,
-        width: SCROLL_BAR_WIDTH,
-        height,
-        thumb: { x: barX, y: thumbY, width: SCROLL_BAR_WIDTH, height: thumbH },
-        scrollY: this.#scrollY,
-        contentHeight,
-        dragging,
-      };
-    }
+    const shape = this.#barShape();
+    const scrollBar =
+      shape === null
+        ? null
+        : {
+            x: shape.bar.x,
+            y: shape.bar.y,
+            width: shape.bar.width,
+            height: shape.bar.height,
+            thumb: shape.thumb,
+            scrollY: this.#scrollY,
+            contentHeight,
+            dragging,
+          };
     return {
       kind: 'scroll',
       info: {
