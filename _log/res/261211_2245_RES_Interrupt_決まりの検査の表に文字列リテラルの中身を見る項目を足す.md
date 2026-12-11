@@ -220,7 +220,7 @@
         *   確かめ: `tools/check.mjs` の構文チェック、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残る）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   4章の「タスク4」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク5: 版を 0.3.3 に上げ、指紋一覧を作り直し、全体とゲームの表での動きを確かめる
+*   [x] タスク5: 版を 0.3.3 に上げ、指紋一覧を作り直し、全体とゲームの表での動きを確かめる
     *   **監査** : なし（版の更新と指紋一覧の作り直し、リポジトリの外での確かめ。判断の要らない変更）
     *   **対象ファイル** :
         *   `./oz/VERSION` : 更新（`0.3.3`）
@@ -280,7 +280,21 @@
 
 ### タスク5: 版を 0.3.3 に上げ、指紋一覧を作り直し、全体とゲームの表での動きを確かめる
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/VERSION` を `0.3.3`（末尾に改行1つ、今のファイルと同じ）にし、`HINT` のコマンドで `oz/FINGERPRINTS.txt` を作り直した（手で編集していない）。
+    *   確かめ: `node --test` は tests 863・pass 863・fail 0。`node tools/check.mjs && node tools/checkRepo.mjs` は `check: OK（35 ファイル）`・`checkRepo: OK（151 ファイル）`で合格。
+    *   ゲームの表での確かめ（リポジトリの外の一時フォルダに `index.html`・`three.html`・`oz/`・`js/`・`assets/`・`tools/check.mjs` を写して実施。確かめ後に一時フォルダを削除済み）:
+        *   写しただけ: `check: OK（34 ファイル）`。
+        *   表に `FORBIDDEN_LITERALS`（REQ の例どおり）を足しただけの状態: 違反3件、終了コード 1。`js/scenes/FlightScene.js:26 … "KeyM"`、`js/scenes/PlayScene.js:25 … "KeyS"`、`js/scenes/PlayScene.js:27 … "KeyF"`（いずれも `責務の持ち主: キーの値は js/names.js だけが持ちます: "<値>"`）。`BootScene.js` の `'Escape'` は当たらない。
+        *   `js/scenes/fps.js` の関数の中に `'ArrowLeft'` を1行: 同じ行（45行目）に2件。`キーの値は js/names.js だけが持ちます: "ArrowLeft"`（FORBIDDEN_LITERALS）と `名前の値 "ArrowLeft" を直書きしています`（NAMES）。
+        *   続けて `'KeyZ'` を書く: 53行目に FORBIDDEN_LITERALS の違反だけが1件（`キーの値は js/names.js だけが持ちます: "KeyZ"`）。
+        *   続けて `'MyKeyZ'` と `` `Key${x}` `` を書く: 違反は増えない（上の3件のまま）。
+        *   書き足したソースの行を戻すと、元の3件（足しただけの状態）に戻り、表の行を消すと `check: OK（34 ファイル）` で合格に戻った。
+    *   HTML の確かめ（同じ一時フォルダ）:
+        *   表に `HTML_ALLOWED_REFS: ['js/**', 'assets/**', 'oz/index.js', 'oz/three/index.js', 'oz/three/vendor/**']` を足す: `check: OK（34 ファイル）`（合格）。
+        *   `index.html` に `<script src="./other/x.js"></script>`: 1件。`index.html:28 importの向き: 参照先 './other/x.js'（other/x.js）は参照してよい先（js/**・assets/**・oz/index.js・oz/three/index.js・oz/three/vendor/**）のどれにも合いません`。
+        *   消して、一覧に `'tools/**'` を足し `<script src="./tools/check.mjs"></script>`: 参照してはいけない先の違反1件だけ。`index.html:28 importの向き: 参照先 './tools/check.mjs'（tools/check.mjs）は参照してはいけない範囲 tools/** にあります`。
+        *   消して `<link rel="stylesheet" href="https://example.com/a.css">`: `check: OK（34 ファイル）`（違反にならない）。
+    *   リポジトリの中で変えたのは `oz/VERSION`・`oz/FINGERPRINTS.txt`・この RES だけ。開発資料への影響: なし。
 
 ### タスク6: 開発資料の更新予定を確認し、必要なら開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
 *   **作業内容** :
