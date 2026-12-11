@@ -15,7 +15,7 @@
  *  - import の向き（DENIED_IMPORTS の先頭に足す）: GAME_SCOPE のファイルは、エンジンの入口（oz/index.js と oz/three/index.js）以外の
  *    oz/ の中（内部の実装・同梱した外部のファイル・決まりの検査のスクリプト）を import できない。
  *  - HTML の参照先（HTML_FORBIDDEN_REFS の先頭に足す）: ルートの HTML の入口は tools/ と oz/tools/ を参照できない。
- *  - 検査の対象: ゲームの検査は oz/ の中を集めない（SOURCE_ROOTS に oz を入れない。oz/ が書き換わっていないことは指紋の照合で確かめる）。
+ *  - 検査の対象: ゲームの検査は oz/ の中を集めない（SOURCE_ROOTS に oz・oz/ で始まるフォルダ・`.`・空文字（ルート全体）を入れるとエラー。oz/ が書き換わっていないことは指紋の照合で確かめる）。
  *
  * 【検査しないもの（判定できない・迷うものは拾わない側に倒している）】
  *  - AudioContext の resume()（メソッド名が一般的で、呼ぶ相手が AudioContext かをコードから判定できない）。作成は語 AudioContext で見る。
@@ -93,9 +93,10 @@ function validateGameTable(table) {
 /**
  * ゲームの表に標準の決まりを足し、GAME_SCOPE を取り除いた表を返す（checkRunner.mjs の checkFiles・runCheck に渡す表。項目名の検査はそちらで行う）。
  * 標準の決まりはゲームの表の項目より先に足す（外せない）。ゲームの表は変えない。
+ * ゲームの表の FORBIDDEN_LITERALS・HTML_ALLOWED_REFS などの項目はそのまま渡す（標準の決まりは足さない）。
  * @param {Object} table ゲームの表（checkRunner.mjs の表の項目と、必須の GAME_SCOPE）
  * @returns {Object} 標準の決まりを足した表（GAME_SCOPE を含まない）
- * @throws {Error} GAME_SCOPE が無い・空のとき、GAME_SCOPE の glob が oz/ で始まるとき、SOURCE_ROOTS に oz/ を含むフォルダがあるとき
+ * @throws {Error} GAME_SCOPE が無い・空のとき、GAME_SCOPE の glob が oz/ で始まるとき、SOURCE_ROOTS に oz/ を含むフォルダ・`.`・空文字があるとき
  */
 export function withStandardRules(table) {
   validateGameTable(table);
@@ -132,7 +133,7 @@ export function withStandardRules(table) {
  * @param {import('./checkScan.mjs').SourceFile[]} files 検査するファイル（`path` はルートからの相対パス）
  * @param {Object} table ゲームの表（checkRunner.mjs の表の項目と、必須の GAME_SCOPE）
  * @returns {import('./checkScan.mjs').Violation[]} 違反の一覧（パス・行の順）
- * @throws {Error} 表の GAME_SCOPE・SOURCE_ROOTS・項目名が正しくないとき
+ * @throws {Error} 表の GAME_SCOPE・SOURCE_ROOTS（oz/ を含むフォルダ・`.`・空文字）・項目名が正しくないとき、NAMES があるのに allowLiterals が無いとき（checkRunner の表の検査）
  */
 export function checkGameFiles(files, table) {
   return checkFiles(files, withStandardRules(table));
@@ -143,7 +144,7 @@ export function checkGameFiles(files, table) {
  * @param {string} root ルートの絶対パス
  * @param {Object} table ゲームの表（checkRunner.mjs の表の項目と、必須の GAME_SCOPE）
  * @returns {void}
- * @throws {Error} 表の GAME_SCOPE・SOURCE_ROOTS・項目名が正しくないとき
+ * @throws {Error} 表の GAME_SCOPE・SOURCE_ROOTS（oz/ を含むフォルダ・`.`・空文字）・項目名が正しくないとき、NAMES があるのに allowLiterals が無いとき（checkRunner の表の検査）
  */
 export function runGameCheck(root, table) {
   runCheck(root, withStandardRules(table), 'check');
@@ -154,6 +155,7 @@ export function runGameCheck(root, table) {
  * @param {string} moduleUrl 呼ぶ側の `import.meta.url`
  * @param {Object} table ゲームの表（checkRunner.mjs の表の項目と、必須の GAME_SCOPE）
  * @returns {void}
+ * @throws {Error} 直接実行のときだけ、`runGameCheck` と同じ（表の GAME_SCOPE・SOURCE_ROOTS・項目名・NAMES の allowLiterals が正しくないとき）
  */
 export function runGameCheckIfDirect(moduleUrl, table) {
   if (isDirectRun(moduleUrl)) {

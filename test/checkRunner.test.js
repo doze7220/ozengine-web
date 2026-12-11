@@ -44,6 +44,14 @@ test('表の検査: 必須の項目が無いと checkFiles が Error を投げ�
   assert.throws(() => checkFiles([], defineRules({ SOURCE_ROOTS: ['src'] })), /SOURCE_EXTENSIONS/);
 });
 
+test('表の検査: NAMES の allowLiterals を省くと TypeError でなく allowLiterals を含む Error で止まる', () => {
+  const isClearError = (e) => e instanceof Error && !(e instanceof TypeError) && e.message.includes('allowLiterals');
+  const rules = table({ NAMES: { file: 'src/names.js', scope: ['src/**'], rule: '名前' } });
+  const names = { path: 'src/names.js', text: makeJs(["export const N = { a: 'title' };"]) };
+  assert.throws(() => checkFiles([names, { path: 'src/a.js', text: makeJs(["const t = 'title';"]) }], rules), isClearError);
+  assert.throws(() => checkFiles([], rules), isClearError);
+});
+
 test('任意の項目が無ければ、その検査をしない', () => {
   const files = [{ path: 'src/a.js', text: 'const x = localStorage;\nimport "../oz/src/A.js";\n' }];
   assert.deepEqual(run(files, table()), []);

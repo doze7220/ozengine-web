@@ -197,7 +197,7 @@
         *   確かめ: 構文チェック、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残る）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   JSDoc の記載漏れが無いことを確かめ、4章の「タスク2」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク3: `NAMES` の `allowLiterals` の表の検査、`checkGame.mjs` のコメントと、ゲームの表のテスト
+*   [x] タスク3: `NAMES` の `allowLiterals` の表の検査、`checkGame.mjs` のコメントと、ゲームの表のテスト
     *   **監査** : あり（表の形の検査の変更、ファイルをまたぐ確かめ（ゲームの表の項目が `checkRunner.mjs` にそのまま渡ること））
     *   **対象ファイル** :
         *   `./oz/tools/checkRunner.mjs` : 更新（`validateRules` と JSDoc、`Rules` の `NAMES` の `@property`）
@@ -263,7 +263,12 @@
 
 ### タスク3: `NAMES` の `allowLiterals` の表の検査、`checkGame.mjs` のコメントと、ゲームの表のテスト
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/tools/checkRunner.mjs`: `validateRules` に、`NAMES` があり `allowLiterals` が配列でなければ分かる文の `Error`（`allowLiterals` を含む）を投げる検査を足し、JSDoc（`@throws` 付き）と `Rules` の `NAMES` の `@property`（必須の中身・省くと Error）を直した。
+    *   `oz/tools/checkGame.mjs`: コメントだけ変更（先頭の「検査の対象」の行、`withStandardRules` の `@throws` と「FORBIDDEN_LITERALS・HTML_ALLOWED_REFS などはそのまま渡す」の1文、`checkGameFiles`・`runGameCheck` の `@throws`、`runGameCheckIfDirect` に `@throws` を足した）。処理は変えていない（`validateGameTable` は元から `.`・空文字を止めていた）。
+    *   `test/checkRunner.test.js`: `allowLiterals` を省いた表のテスト1つ（TypeError でない・文に `allowLiterals`・`checkFiles([], …)` でも止まる）。
+    *   `test/checkGame.test.js`: テスト2つ（`FORBIDDEN_LITERALS` がそのまま当たり・`withStandardRules` が足さない／`HTML_ALLOWED_REFS` が当たり、`tools/**`・`oz/tools/**` を一覧に入れても参照してはいけない先の違反1件だけ）。先頭の責務定義に「ゲームの表の項目がそのまま渡ること」を足した（3行以内）。
+    *   確かめ: 4ファイルの構文チェック OK。`node --test` は pass 861・fail 2（指紋の不一致の2件だけ）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格。
+    *   JSDoc: 記載漏れなし。開発資料への影響: なし。
 
 ### タスク4: 資料（`oz/README.md` 7-2・10章 10-5、`tools/check.mjs` の先頭のコメント）
 *   **作業内容** :

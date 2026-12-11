@@ -1,6 +1,6 @@
 /**
  * 責務: oz/tools/checkGame.mjs の標準の決まり（語・エンジンの内部の import の拒否・HTML の参照先）と表の検査の自動テスト。
- * 表をテストの中で作り、標準の決まりを当てるゲーム側の範囲 GAME_SCOPE を土台と違う範囲で渡して、文字列の入力だけで確かめる。
+ * ゲームの表の項目がそのまま渡ることも確かめる。表をテストの中で作り、標準の決まりを当てるゲーム側の範囲 GAME_SCOPE を土台と違う範囲で渡して、文字列の入力だけで確かめる。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -134,6 +134,29 @@ test('withStandardRules: GAME_SCOPE を取り除き、ゲームの表を変え�
   assert.equal(rules.GAME_SCOPE[0], 'src/**');
   assert.equal(merged.FORBIDDEN_TOKENS.length, 5);
   assert.equal(merged.DENIED_IMPORTS.length, 1);
+});
+
+test('ゲームの表の FORBIDDEN_LITERALS: そのまま当たり（範囲の中の違反・allowedIn の合格）、withStandardRules は足さない', () => {
+  const literals = [{ rule: '値の持ち主', scope: ['src/**'], allowedIn: ['src/keys.js'], patterns: [/Key[A-Z]/], message: 'キーの値は keys.js だけ' }];
+  const rules = table({ FORBIDDEN_LITERALS: literals });
+  assert.deepEqual(run([js('src/a.js', "const k = 'KeyA';")], rules), ['src/a.js:1 値の持ち主']);
+  assert.deepEqual(run([js('src/keys.js', "const k = 'KeyA';")], rules), []);
+  assert.deepEqual(run([js('lib/b.js', "const k = 'KeyA';")], rules), []);
+  assert.deepEqual(withStandardRules(rules).FORBIDDEN_LITERALS, literals);
+  assert.equal(withStandardRules(table()).FORBIDDEN_LITERALS, undefined);
+});
+
+test('ゲームの表の HTML_ALLOWED_REFS: 一覧の外の参照先は違反、tools/・oz/tools/ を入れても参照してはいけない先の違反1件だけ', () => {
+  const html = (body) => ({ path: 'page.html', text: `<!-- 責務: テスト -->\n${body}\n` });
+  const rules = table({ HTML_ALLOWED_REFS: ['src/**'] });
+  assert.deepEqual(run([html('<script type="module" src="./src/main.js"></script>')], rules), []);
+  assert.deepEqual(run([html('<script type="module" src="./other/x.js"></script>')], rules), ['page.html:2 importの向き']);
+  const both = table({ HTML_ALLOWED_REFS: ['src/**', 'tools/**', 'oz/tools/**'] });
+  for (const src of ['./tools/check.mjs', './oz/tools/checkGame.mjs']) {
+    const vs = checkGameFiles([html(`<script type="module" src="${src}"></script>`)], both);
+    assert.equal(vs.length, 1, src);
+    assert.ok(vs[0].message.includes('参照してはいけない範囲'), vs[0].message);
+  }
 });
 
 test('時間の取得: 違反の文に Engine.today() が出る', () => {

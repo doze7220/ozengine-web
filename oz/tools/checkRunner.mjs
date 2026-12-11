@@ -30,7 +30,7 @@ import { checkArchitectureDoc } from './checkDocs.mjs';
  * @property {{scope: string[], targets: string[], except?: string[], message: string}[]} [DENIED_IMPORTS] import してはいけない先。`scope` に合うファイルの import の解決先が `targets` に合い `except` に合わなければ違反（`DEPENDENCIES` の行が無いファイルにも当たる。1つの import に違反は1件だけで、拒否に当たったら `DEPENDENCIES` の照合はしない）。
  * @property {{rule: string, scope: string[], allowedIn: string[], patterns: RegExp[], message: string}[]} [FORBIDDEN_TOKENS] 決まった場所の外で使ってはいけない語（コードの中だけ）。1行が1つの決まり。
  * @property {{rule: string, scope: string[], allowedIn: string[], patterns: RegExp[], message: string}[]} [FORBIDDEN_LITERALS] 決まった場所の外で書いてはいけない文字列（文字列リテラルの中身の全体に当てる。見るリテラルは NAMES の直書きの検査と同じ）。1行が1つの決まり。
- * @property {{file: string, scope: string[], rule: string, allowLiterals: {value: string, scope: string[]}[]}} [NAMES] 名前の値（置き場のファイルと、直書きを見張る範囲、違反の決まりの名前）。`allowLiterals` は、`scope` に合うファイルではその値を直書きとみなさない。
+ * @property {{file: string, scope: string[], rule: string, allowLiterals: {value: string, scope: string[]}[]}} [NAMES] 名前の値（置き場のファイルと、直書きを見張る範囲、違反の決まりの名前）。`allowLiterals` は必須の中身（省くと検査が `Error` で止まる。使わないなら空の配列）で、`scope` に合うファイルではその値を直書きとみなさない。
  * @property {{scope: string[], marker: string, maxLines: number}} [HEAD] 責務定義の印と行数の上限。`scope` に合うソースと HTML だけを見る。
  * @property {{scope: string[], consts: string[]}} [DOC_COMMENTS] ドキュメントコメントを求める範囲（`scope`）と、そのうち 0字下げの const・let にも求める範囲（`consts`）。
  * @property {{scope: string[], whole: string, begin: string, end: string}} [SAMPLE_MARKERS] サンプルコードの目印を検査する範囲（`scope`）と、目印の文字。
@@ -49,9 +49,11 @@ const OPTIONAL_KEYS = [
 ];
 
 /**
- * 表の項目名を検査する。知らない項目名がある、または必須の項目が無いときは `Error` を投げる。
+ * 表の項目名と形を検査する。知らない項目名がある、必須の項目が無い、`NAMES` があるのに必須の中身 `allowLiterals` が配列でないときは `Error` を投げる。
+ * `allowLiterals` を省いたときに空の一覧とみなすことはしない（名前の値の置き場が入力に無いときも止まる）。
  * @param {Rules} rules 決まりの表
  * @returns {void}
+ * @throws {Error} 上のとき
  */
 function validateRules(rules) {
   const known = new Set([...REQUIRED_KEYS, ...OPTIONAL_KEYS]);
@@ -60,6 +62,9 @@ function validateRules(rules) {
   }
   for (const key of REQUIRED_KEYS) {
     if (!Array.isArray(rules[key])) throw new Error(`決まりの表に必須の項目がありません: ${key}`);
+  }
+  if (rules.NAMES !== undefined && !Array.isArray(rules.NAMES?.allowLiterals)) {
+    throw new Error('決まりの表の NAMES に必須の中身がありません: allowLiterals（{ value, scope }[]。使わないなら空の配列 [] を書きます）');
   }
 }
 
