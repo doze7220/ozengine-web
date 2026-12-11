@@ -205,7 +205,7 @@ test/
         *   確かめ: 変更した `.mjs`・`.js` の構文チェック（`node --input-type=module --check < <ファイル>`）、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残り、ほかは失敗しない。`oz/tools/checkGame.mjs` を変えたため。作り直しはタスク6）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   JSDoc の記載漏れが無いことを確かめ、4章の「タスク1」に記録する。開発資料に影響があれば2章の更新予定へ追記する（資料本体は直さない）。
 
-*   [ ] タスク2: 端末の日付を読むモジュール `oz/src/Today.js` と、その自動テストを作る
+*   [x] タスク2: 端末の日付を読むモジュール `oz/src/Today.js` と、その自動テストを作る
     *   **監査** : あり（新しいモジュール）
     *   **対象ファイル** :
         *   `./oz/src/Today.js` : 新規
@@ -284,7 +284,11 @@ test/
 
 ### タスク2: 端末の日付を読むモジュール `oz/src/Today.js` と、その自動テストを作る
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/src/Today.js` を新規作成（責務定義は2章の3行、`LocalDate` の typedef、`dateParts`（凍結オブジェクトを返す）、`readToday`（`new Date()` は1か所のみ）。何も import せず、モジュールの変数なし）。
+    *   `test/Today.test.js` を新規作成（要件2の項目: 年末年始・月末・うるう日・month 1〜12・形と凍結と別オブジェクト・readToday の前後比較）。補助関数 `assertShape` に JSDoc を付けた。グローバルの `Date` は差し替えていない。
+    *   `oz/index.js`・`Engine.js` は変えていない。
+    *   確かめ: 2ファイルの構文チェック OK。`node --test` は tests 842 / pass 839 / fail 3（失敗は `test/FINGERPRINTS.test.js` の指紋の不一致3件のみ。`Today.js` の追加で指紋のパス集合も変わったため。タスク6で作り直す）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格（`Today.js` の `new Date()` はタスク1の行で合格）。
+    *   JSDoc の記載漏れなし。開発資料への影響なし。
 
 ### タスク3: `Engine.today()` を足し、`oz/ENGINE_API.md` の1章・11章を書く
 *   **作業内容** :
