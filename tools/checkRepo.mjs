@@ -16,6 +16,7 @@
  *  - 自動テストの名前の規則を変えたら TEST_PLACEMENT。
  *  - 憲法3章のドキュメントコメントの範囲（定数まで求める場所）を変えたら DOC_COMMENTS。
  *  - ルートの HTML の入口を足したら HTML_FILES（tools/check.mjs の HTML_FILES もそろえる）。
+ *  - URL の読み取り・Storage の呼び出し・Sound の音量への代入の語の式を変えたら、tools/check.mjs の同じ行の式もそろえる。
  *  - 検査するフォルダ（SOURCE_ROOTS）を足したら、HEAD（責務定義を見るか）・DOC_COMMENTS（定数にもドキュメントコメントを求めるか）の範囲にそのフォルダを入れるかを見直す。
  *  - .js・.mjs 以外の拡張子のソースを置くことにしたら SOURCE_EXTENSIONS。
  *  - 検査から外すフォルダ（同梱した外部のファイルなど）を足すときは SKIP_PATHS に `<フォルダ>/**` を足し、下の「検査しないもの」に書く。
