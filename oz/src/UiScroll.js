@@ -1,9 +1,16 @@
 /**
- * 責務: スクロールする領域の設定の検証、中の部品の追加と並び、スクロールの位置の計算とその位置での中の部品の作り直し、領域による当たり判定、位置の表示の形の計算、描くための情報。
+ * 責務: スクロールする領域の設定の検証、中の部品の追加と並び、visible による中の部品の出し分け、スクロールの位置の計算とその位置での中の部品の作り直し、領域による当たり判定、位置の表示の形の計算、描くための情報。
  * Canvas の操作とタップとドラッグの区別の中身は行わず、UiSpec・UiMetrics・UiRect・UiPartKinds・UiScrollGesture だけを import する。
  */
 
-import { isPlainObject, checkNoExtra, checkFinite, checkPositive, checkFunction } from './UiSpec.js';
+import {
+  isPlainObject,
+  checkNoExtra,
+  checkFinite,
+  checkPositive,
+  checkFunction,
+  readVisible,
+} from './UiSpec.js';
 import { SCROLL_BAR_WIDTH, SCROLL_THUMB_MIN_LENGTH } from './UiMetrics.js';
 import { containsPoint, intersectRect } from './UiRect.js';
 import { PART_KINDS } from './UiPartKinds.js';
@@ -56,8 +63,16 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @typedef {Object} ScrollView
  * @property {'scroll'} kind 常に 'scroll'
  * @property {ScrollInfo} info 領域の地・枠の情報
- * @property {Array<{kind: string, info: Object}>} parts 領域の矩形と重なる中の部品の情報（足した順）
+ * @property {Array<{kind: string, info: Object}>} parts 領域の矩形と重なる中の部品の情報（足した順。隠した中の部品は含まない）
  * @property {ScrollBarInfo | null} scrollBar 位置の表示の情報（スクロールできるときだけ。できなければ null）
+ */
+
+/**
+ * 中の部品の並びの1つ。
+ * @typedef {Object} UiScrollChild
+ * @property {Object} part 部品
+ * @property {UiRectangle} rect 今のスクロールの位置での画面の矩形
+ * @property {(() => *) | null} visibleFn 出すかを返す関数。無ければ null（常に出る。#visible とは別のもの）
  */
 
 /** スクロールする領域の設定で使ってよい項目名の一覧。これ以外の項目名はエラーにする。 */
@@ -99,7 +114,7 @@ export class UiScroll {
   #contentHeight;
   /** 中の部品の検証済みの設定と作り方の並び（足した順）。 */
   #items = [];
-  /** 今のスクロールの位置での中の部品と画面の矩形の並び（#items と同じ順）。 */
+  /** 今のスクロールの位置での中の部品の並び（#items と同じ順。型 UiScrollChild。画面の矩形と visibleFn を含む）。 */
   #children = [];
   #gesture;
 
@@ -215,7 +230,7 @@ export class UiScroll {
   /**
    * 中の部品1つを、今のスクロールの位置での画面の矩形と当たりの矩形で作る。
    * @param {{kind: Object, s: Object}} item 検証済みの設定と作り方
-   * @returns {{part: Object, rect: UiRectangle}} 部品と画面の矩形
+   * @returns {UiScrollChild} 部品、画面の矩形、出すかを返す関数
    */
   #create(item) {
     const { s } = item;
@@ -226,7 +241,7 @@ export class UiScroll {
       height: s.height,
     };
     const hitRect = intersectRect(rect, this.#visible);
-    return { part: item.kind.create(s, rect, hitRect), rect };
+    return { part: item.kind.create(s, rect, hitRect), rect, visibleFn: s.visible };
   }
 
   /**
@@ -262,7 +277,7 @@ export class UiScroll {
   }
 
   /**
-   * 押し始め。見える範囲の中なら、押した位置のいちばん上の中の部品を探してジェスチャに渡し、持ち主になる。
+   * 押し始め。見える範囲の中なら、押した位置のいちばん上の出ている中の部品（隠した部品は飛ばす）を探してジェスチャに渡し、持ち主になる。
    * @param {number} x 画面の論理座標の x
    * @param {number} y 画面の論理座標の y
    * @returns {boolean} 持ち主になるなら true
@@ -271,8 +286,9 @@ export class UiScroll {
     if (!this.hitTest(x, y)) return false;
     let child = null;
     for (let i = this.#children.length - 1; i >= 0; i--) {
-      if (this.#children[i].part.hitTest(x, y)) {
-        child = this.#children[i].part;
+      const c = this.#children[i];
+      if (c.part.hitTest(x, y) && readVisible(c.visibleFn)) {
+        child = c.part;
         break;
       }
     }
@@ -301,7 +317,7 @@ export class UiScroll {
   }
 
   /**
-   * 描くための情報を毎回新しく作る（状態は変えない）。
+   * 描くための情報を毎回新しく作る（状態は変えない。visible は領域の矩形と重なる中の部品についてだけ呼ぶ）。
    * @param {number} textSize 文字の大きさ
    * @returns {ScrollView} 領域の情報、領域の矩形と重なる中の部品の情報、位置の表示の情報
    */
@@ -314,7 +330,7 @@ export class UiScroll {
     const parts = [];
     for (const child of this.#children) {
       const o = intersectRect(child.rect, rect);
-      if (o.width > 0 && o.height > 0) {
+      if (o.width > 0 && o.height > 0 && readVisible(child.visibleFn)) {
         parts.push({ kind: child.part.kind, info: child.part.info(textSize) });
       }
     }

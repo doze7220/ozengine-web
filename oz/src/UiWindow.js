@@ -1,5 +1,5 @@
 /**
- * 責務: 1つの窓の設定の検証と保持、窓の形の計算、部品・タブの列・スクロールする領域の追加と並び、タブによる出し分け、ポインタの振り分け、描くための情報（view）の組み立て。
+ * 責務: 1つの窓の設定の検証と保持、窓の形の計算、部品・タブの列・スクロールする領域の追加と並び、タブと visible による出し分け、ポインタの振り分け、描くための情報（view）の組み立て。
  * Canvas の操作、タブの切り替え・スクロールの計算・タップとドラッグの区別の中身、部品ごとの押下の中身と値の計算、値の保存は行わず、UiSpec・UiMetrics・UiRect・UiButton（閉じるボタン）・UiPartKinds・UiTabs・UiScroll だけを import する。
  * write を呼ぶかの判断は部品に任せる。
  */
@@ -13,6 +13,7 @@ import {
   checkFunction,
   checkString,
   checkBoolean,
+  readVisible,
 } from './UiSpec.js';
 import { DEFAULT_TITLE_BAR_HEIGHT, DEFAULT_TEXT_SIZE } from './UiMetrics.js';
 import { containsPoint, intersectRect } from './UiRect.js';
@@ -43,6 +44,7 @@ import { UiScroll, validateScrollSpec } from './UiScroll.js';
  * @typedef {Object} UiWindowEntry
  * @property {Object} part 部品（UiButton など、タブの列、スクロールする領域のどれか）
  * @property {number | null} tab 入っているタブの番号か null
+ * @property {(() => *) | null} visible 出すかを返す関数。無ければ null（常に出る。タブの列は常に null）
  */
 
 /**
@@ -58,7 +60,7 @@ import { UiScroll, validateScrollSpec } from './UiScroll.js';
  * @property {{x:number,y:number,width:number,height:number,title:string,textSize:number}} titleBar タイトルバーの情報
  * @property {{x:number,y:number,width:number,height:number,label:string,pressed:boolean,enabled:boolean,textSize:number}} closeButton 閉じるボタンの情報
  * @property {UiRectangle} content 窓の内側の矩形（部品の切り取りに使う）
- * @property {UiWindowPartView[]} parts 出ている部品の情報（足した順。選ばれていないタブの部品は含まない）
+ * @property {UiWindowPartView[]} parts 出ている部品の情報（足した順。選ばれていないタブの部品と隠した部品は含まない）
  */
 
 /** Ui.createWindow の options で使ってよい項目名の一覧。これ以外の項目名はエラーにする。 */
@@ -205,7 +207,7 @@ export class UiWindow {
 
   /**
    * ボタンを足す。
-   * @param {Object} spec ボタンの設定（x・y・width・height・label・onPress・enabled）
+   * @param {Object} spec ボタンの設定（x・y・width・height・label・onPress・enabled・visible）
    * @param {number | null} [tab] 入れるタブの番号（Ui.js だけが渡す。検証しない。省略か undefined で窓に直接足す）
    * @returns {void}
    * @throws {Error} 設定が正しくないとき（部品は足されない）
@@ -216,7 +218,7 @@ export class UiWindow {
 
   /**
    * 数値・文字の表示を足す。
-   * @param {Object} spec 表示の設定（x・y・width・height・label・read・format）
+   * @param {Object} spec 表示の設定（x・y・width・height・label・read・format・visible）
    * @param {number | null} [tab] 入れるタブの番号（Ui.js だけが渡す。検証しない。省略か undefined で窓に直接足す）
    * @returns {void}
    * @throws {Error} 設定が正しくないとき（部品は足されない）
@@ -227,7 +229,7 @@ export class UiWindow {
 
   /**
    * チェックボックスを足す。
-   * @param {Object} spec チェックボックスの設定（x・y・width・height・label・read・write）
+   * @param {Object} spec チェックボックスの設定（x・y・width・height・label・read・write・visible）
    * @param {number | null} [tab] 入れるタブの番号（Ui.js だけが渡す。検証しない。省略か undefined で窓に直接足す）
    * @returns {void}
    * @throws {Error} 設定が正しくないとき（部品は足されない）
@@ -238,7 +240,7 @@ export class UiWindow {
 
   /**
    * スライダーを足す。
-   * @param {Object} spec スライダーの設定（x・y・width・height・label・min・max・step・read・write・format）
+   * @param {Object} spec スライダーの設定（x・y・width・height・label・min・max・step・read・write・format・visible）
    * @param {number | null} [tab] 入れるタブの番号（Ui.js だけが渡す。検証しない。省略か undefined で窓に直接足す）
    * @returns {void}
    * @throws {Error} 設定が正しくないとき（部品は足されない）
@@ -249,7 +251,7 @@ export class UiWindow {
 
   /**
    * 選択肢の列を足す。
-   * @param {Object} spec 選択肢の列の設定（x・y・width・height・choices・direction・read・write）
+   * @param {Object} spec 選択肢の列の設定（x・y・width・height・choices・direction・read・write・visible）
    * @param {number | null} [tab] 入れるタブの番号（Ui.js だけが渡す。検証しない。省略か undefined で窓に直接足す）
    * @returns {void}
    * @throws {Error} 設定が正しくないとき（部品は足されない）
@@ -276,13 +278,13 @@ export class UiWindow {
     const { rect, hitRect } = this.#partRects(s);
     const tabs = new UiTabs({ rect, hitRect, labels: s.labels });
     this.#tabs = tabs;
-    this.#parts.push({ part: tabs, tab: null });
+    this.#parts.push({ part: tabs, tab: null, visible: null });
     return s.labels.length;
   }
 
   /**
    * スクロールする領域を足す。
-   * @param {Object} spec 領域の設定（x・y・width・height）
+   * @param {Object} spec 領域の設定（x・y・width・height・visible）
    * @param {number | null} [tab] 入れるタブの番号（Ui.js だけが渡す。検証しない。省略か undefined で窓に直接足す）
    * @returns {UiScroll} 作った領域（中に部品を足す操作を持つ）
    * @throws {Error} 設定が正しくないとき（足されない）
@@ -292,7 +294,7 @@ export class UiWindow {
     const s = validateScrollSpec(spec, this.#prefix('addScroll', t));
     const { rect } = this.#partRects(s);
     const scroll = new UiScroll({ rect, clipRect: this.#contentRect });
-    this.#parts.push({ part: scroll, tab: t });
+    this.#parts.push({ part: scroll, tab: t, visible: s.visible });
     return scroll;
   }
 
@@ -319,16 +321,25 @@ export class UiWindow {
     const kind = PART_KINDS[op];
     const s = kind.validate(spec, this.#prefix(op, t));
     const { rect, hitRect } = this.#partRects(s);
-    this.#parts.push({ part: kind.create(s, rect, hitRect), tab: t });
+    this.#parts.push({ part: kind.create(s, rect, hitRect), tab: t, visible: s.visible });
   }
 
   /**
-   * 部品が出ているか（どのタブにも入っていない、または選ばれているタブに入っている）。
+   * 部品が出ているタブの中か（どのタブにも入っていない、または選ばれているタブに入っている）。visible は呼ばない。
+   * @param {UiWindowEntry} entry 部品の並びの1つ
+   * @returns {boolean} 出ているタブの中なら true
+   */
+  #inShownTab(entry) {
+    return entry.tab === null || (this.#tabs !== null && entry.tab === this.#tabs.selected);
+  }
+
+  /**
+   * 部品が出ているか（出ているタブの中で、visible が偽でない）。タブで出ていない部品の visible は呼ばない。
    * @param {UiWindowEntry} entry 部品の並びの1つ
    * @returns {boolean} 出ていれば true
    */
   #isShown(entry) {
-    return entry.tab === null || (this.#tabs !== null && entry.tab === this.#tabs.selected);
+    return this.#inShownTab(entry) && readVisible(entry.visible);
   }
 
   /**
@@ -382,16 +393,18 @@ export class UiWindow {
     if (containsPoint(this.#contentRect, x, y)) {
       for (let i = this.#parts.length - 1; i >= 0; i--) {
         const entry = this.#parts[i];
-        if (!this.#isShown(entry)) continue;
+        if (!this.#inShownTab(entry)) continue;
         const part = entry.part;
-        if (part.hitTest(x, y)) return part.pointerDown(x, y) ? part : NONE;
+        if (!part.hitTest(x, y)) continue;
+        if (!readVisible(entry.visible)) continue;
+        return part.pointerDown(x, y) ? part : NONE;
       }
     }
     return NONE;
   }
 
   /**
-   * 窓を描くための情報を毎回新しく作る（label・enabled・read・format を呼ぶだけで状態は変えない）。
+   * 窓を描くための情報を毎回新しく作る（label・enabled・read・format・visible を呼ぶだけで状態は変えない）。
    * @returns {UiWindowView} 描くための情報
    */
   view() {
