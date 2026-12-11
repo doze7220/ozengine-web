@@ -250,7 +250,7 @@ test/
         *   確かめ: `node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残る）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   4章の「タスク5」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク6: 版を 0.3.2 に上げ、指紋一覧を作り直し、全体を確かめる
+*   [x] タスク6: 版を 0.3.2 に上げ、指紋一覧を作り直し、全体を確かめる
     *   **監査** : なし（版の更新と指紋一覧の作り直し。判断の要らない変更）
     *   **対象ファイル** :
         *   `./oz/VERSION` : 更新（`0.3.2`）
@@ -313,7 +313,11 @@ test/
 
 ### タスク6: 版を 0.3.2 に上げ、指紋一覧を作り直し、全体を確かめる
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/VERSION` を `0.3.2`（末尾に改行1つ、元と同じ形）にし、`test/FINGERPRINTS.test.js` の `HINT` のコマンドで `oz/FINGERPRINTS.txt` を作り直した。一覧に `src/Today.js` と `VERSION` の行が入っている。
+    *   確かめ: `node --test` は tests 845 / pass 845 / fail 0。`node tools/check.mjs && node tools/checkRepo.mjs` 合格（check: OK 35 ファイル、checkRepo: OK 149 ファイル）。
+    *   土台の写しでの確かめ（一時フォルダに `index.html`・`oz/`・`js/`・`assets/`・`tools/check.mjs` だけを写した。確かめた後に消した）: `node tools/check.mjs` は `check: OK（33 ファイル）`（終了コード 0）。`js/main.js` に `const d = new Date();` を足すと、`js/main.js:47 時間の取得: 時間を自分で取得できません（経過時間は引数で受け取り、実の日付は Engine.today() で取ります）: new Date()`（終了コード 1）と出た。
+    *   テストプレイ2の呼び方: ブラウザで `index.html` を開き、開発者ツールのコンソールで `(await import('./oz/index.js')).Engine.today()` を実行する（ページが import map の `oz` で読んだのと同じモジュールが返る）。
+    *   開発資料への影響なし。
 
 ### タスク7: 開発資料の更新予定を確認し、必要なら開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
 *   **作業内容** :
