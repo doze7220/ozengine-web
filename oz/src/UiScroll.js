@@ -312,6 +312,16 @@ export class UiScroll {
   }
 
   /**
+   * ホイールで回した量だけスクロールの位置を動かす（上端・下端で止まる。変わったときだけ中の部品を作り直す）。
+   * 中の部品の onPress・read・write・label・visible は呼ばない。押している最中には呼ばない（窓が押下を持っている間は窓が呼ばない）。
+   * @param {number} dy 動かす量（論理座標。正で下。有限で 0 でないことは窓が確かめる）
+   * @returns {void}
+   */
+  wheelBy(dy) {
+    this.#scrollBy(dy);
+  }
+
+  /**
    * 点が見える範囲（領域の矩形と窓の内側の重なり）に入っているか。
    * @param {number} x 画面の論理座標の x
    * @param {number} y 画面の論理座標の y

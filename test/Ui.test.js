@@ -46,7 +46,7 @@ test('起動前: 正しい引数の Ui.createWindow も起動前のエラーに�
   assert.throws(() => makeCentered(() => {}), { name: 'Error', message: BEFORE_START });
 });
 
-test('起動後: 戻り値は凍結され、9つの関数だけを持つ', () => {
+test('起動後: 戻り値は凍結され、10の関数だけを持つ', () => {
   setUiScreenSize(1280, 720);
   const win = makeCentered(() => {});
   assert.equal(Object.isFrozen(win), true);
@@ -60,6 +60,7 @@ test('起動後: 戻り値は凍結され、9つの関数だけを持つ', () =>
     'addValue',
     'draw',
     'onPointer',
+    'onWheel',
   ]);
   for (const key of Object.keys(win)) {
     assert.equal(typeof win[key], 'function');
@@ -97,6 +98,20 @@ test('addButton で足したボタンが、戻り値の onPointer で反応す�
   click(win, 350, 260);
   assert.equal(onPress.count(), 1);
   assert.equal(onClose.count(), 0);
+});
+
+test('戻り値の onWheel がモデルへ渡り、ずれた先のボタンの onPress が呼ばれる', () => {
+  const win = makeCentered(() => {});
+  const pressed = [];
+  // 窓の内側の原点は (340, 248)。領域は幅 300・高さ 200、中のボタンは高さ 50 で y が 0・100・200・300。
+  const scroll = win.addScroll({ x: 0, y: 0, width: 300, height: 200 });
+  for (const y of [0, 100, 200, 300]) {
+    scroll.addButton({ x: 0, y, width: 100, height: 50, label: `B${y}`, onPress: () => pressed.push(y) });
+  }
+  // 100 ずらすと、中の y 100 のボタンが領域の先頭（画面の y 248〜298）に来る。
+  win.onWheel({ x: 350, y: 260, deltaY: 100 });
+  click(win, 350, 260);
+  assert.deepEqual(pressed, [100]);
 });
 
 test('addCheckbox・addSlider・addChoices で足した部品が、戻り値の onPointer で反応する', () => {

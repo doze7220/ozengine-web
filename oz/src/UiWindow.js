@@ -1,5 +1,5 @@
 /**
- * 責務: 1つの窓の設定の検証と保持、窓の形の計算、部品・タブの列・スクロールする領域の追加と並び、タブと visible による出し分け、ポインタの振り分け、押している最中に隠れた持ち主の押下の終わり、描くための情報（view）の組み立て。
+ * 責務: 1つの窓の設定の検証と保持、窓の形の計算、部品・タブの列・スクロールする領域の追加と並び、タブと visible による出し分け、ポインタとホイールの振り分け、押している最中に隠れた持ち主の押下の終わり、描くための情報（view）の組み立て。
  * Canvas の操作、タブの切り替え・スクロールの計算・タップとドラッグの区別の中身、部品ごとの押下の中身と値の計算、値の保存は行わず、UiSpec・UiMetrics・UiRect・UiButton（閉じるボタン）・UiPartKinds・UiTabs・UiScroll だけを import する。
  * write を呼ぶかの判断は部品に任せる。
  */
@@ -402,6 +402,31 @@ export class UiWindow {
           owner.pointerCancel();
         }
       }
+    }
+  }
+
+  /**
+   * ホイールを受けて、カーソルの下のいちばん上の出ているスクロールする領域を動かす。
+   * 押している最中（持ち主を覚えている間。持ち主が何でも）は何もしない。窓の内側の外（タイトルバー・窓の外）では何もしない（onClose は呼ばない）。
+   * deltaY が有限の 0 でない数でないときは何もしない。領域は後に足した方から見て、見える範囲に入っていて出ている（#isShown）最初の1つだけを動かす。
+   * その領域がスクロールできないときも、下の領域へは渡さない。領域の上に重なったほかの部品は見ない。
+   * visible が呼ばれるのは、カーソルが見える範囲に入っていて選ばれているタブの中の領域だけで、上から順に、出ている領域が見つかるまで。
+   * 窓や領域の中の部品の visible・label・read・enabled・onPress・write は呼ばず、値を変えず、窓を閉じない。
+   * @param {{x: number, y: number, deltaY: number}} wheel カーソルの論理座標と、回した量（論理座標の長さ。正で下）
+   * @returns {void}
+   */
+  onWheel({ x, y, deltaY }) {
+    if (this.#capture !== null) return;
+    if (!Number.isFinite(deltaY) || deltaY === 0) return;
+    if (!containsPoint(this.#contentRect, x, y)) return;
+    for (let i = this.#parts.length - 1; i >= 0; i--) {
+      const entry = this.#parts[i];
+      const part = entry.part;
+      if (part.kind !== 'scroll') continue;
+      if (!part.hitTest(x, y)) continue;
+      if (!this.#isShown(entry)) continue;
+      part.wheelBy(deltaY);
+      return;
     }
   }
 
