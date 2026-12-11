@@ -230,7 +230,7 @@ test/
         *   確かめ: 構文チェック、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残る）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
         *   JSDoc の記載漏れが無いことを確かめ、4章の「タスク3」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク4: 憲法 3章と `oz/README.md` の 5-2・7-3 の決まりの文をそろえる
+*   [x] タスク4: 憲法 3章と `oz/README.md` の 5-2・7-3 の決まりの文をそろえる
     *   **監査** : あり（変更先が憲法 3章と、ゲームの憲法に貼る `oz/README.md` 5-2・7-3 にまたがり、決まりそのものを変えるため）
     *   **対象ファイル** :
         *   `./PROJECT_CONSTITUTION.md` : 更新（3章「時間の受け渡し」に2文を足す）
@@ -300,7 +300,10 @@ test/
 
 ### タスク4: 憲法 3章と `oz/README.md` の 5-2・7-3 の決まりの文をそろえる
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_CONSTITUTION.md` 3章「時間の受け渡し」: 今の文の後に、2章「要件4」の2文（`Today.js` は日付を読むためにだけ `new Date()` を使ってよい、値は `Engine.today()` で返すだけで動き・待ち時間・経過時間に使わない）を足した。
+    *   `oz/README.md` 5-2「時間の受け渡し」: 今の文（経過時間は `dt` と `time` だけ・時間を取って動きに使わない）はそのまま、末尾に実の日付は `Engine.today()` で取る旨の1文（`oz/ENGINE_API.md` 11章への参照付き）を足した。7-3 の「時間の取得」の箇条の末尾に「（実の日付はエンジンの `Engine.today()` を使う。`oz/ENGINE_API.md` 11章）」を足した。使い方は書き写していない。ほかの節・表は変えていない。
+    *   確かめ: `node --test` の失敗は `test/FINGERPRINTS.test.js` の指紋の不一致のみ（README.md の指紋が加わった。タスク6で作り直す）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格（check: OK 35 ファイル、checkRepo: OK 149 ファイル）。
+    *   開発資料への影響なし。
 
 ### タスク5: `oz/README.md` 10章に 10-4「0.3.2 に置き換えるとき」を足す
 *   **作業内容** :
