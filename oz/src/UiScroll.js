@@ -42,7 +42,7 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @property {number} scrollY スクロールの位置（0 が上端）
  * @property {number} contentHeight 中身の高さ
  * @property {boolean} scrollable スクロールできるか
- * @property {boolean} dragging スクロールのドラッグ中か（中身をずらしているときと、つまみをずらしているとき。区別しない）
+ * @property {boolean} dragging スクロールのドラッグ中か（中身のドラッグが距離 20 を越えてから離すまでと、位置の表示の帯を押してから離すまで。つまみが動かせない高さでも真。区別しない）
  * @property {number} textSize 文字の大きさ
  */
 
@@ -56,7 +56,7 @@ import { UiScrollGesture } from './UiScrollGesture.js';
  * @property {UiRectangle} thumb つまみの矩形
  * @property {number} scrollY スクロールの位置
  * @property {number} contentHeight 中身の高さ
- * @property {boolean} dragging スクロールのドラッグ中か（中身をずらしているときと、つまみをずらしているとき。区別しない）
+ * @property {boolean} dragging スクロールのドラッグ中か（中身のドラッグが距離 20 を越えてから離すまでと、位置の表示の帯を押してから離すまで。つまみが動かせない高さでも真。区別しない）
  */
 
 /**
