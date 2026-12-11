@@ -1,7 +1,6 @@
 /**
- * 責務: 土台の開発用パネルの項目（「基本」に足す部品、タブ「情報」の中身）と、レイヤー名を指定した開き方。
- * 窓と「基本」は devPanel.js が持つ。
- * Storage は直接扱わない（保存が要るときは soundSettings.js の関数を呼ぶ）。
+ * 責務: 土台の開発用パネルの項目（「基本」に足す部品、タブ「情報」、タブ「カテゴリ」の追加）と窓の大きさ、レイヤー名を指定した開き方。
+ * 窓と「基本」は devPanel.js、「カテゴリ」の中身は playDevPanelCategory.js が持つ。Storage は直接扱わない。
  */
 /* ozengine sample */
 import { Engine, Sound } from 'oz';
@@ -10,9 +9,15 @@ import { openDevPanel, fpsText } from './devPanel.js';
 import { resetSlow } from './slow.js';
 import { isMuted } from './soundSettings.js';
 import { fpsStatusText } from './fps.js';
+import { buildCategoryTab } from './playDevPanelCategory.js';
 
 /** 窓を描くレイヤー名 */
 const PANEL_LAYER = LAYER.ui;
+
+/** 窓の幅（タブ「カテゴリ」の重ねた領域に収まる広さ。論理解像度 1280 × 720 に収まる） */
+const PANEL_WIDTH = 900;
+/** 窓の高さ（タイトルバーを含む） */
+const PANEL_HEIGHT = 700;
 
 /** 行の間隔（部品の高さ 88 と間 12） */
 const ROW_STEP = 100;
@@ -25,6 +30,7 @@ const INFO_MARGIN = 36;
 
 /** 文言 */
 const LABEL_INFO = '情報';
+const LABEL_CATEGORY = 'カテゴリ';
 const LABEL_RESET_SLOW = '等速に戻す';
 const LABEL_FPS = 'FPS';
 const LABEL_FPS_STATUS = 'FPS の表示';
@@ -90,7 +96,7 @@ function buildInfoTab(tab, rect, screen) {
 
 /**
  * 開発用パネルを開く（今の画面の上に積む。窓を閉じるとプレイ画面に戻る）。
- * 雛形の「基本」に、「等速に戻す」のボタンとタブ「情報」を足す。開発モードでなければ何も起きない。
+ * 雛形の「基本」に、「等速に戻す」のボタンとタブ「情報」「カテゴリ」を足す。窓は 900 × 700。開発モードでなければ何も起きない。
  * @param {{ width: number, height: number }} screen 画面の大きさ（論理解像度。「画面の大きさ」の表示に使う）
  * @returns {void}
  */
@@ -98,6 +104,11 @@ export function openPlayDevPanel(screen) {
   openDevPanel({
     layer: PANEL_LAYER,
     addParts: (area, start) => area.addButton({ ...start, label: LABEL_RESET_SLOW, onPress: resetSlow }),
-    tabs: [{ label: LABEL_INFO, build: (tab, rect) => buildInfoTab(tab, rect, screen) }],
+    tabs: [
+      { label: LABEL_INFO, build: (tab, rect) => buildInfoTab(tab, rect, screen) },
+      { label: LABEL_CATEGORY, build: buildCategoryTab },
+    ],
+    width: PANEL_WIDTH,
+    height: PANEL_HEIGHT,
   });
 }
