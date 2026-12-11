@@ -312,7 +312,7 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
         *   写しての確かめ（REQ のテストプレイ2）: リポジトリの外に一時フォルダを作り（`mktemp -d`）、`index.html`・`oz/`・`js/`・`assets/`・`tools/check.mjs` だけを写して `node tools/check.mjs` が `check: OK` になることを確かめる。続けて、写した `js/main.js` に `oz/src/` を直接 import する行を1行足し、その行が `importの向き` の違反として出ること（終了コード 1）を確かめる。足した行を消してから、手順書 6-2 の手順2・3・5のコマンドを一時フォルダで実行して見本を消し、もう一度 `node tools/check.mjs` が合格することを確かめる（タスク8の 6-5 の根拠）。終わったら一時フォルダを消す。結果を4章に書く。
         *   JSDoc の漏れを確かめ、4章に記録する。開発資料に影響があれば2章へ追記する。
 
-*   [ ] タスク6: 入口 `oz/README.md` を作る
+*   [x] タスク6: 入口 `oz/README.md` を作る
     *   **監査** : あり（7章の検査の設定が、タスク2〜5の表の形・標準の決まりと食い違わないかを見る）
     *   **対象ファイル** :
         *   `./oz/README.md` : 新規
@@ -417,7 +417,13 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 
 ### タスク6: 入口 `oz/README.md` を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/README.md` を新規作成（2章「要件1」の見出し 1〜11章のとおり。`GAME_RULES.md`・`settings.example.json`・`NEW_GAME_GUIDE.md` の該当章から移し、手順書は変えていない）。5-2 は「5-2 の文面の直し方」のとおりに直した囲み（4つのバッククォート）。10-3（0.3.1）に REQ 要件1 の4点と、指紋一覧・公開 API・先に行う版を書いた。README から手順書の章は参照せず、1章で手順書（`_doc/newgame/NEW_GAME_GUIDE.md`）を1か所だけ案内した。`oz/ENGINE_API.md` と分冊の中身は書き写していない（章・節の案内だけ）。9-8 の「9-5 と同じ形」は 9-2 への参照に、9-6 の「GAME_RULES の この文面の使い方」は 5-1 への参照に書き換えた。
+    *   申し送りの反映: 7-2 の `NAMES` に `allowLiterals` が必須の中身で、使わないなら空の配列 `[]` を書くと明記した。7-1 に、土台の `tools/check.mjs` の先頭のコメントが ozengine-web と `tools/checkRepo.mjs`（ゲームには写さない）に触れ、写した先に無いファイルを指すがそのままでよい（ゲームの流れで直してよい）ことを1文で書いた。
+    *   7-1 の最小のコード例を、リポジトリの外の `mktemp -d` の一時フォルダ（`oz/tools/`・例の `tools/check.mjs`・最小の `js/main.js`・`index.html`）で実際に動かした: `check: OK（2 ファイル）`、終了コード 0。`js/main.js` に `../oz/src/X.js` の import を足すと `importの向き` の違反（終了コード 1）。一時フォルダは削除済み。
+    *   `oz/FINGERPRINTS.txt` を作り直した（`README.md` の行が入った）。`node --test` 833 件 fail 0、`node tools/check.mjs` は `check: OK（35 ファイル）`、`node tools/checkRepo.mjs` は `checkRepo: OK（146 ファイル）`。
+    *   開発資料の更新予定への追記は不要（2章に既に書いてある内容どおり）。
+    *   監査修正1: 10-3 の順4を「土台の `js/` を元にして検査のスクリプトを持たないゲームは土台の最新の `tools/check.mjs` を写す／土台をもとにしないゲームは7-1の最小の形」に直した。7-2 `SOURCE_ROOTS`・7-3「検査の対象」に `.`・空文字も入れられない（`Error`）ことを足し、7-2 `HEAD` を「ソースと HTML（ルートの HTML は `scope` に `*.html` などを入れたとき）」に直した。
+    *   監査修正2: 10-3 の順4の表に `DOC_FILES`（ゲームの開発資料の大きさ）を足し（`js/` と開発資料に合わせる）、写すときに「（読む許可を求められたら、許可してよい）」を添え、期待する結果に「違反が出たら直す REQ をゲームの流れで作る（0.3.0 までの土台は検査のスクリプトを持たず、標準の決まりは表で外せない）／自前の検査のスクリプトを持つゲームは置き換える REQ ができる」を足した。指紋一覧を作り直し、`node --test` 833 件 fail 0、`check: OK（35 ファイル）`・`checkRepo: OK（146 ファイル）`。
 
 ### タスク7: エンジンの資料の入口の記述と版をそろえる（`ENGINE_API.md` の冒頭・憲法3章・ルートの README・`VERSION`）
 *   **作業内容** :
@@ -444,3 +450,4 @@ import の向き（検査の表 `DEPENDENCIES` と開発資料1章を同じ形�
 * **タスク3の判断**: `DENIED_IMPORTS` の違反の中身は `message` を括弧で添える形にした（拒否の行の `message` は呼ぶ側の文）。`checkFiles` の JSDoc に「表の検査で Error を投げる」ことは型の説明（`Rules`）に書き、関数側の `@throws` は付けていない（目視確認の候補）。`oz/tools/checkRunner.mjs` の表の検査は `DEPENDENCIES` などの中身の型までは見ない（項目名だけ）。
 * **タスク4の判断**: `oz/**` の語の検査が `checkGame.mjs` 自身に当たるため、`PATTERNS` のキーは語そのものを避け `storage`・`soundTime` とした（監査指摘で文字列キー＋添字の形から変更。すべて通常のプロパティで引け、添字で引く必要は無い）。`withStandardRules` の `HTML_FORBIDDEN_REFS`・`DENIED_IMPORTS`・`FORBIDDEN_TOKENS` はゲームの表の項目の前に足す。
 * **タスク5の判断**: `test/check.test.js` の補助 `checkFiles` は、同じパス・行では土台の検査の違反を先に並べる（添字で安定に並べ直す）。今のテストの期待値はそのまま通った。`tools/check.mjs` は末尾の `runGameCheckIfDirect(import.meta.url, RULES)` を `if` なしで呼ぶ（直接実行のときだけ動く判定は `oz/tools/checkGame.mjs` 側）。`tools/checkRepo.mjs` の `REPO_RULES` の URL の読み取りの行は `oz/**`・`allowedIn: []`（今の表で `oz/` に許す先は無かったため）。
+* **タスク6の判断**: README 8章・11章は、見出しの構成（2章「要件1」）に小見出しが無いので、手順書の5-1〜5-9・10-1〜10-5 を太字の見出しにして移した。7-3 の「文面の項との対応」の表は、設定・照合が守る項（編集禁止・内部を読む禁止）と、検査が無い項も行にした。9-5（3D の層）は手順表の順2 の4つの案内を、27章の節名だけにして残した。目視確認の候補: 5-2 の囲みの文面が 2章「5-2 の文面の直し方」の各項に合っているか、10-3 の順4（土台の最新の `tools/check.mjs` を元にする書き方）。
