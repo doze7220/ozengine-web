@@ -217,7 +217,7 @@ test/
         *   確かめ: 構文チェック、`node --test`（`test/FINGERPRINTS.test.js` の指紋の不一致の失敗だけが残り、`test/Today.test.js` を含むほかは失敗しない）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格。`Today.js` の `new Date()` がタスク1の行で合格になること）。
         *   JSDoc の記載漏れが無いことを確かめ、4章の「タスク2」に記録する。開発資料に影響があれば2章の更新予定へ追記する。
 
-*   [ ] タスク3: `Engine.today()` を足し、`oz/ENGINE_API.md` の1章・11章を書く
+*   [x] タスク3: `Engine.today()` を足し、`oz/ENGINE_API.md` の1章・11章を書く
     *   **監査** : あり（`Engine` の操作の追加・公開APIと資料の同時更新）
     *   **対象ファイル** :
         *   `./oz/src/Engine.js` : 更新（import、`today()`、先頭の責務定義）
@@ -292,7 +292,11 @@ test/
 
 ### タスク3: `Engine.today()` を足し、`oz/ENGINE_API.md` の1章・11章を書く
 *   **作業内容** :
-    *   (未記入)
+    *   `oz/src/Engine.js`: `import { readToday } from './Today.js';` を足し、`virtualPadState` の後に `today()`（`return readToday();` だけ。起動の確かめなし）を JSDoc 付きで足した。先頭の責務定義は3行のまま、「今日の日付の読み取り」と「日付の読み取りの中身は持たず」を足した。
+    *   `test/Engine.today.test.js` を新規作成（起動前に投げない、readToday の前後との deepEqual（委譲）、凍結・3キー・呼ぶたびに別オブジェクト）。補助関数 `isDeepEqual` に JSDoc を付けた。`Engine.start` は呼んでいない。
+    *   `oz/ENGINE_API.md`: 1章の `Engine` の箇条に「今日の日付の読み取り（11章）」を足し、11章の末尾に `### 今日の日付（\`Engine.today()\`）` の節（戻り値の表・読み取り専用・呼べる時期・地方時・動きに使わない・差し替え口なし・日付計算はゲーム側・例1つ）を足した。章番号と「7つ」、`oz/index.js` は変えていない。
+    *   確かめ: 変更した `.js` の構文チェック OK。`node --test` は tests 845 / pass 842 / fail 3（失敗は `test/FINGERPRINTS.test.js` の指紋の不一致3件のみ。タスク6で作り直す）。`node tools/check.mjs && node tools/checkRepo.mjs` 合格。
+    *   JSDoc の記載漏れなし。開発資料への影響なし。
 
 ### タスク4: 憲法 3章と `oz/README.md` の 5-2・7-3 の決まりの文をそろえる
 *   **作業内容** :
