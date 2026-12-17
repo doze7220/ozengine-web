@@ -460,7 +460,7 @@ OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプ
         *   版を上げた後に指紋一覧を作り直す。
         *   確かめ: `test/FINGERPRINTS.test.js` の構文チェックと、差分がコメントの1行だけであること、JSDoc の記載漏れが無いこと、`node --test`（863 件、`fail 0`）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。
 
-*   [ ] タスク6: 仕上がりを確かめる
+*   [x] タスク6: 仕上がりを確かめる
     *   **監査** : なし（確かめと記録。直すのは、確かめで見つかった誤りだけ）
     *   **対象ファイル** :
         *   見つかった誤りがあるときだけ `./oz/README.md`・`./oz/SETUP.md`・`./oz/CHECK.md`・`./_doc/newgame/NEW_GAME_GUIDE.md` : 更新（`oz/` を直したら `./oz/FINGERPRINTS.txt` を作り直す）
@@ -515,7 +515,13 @@ OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプ
 
 ### タスク6: 仕上がりを確かめる
 *   **作業内容** :
-    *   （未実施）
+    *   見つかった誤りを1つ直した: `oz/CHECK.md` 2章の `SOURCE_ROOTS` の行の「書き換わっていないことは`oz/SETUP.md`」を「ことは `oz/SETUP.md`」にした（バッククォートの前の空白）。指紋一覧を作り直した。ほかに誤りは見つからなかった。
+    *   字数（CR を除く）: `oz/README.md` 33,442 → 3,083（5,000 字以内）。新しく `oz/SETUP.md` 16,365・`oz/CHECK.md` 8,199（修正後）。手順書 29,147 → 28,178。
+    *   憲法に貼る文面の囲み（`oz/SETUP.md` L100〜115）に `[0-9]+章`・`[0-9]+-[0-9]+` は無い。項は14。
+    *   3つの資料・手順書・開発資料が指す「」の節の名前と章番号を、スクリプト（スクラッチパッド）で見出しと突き合わせ、残りは目視で行き先を読んだ。すべて実在した（`oz/ENGINE_API.md` 1・2・11章、`oz/ENGINE_API_THREE.md` 27章とその節、手順書の自分の章・節の番号を含む）。
+    *   元 `oz/README.md` の囲みのコード6つ（json・js・bash×4）を機械的に比べた。違いは元 L423 の `WindowScene.js` の `diff` が無いこと（対応表34）だけ。元 L361 の引用の文はそのまま、新たに足した6-4の1つめの引用（計画どおり）がある。設定の確かめ方の表の5行は完全一致。`git diff` は元 9-4 に `oz/SETUP.md oz/CHECK.md` が足されている。
+    *   対応表43行の行き先を、新しい `oz/README.md`・`oz/SETUP.md`・`oz/CHECK.md` を全文読み、手順書の該当の節（7-1「取り込んだ後」、5-4 など）を開いて確かめた。「消す」行（25・28〜30・33・34・35・39・41）の語（約 2MB・`integerScale` の注意・`WindowScene.js`・0.2.0〜0.3.2 の注意など）が資料に残っていないことを検索で確かめた。抜けは無い。
+    *   リポジトリのルートで `oz/SETUP.md` 5章のコマンドを実行し `OK: oz/ matches FINGERPRINTS.txt`。`node --test` 863 件・`fail 0`、`node tools/check.mjs && node tools/checkRepo.mjs` 合格。`git diff 30718b4 --stat -- oz/src oz/three oz/index.js oz/tools` は空。
 
 ### タスク7: 開発資料の更新予定を確認し、開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
