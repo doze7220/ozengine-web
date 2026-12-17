@@ -473,7 +473,7 @@ OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプ
         *   `oz/SETUP.md` 5章の指紋の照合のコマンドを、リポジトリのルートで実行して `OK: oz/ matches FINGERPRINTS.txt` と出る。
         *   `node --test`（863 件、`fail 0`）、`node tools/check.mjs && node tools/checkRepo.mjs`（合格）。`git diff 30718b4 --stat -- oz/src oz/three oz/index.js oz/tools` が空である。
 
-*   [ ] タスク7: 開発資料の更新予定を確認し、開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
+*   [x] タスク7: 開発資料の更新予定を確認し、開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
     *   **監査** : なし（決めてある2行を図に足すだけ）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（このタスクだけ、開発資料の書き換えを許す）
@@ -525,7 +525,8 @@ OZ Engine のリポジトリで `oz/` が直されたときに、ゲームのプ
 
 ### タスク7: 開発資料の更新予定を確認し、開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
-    *   （未実施）
+    *   2章「開発資料の更新予定」を確かめた（各タスクの追記は無かった）。`PROJECT_ARCHITECTURE.md` 1章「層の地図」のフォルダの図の `README.md` の行の次に、`SETUP.md`・`CHECK.md` の2行を、コメントの開始位置を前後の行にそろえて足した。ほかは変えていない（3章「エンジンの使い方は…」はそのまま）。
+    *   確かめ: `node tools/check.mjs && node tools/checkRepo.mjs` 合格（開発資料の大きさの検査を含む）、`node --test` 863 件 `fail 0`。
 
 ## 5. 懸念事項・要確認ポイント
 * タスク2: 旧番号が残るのは `oz/SETUP.md` の 3-2 の囲みの中だけ（`10章`・`11章`・`23章` など）で、直すのはタスク3である。`oz/SETUP.md` 6-5 の `git show 30718b4:oz/README.md` は、コミット 30718b4 が履歴に残っていることが前提。

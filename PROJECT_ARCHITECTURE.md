@@ -23,6 +23,8 @@ ozengine-web/
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── README.md           # oz/ の入口の資料
+│   ├── SETUP.md            # 導入と更新の手順（導入・更新・3D の使い始めのときだけ読む）
+│   ├── CHECK.md            # 決まりの検査の表の書き方（表を作る・直すときだけ読む）
 │   ├── ENGINE_API.md
 │   ├── ENGINE_API_UI.md
 │   ├── ENGINE_API_THREE.md
