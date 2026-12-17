@@ -63,6 +63,12 @@
 3. `COWORK_STATUS.md`を3章の基準でスリムアップし、詳細を`COWORK_STATUS_CLOSED.md`へ退避する。
 4. 変更ファイルをコミットする（コミットメッセージ例：`docs: phase cleanup and status defragmentation`）。**GitHubへのpushは発注者（人間）が行う。**
 
+**単発の Interrupt / Survey だけを片付けるとき**
+DIR を作る前に単発の Interrupt / Survey が残っていると、リード設計のセッションが警告する（警告だけで、残したまま進めてもよい）。片付けるときは、発注者が新しいセッションを開いて次のように伝える。途中の作業（4章 1 の「まだ完了していないもの」）は残す。
+```
+スキル oz-req-session の役割（現場設計）で、残っている単発の Interrupt / Survey を片付けてください。REQ は作らず、`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 5章の1・3・4だけを行ってください。
+```
+
 ---
 
 ### 6. 懸念事項
