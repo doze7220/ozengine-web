@@ -15,7 +15,7 @@
 * `oz/VERSION` は 0.3.5（2026-12-18）。自動テストは 863 件。エンジンの資料は、入口が `oz/README.md`、導入と更新が `oz/SETUP.md`、決まりの検査が `oz/CHECK.md`。
 * バトリティアの `oz/` は 0.3.3。
 * FANQ CITY AROUND の `oz/` は 0.3.3。0.3.3 の残りは、検査の表に `FORBIDDEN_LITERALS`（キーの値は `js/keymap.js` の外に書かない）と `HTML_ALLOWED_REFS`（`index.html` の参照先）を書くこと。前の自前の検査とは正規表現の旗の扱い・違反の数え方・見るリテラルの範囲が違うことがあるので、結果の差を FANQ 側で確かめる。
-* OZ Vector Editor の連絡票 `_doc/BRIDGE_FROM_VECTOREDITOR.md`（未追跡）は、2026-12-18 の分まで対応済み（記録は `_doc/COWORK_STATUS_CLOSED.md`）。ファイルは残してある。
+* OZ Vector Editor の連絡票 `_doc/BRIDGE_FROM_VECTOREDITOR.md`（未追跡）は、2026-12-18 の分まで対応済み（記録は `_doc/COWORK_STATUS_CLOSED.md`）。ファイルは 2026-12-18 に消した。
 * FANQ の 3D の層の拡張（3D の層に焼き付けを貼る、カメラを回す）は、今すぐは対応しない（2026-12-14 発注者の判断）。望む動きは `_doc/PROJECT_MILESTONE.md` の FANQ の節に書き写し、連絡票 `_doc/BRIDGE_FROM_FANQ.md` は 2026-12-18 に消した。
 
 ---
