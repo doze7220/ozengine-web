@@ -791,14 +791,16 @@ class PlayScene extends Scene {
 エディタで描けない絵を手で書く場合も、既定の export で `draw(ctx)` を持つ形（`export default { draw }`）にする。`format` などのデータのキーは持たなくてよい。手で書いてよい条件は、プロジェクトの憲法に従う。
 
 ### 組み立て用のJS
-名前の頭に `_` を付けたJS（例 `_hero.js`）は、パーツのスプライトJSを組み立てる。スプライトJSは外部依存のない1ファイルとするが、組み立て用のJSは例外として、同じ `assets/sprites/` にあるパーツのスプライトJSを相対パス（`./body.js` など）で `import` してよい。エンジン（`oz`）・`js/`・`assets/sprites/` の外のファイルは `import` しない。
+名前の頭に `+` を付けたJS（例 `+hero.js`）は、パーツのスプライトJSを組み立てる。スプライトJSは外部依存のない1ファイルとするが、組み立て用のJSは例外として、同じ `assets/sprites/` にあるパーツのスプライトJSを相対パス（`./body.js` など）で `import` してよい。エンジン（`oz`）・`js/`・`assets/sprites/` の外のファイルは `import` しない。
 
 * 既定の export で `draw(ctx)` を持つ点は同じである。配置は「座標と配置」を参照。
-* エディタのアニメーションの機能で書き出す想定で、存在せず、エンジンにも専用の読み込みはない。
+* OZ Vector Editor のキャラクターエディタが書き出す。エンジンに専用の読み込みは要らない。スプライトJSと同じく、利用側が `import` して `draw(ctx)` を呼ぶ。
+* 利用側が読んでよいキーは、スプライトJSと同じく `draw(ctx)` と `bounds` だけである。ほかのキー（`format`・`formatVersion`・`parts` など）は読まない。
+* `bounds` は、キャンバスキャッシュ（25章）の範囲としてそのまま渡せる。描くパーツが1つも無いときは `bounds` が `null` になる。
 * 時間の引数（`draw(ctx, t)` など）を足すかどうかは、そのときに決める。
 
 ### 形式の記載箇所
-スプライトJSの形式は、OZ Vector Editor のリポジトリ（ローカル `D:\ozlab\ozvectoreditor`）のソースのコメントに書かれている。既定の export に入るデータのキー・描画要素の形・`bounds` の約束は `js/io/SpriteSerializer.js`、`draw` の中身と利用側の使い方の例は `js/io/CodeExporter.js` にある。本章は形式を書き写さず、エンジンを使う側の約束だけを書く。
+スプライトJSの形式は、OZ Vector Editor のリポジトリ（ローカル `D:\ozlab\ozvectoreditor`）のソースのコメントに書かれている。既定の export に入るデータのキー・描画要素の形・`bounds` の約束は `js/io/SpriteSerializer.js`、`draw` の中身と利用側の使い方の例は `js/io/CodeExporter.js` にある。キャラクターファイル（組み立て用のJS）の形式は、同じリポジトリの `js/io/CharacterModuleExporter.js` にある。本章は形式を書き写さず、エンジンを使う側の約束だけを書く。
 
 ## 24. バーチャルパッド
 
