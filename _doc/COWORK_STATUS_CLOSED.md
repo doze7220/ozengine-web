@@ -358,3 +358,6 @@ Phase 11 の保留で Phase のクローズが無く、Interrupt の記録がた
 * OZ Vector Editor のキャラクターエディタが、組み立て用のJSを `+〈名前〉.js` で書き出すようになった（連絡票 `_doc/BRIDGE_FROM_VECTOREDITOR.md` の 2026-12-18）。印は、GitHub Pages の標準の公開で `_` で始まるファイルが公開されないため `+` になった。`oz/ENGINE_API.md` 23章「組み立て用のJS」の印と例を `+` にし、キャラクターエディタが書き出すこと、読んでよいキーは `draw(ctx)` と `bounds` だけであること、描くパーツが無いと `bounds` が `null` であることを書いた。「形式の記載箇所」に `js/io/CharacterModuleExporter.js` を足した。`_doc/PROJECT_MILESTONE.md`（アニメーションの印は `@` の見込み、未決定）と `COWORK_STATUS.md` の印も直した。ほかに `_` の印の記載は無かった。`oz/VERSION` を 0.3.5 にし、指紋一覧を作り直した。エンジンのコードは変えていない。自動テストは 863 件（REQ: `./_log/req/261218_1831_Interrupt_組み立て用のJSの名前の頭の印を+にする.md`、RES: `./_log/res/261218_1831_RES_Interrupt_組み立て用のJSの名前の頭の印を+にする.md`）。
 * `oz/SETUP.md` 6-5 に 0.3.5 の注意は書かなかった。違いは資料だけで、バトリティア・FANQ には印の付いたファイルも記載も無く、置き換えで行うことが無いため。
 * 同じ日の連絡票の開いた線の塗り（書き出し形式の版 8）は、エンジンが `formatVersion` を読まないので、資料もコードも直していない。
+
+#### 単発の Interrupt の片付け（2026-12-18、発注者の判断）
+* Interrupt 261218_1831（REQ と、その RES）を `closed/` へ移した。全タスクが完了している。Phase 11 の DIR は始めていないので `_log/dir/` に残した。
