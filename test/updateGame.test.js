@@ -14,6 +14,9 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEMP_NAME, removeTree, run } from '../tools/updateGame.mjs';
 
+/** ふだんの実行で遅いテストを省く理由。 */
+const SLOW_SKIP = '遅いテスト。node tools/testSlow.mjs で動かす';
+
 /** 見本のファイルの中身に入れる目印（出力に出てはならない）。 */
 const MARK = 'SECRET-MARK';
 
@@ -31,6 +34,63 @@ let env = {};
 
 /** 作った見本の数（フォルダ名に使う）。 */
 let cases = 0;
+
+/** 環境変数 OZ_SLOW_TESTS で指定された、この実行で動かす組（指定が無ければ null）。 */
+const group = readGroup(process.env.OZ_SLOW_TESTS);
+
+/** 登録したテストの数（組への振り分けに使う）。 */
+let registered = 0;
+
+/**
+ * 環境変数 OZ_SLOW_TESTS の値を読む。
+ * @param {string|undefined} value 値（無い・空か、`k/N`（1 ≦ k ≦ N））
+ * @returns {{index: number, count: number}|null} 動かす組（k と N）。無い・空なら null
+ * @throws {Error} ほかの形の値のとき（黙って全部省かない）
+ */
+function readGroup(value) {
+  if (!value) return null;
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(value);
+  if (!match || Number(match[1]) > Number(match[2])) {
+    throw new Error(`OZ_SLOW_TESTS は k/N（1 ≦ k ≦ N）の形で指定する: ${value}`);
+  }
+  return { index: Number(match[1]), count: Number(match[2]) };
+}
+
+/**
+ * テストを1件登録する。このファイルのテストは、`test` を直接呼ばず、`fastTest` か `slowTest` で登録する。
+ * 組の指定が無ければ遅いテストを省き、指定があれば速い・遅いに関わらず登録した順に N 組へ振り分けて k 組目だけを動かす。
+ * @param {boolean} slow 遅いテストか
+ * @param {string} name テストの名前
+ * @param {() => void} fn テストの中身
+ */
+function addTest(slow, name, fn) {
+  const order = registered++;
+  let skip = false;
+  if (group) {
+    if (order % group.count !== group.index - 1) skip = '別の組のテスト';
+  } else if (slow) {
+    skip = SLOW_SKIP;
+  }
+  test(name, { skip }, fn);
+}
+
+/**
+ * ふだんの `node --test` でも動かすテストを登録する。
+ * @param {string} name テストの名前
+ * @param {() => void} fn テストの中身
+ */
+function fastTest(name, fn) {
+  addTest(false, name, fn);
+}
+
+/**
+ * git を何度も動かすので、ふだんは省き、`node tools/testSlow.mjs` で動かすテストを登録する。
+ * @param {string} name テストの名前
+ * @param {() => void} fn テストの中身
+ */
+function slowTest(name, fn) {
+  addTest(true, name, fn);
+}
 
 /**
  * 見本のリポジトリで git を実行する。必ず `-C <一時フォルダ>` を付ける。
@@ -306,7 +366,7 @@ const BLOCKING = [
 ];
 
 for (const [name, itemName, arrange] of BLOCKING) {
-  test(`置き換えに進まない: ${name}`, () => {
+  slowTest(`置き換えに進まない: ${name}`, () => {
     const c = makeCase();
     arrange(c);
     const beforeState = state(c.game);
@@ -318,7 +378,7 @@ for (const [name, itemName, arrange] of BLOCKING) {
   });
 }
 
-test('当てはまるものが2つ以上あるとき、全部が一覧に出る', () => {
+slowTest('当てはまるものが2つ以上あるとき、全部が一覧に出る', () => {
   const c = makeCase();
   touch(join(c.engine, 'oz', 'index.js'));
   write(join(c.game, 'note.txt'), `${MARK}\n`);
@@ -372,7 +432,7 @@ const BAD_FOLDERS = [
 ];
 
 for (const [name, reason, arrange] of BAD_FOLDERS) {
-  test(`フォルダの確かめで止まる: ${name}`, () => {
+  fastTest(`フォルダの確かめで止まる: ${name}`, () => {
     const c = makeCase();
     const folder = arrange(c);
     const beforeFiles = snapshot(c.base);
@@ -384,7 +444,7 @@ for (const [name, reason, arrange] of BAD_FOLDERS) {
   });
 }
 
-/** 確かめられなかったとして止まる場面（名前、項目、理由の一部、作り方。作り方は ctx に足す項目を返せる）。 */
+/** 確かめられなかったとして止まる場面（名前、項目、理由の一部、作り方、テストの登録。作り方は ctx に足す項目を返せる。登録が無ければ遅いテスト）。 */
 const UNVERIFIABLE = [
   ['エンジンの origin が無い', '[エンジン] origin より古い', 'fetch に失敗した', (c) => {
     renameSync(join(c.base, 'engine-origin.git'), join(c.base, 'gone.git'));
@@ -399,11 +459,11 @@ const UNVERIFIABLE = [
   ['detached HEAD', '[エンジン] origin より古い', 'detached HEAD', (c) => {
     git(c.engine, 'update-ref', '--no-deref', 'HEAD', git(c.engine, 'rev-parse', 'HEAD').trim());
   }],
-  ['git を実行できない', GAME_CHANGES, 'git を実行できない', () => ({ git: 'oz-no-such-git' })],
+  ['git を実行できない', GAME_CHANGES, 'git を実行できない', () => ({ git: 'oz-no-such-git' }), fastTest],
 ];
 
-for (const [name, itemName, reason, arrange] of UNVERIFIABLE) {
-  test(`確かめられないときは止まる: ${name}`, () => {
+for (const [name, itemName, reason, arrange, register = slowTest] of UNVERIFIABLE) {
+  register(`確かめられないときは止まる: ${name}`, () => {
     const c = makeCase();
     const extra = arrange(c) ?? {};
     const beforeState = state(c.game);
@@ -415,7 +475,7 @@ for (const [name, itemName, reason, arrange] of UNVERIFIABLE) {
   });
 }
 
-test('プッシュしていないコミットだけなら止まらず、件数が出る', () => {
+slowTest('プッシュしていないコミットだけなら止まらず、件数が出る', () => {
   const c = makeCase();
   for (const dir of [c.engine, c.game]) {
     write(join(dir, 'local.txt'), 'local\n');
@@ -426,7 +486,7 @@ test('プッシュしていないコミットだけなら止まらず、件数�
   assertOutput(result, '[エンジン] プッシュしていないコミット: 1 件', '[ゲーム] プッシュしていないコミット: 1 件', '結果: 置き換えた');
 });
 
-test('エンジンの oz/ の外の変更と、ゲームの oz/ の外の無視されるファイルでは止まらない', () => {
+slowTest('エンジンの oz/ の外の変更と、ゲームの oz/ の外の無視されるファイルでは止まらない', () => {
   const c = makeCase();
   touch(join(c.engine, 'docs.txt'));
   write(join(c.engine, 'untracked.md'), `${MARK}\n`);
@@ -436,7 +496,7 @@ test('エンジンの oz/ の外の変更と、ゲームの oz/ の外の無視�
   assert.ok(existsSync(join(c.game, 'js', 'debug.log')));
 });
 
-test('置き換え: 元と同じ中身になり、ほかは変わらない。直後は「要らない」', () => {
+slowTest('置き換え: 元と同じ中身になり、ほかは変わらない。直後は「要らない」', () => {
   const c = makeCase();
   const beforeState = state(c.game);
   const result = update(c);
@@ -461,7 +521,7 @@ test('置き換え: 元と同じ中身になり、ほかは変わらない。直
   assert.deepEqual(state(c.game), replaced);
 });
 
-test('版が同じで中身だけが違うときは、そのことが出る', () => {
+slowTest('版が同じで中身だけが違うときは、そのことが出る', () => {
   const c = makeCase();
   write(join(c.oz, 'VERSION'), '0.4.1\n');
   writeList(c.oz);
@@ -471,7 +531,7 @@ test('版が同じで中身だけが違うときは、そのことが出る', ()
   assert.equal(result.lines.at(-1), '結果: 置き換えた。版 0.4.1 のまま（中身だけが変わった）。照合: OK');
 });
 
-test('コミット済みの改変があるときは、置き換えて、合わなかったパスを知らせる', () => {
+slowTest('コミット済みの改変があるときは、置き換えて、合わなかったパスを知らせる', () => {
   const c = makeCase();
   touch(join(c.oz, 'index.js'));
   publish(c.game);
@@ -481,7 +541,7 @@ test('コミット済みの改変があるときは、置き換えて、合わ�
   assert.deepEqual(snapshot(c.oz), snapshot(join(c.engine, 'oz')));
 });
 
-test('一覧が元と同じでも照合が NG なら「進める」', () => {
+slowTest('一覧が元と同じでも照合が NG なら「進める」', () => {
   const c = makeCase();
   assert.equal(update(c).code, 0);
   touch(join(c.oz, 'index.js'));
@@ -552,7 +612,7 @@ const FAILURES = [
 ];
 
 for (const [name, makeOps, expected] of FAILURES) {
-  test(`途中の失敗で前の oz/ が残る: ${name}`, () => {
+  slowTest(`途中の失敗で前の oz/ が残る: ${name}`, () => {
     const c = makeCase();
     const beforeState = state(c.game);
     const result = update(c, { ops: makeOps() });
@@ -562,7 +622,7 @@ for (const [name, makeOps, expected] of FAILURES) {
   });
 }
 
-test('名前の変更は、決まった code のとき10回まで試す', () => {
+slowTest('名前の変更は、決まった code のとき10回まで試す', () => {
   const c = makeCase();
   const tried = [];
   update(c, { ops: { rename: busyRename(['oz>old'], tried) } });
@@ -576,7 +636,7 @@ const STRANDED = [
 ];
 
 for (const [name, makeRename, reason] of STRANDED) {
-  test(`戻せないときは old を残して戻し方を出す: ${name}`, () => {
+  slowTest(`戻せないときは old を残して戻し方を出す: ${name}`, () => {
     const c = makeCase();
     const previous = snapshot(c.oz);
     const result = update(c, { ops: { rename: makeRename() } });
@@ -586,7 +646,7 @@ for (const [name, makeRename, reason] of STRANDED) {
   });
 }
 
-test('置き換えた後に一時フォルダを消せないときは、成功としてパスを出す', () => {
+slowTest('置き換えた後に一時フォルダを消せないときは、成功としてパスを出す', () => {
   const c = makeCase();
   const result = update(c, { ops: { removeTree: failingRemove } });
   assert.equal(result.code, 0, result.out);
@@ -595,7 +655,7 @@ test('置き換えた後に一時フォルダを消せないときは、成功�
   assert.deepEqual(snapshot(c.oz), snapshot(join(c.engine, 'oz')));
 });
 
-test('コピーした後の照合の失敗の後に一時フォルダも消せないときも、元の理由が出る', () => {
+slowTest('コピーした後の照合の失敗の後に一時フォルダも消せないときも、元の理由が出る', () => {
   const c = makeCase();
   const previous = snapshot(c.oz);
   const result = update(c, { ops: { copyFile: brokenCopy('index.js'), removeTree: failingRemove } });
@@ -604,7 +664,7 @@ test('コピーした後の照合の失敗の後に一時フォルダも消せ�
   assert.deepEqual(snapshot(c.oz), previous);
 });
 
-test('確かめるだけ: 何も変えず、要る・進める・OK を出す', () => {
+slowTest('確かめるだけ: 何も変えず、要る・進める・OK を出す', () => {
   const c = makeCase();
   const beforeGame = state(c.game);
   const beforeEngine = state(c.engine);
@@ -616,7 +676,7 @@ test('確かめるだけ: 何も変えず、要る・進める・OK を出す', 
   assert.deepEqual(state(c.engine), beforeEngine);
 });
 
-test('確かめるだけ: 未コミットの変更があっても照合し、NG のパスを分けて出す', () => {
+slowTest('確かめるだけ: 未コミットの変更があっても照合し、NG のパスを分けて出す', () => {
   const c = makeCase();
   touch(join(c.oz, 'index.js'));
   rmSync(join(c.oz, 'src', 'Old.js'));
@@ -628,7 +688,7 @@ test('確かめるだけ: 未コミットの変更があっても照合し、NG 
   assert.deepEqual(state(c.game), beforeState);
 });
 
-test('確かめるだけ: エンジン側に問題があると「判定できない」', () => {
+slowTest('確かめるだけ: エンジン側に問題があると「判定できない」', () => {
   const c = makeCase();
   touch(join(c.engine, 'oz', 'index.js'));
   const result = call(c, [c.game]);
@@ -636,7 +696,7 @@ test('確かめるだけ: エンジン側に問題があると「判定できな
   assertOutput(result, '更新: 判定できない（エンジン側に問題がある）', '照合: OK', '置き換え: 進めない');
 });
 
-test('確かめるだけ: git の外のフォルダでも照合する', () => {
+slowTest('確かめるだけ: git の外のフォルダでも照合する', () => {
   const c = makeCase();
   const plain = join(c.base, 'plain');
   mkdirSync(plain);
@@ -647,7 +707,7 @@ test('確かめるだけ: git の外のフォルダでも照合する', () => {
   assertOutput(result, '照合: OK', '置き換え: 進めない');
 });
 
-test('改行が LF と CRLF で違うだけなら、同じとみなす', () => {
+slowTest('改行が LF と CRLF で違うだけなら、同じとみなす', () => {
   const c = makeCase();
   const source = join(c.engine, 'oz');
   rmSync(c.oz, { recursive: true });
@@ -661,7 +721,7 @@ test('改行が LF と CRLF で違うだけなら、同じとみなす', () => {
   assertOutput(result, '更新: 要らない', '照合: OK', '結果: 更新は要らない');
 });
 
-test('VERSION や一覧が変な中身でも、出力に出さない', () => {
+slowTest('VERSION や一覧が変な中身でも、出力に出さない', () => {
   const c = makeCase();
   write(join(c.oz, 'VERSION'), `${MARK} version\n`);
   write(join(c.oz, 'FINGERPRINTS.txt'), `${MARK} list\n`);
@@ -670,7 +730,7 @@ test('VERSION や一覧が変な中身でも、出力に出さない', () => {
   assertOutput(result, '版: ゲーム 読めない形 / 元 0.4.1', '照合: NG');
 });
 
-test('removeTree はジャンクションの先を消さない', () => {
+fastTest('removeTree はジャンクションの先を消さない', () => {
   const c = makeCase();
   const target = join(c.base, 'target');
   const tree = join(c.base, 'tree');
@@ -683,7 +743,7 @@ test('removeTree はジャンクションの先を消さない', () => {
   removeTree(tree);
 });
 
-test('引数の間違いは、使い方を出して何も変えない', () => {
+fastTest('引数の間違いは、使い方を出して何も変えない', () => {
   const c = makeCase();
   const beforeFiles = snapshot(c.base);
   const wrong = [[], [''], [c.game, c.engine], [c.game, '--force'], ['--update'], [c.game, '--update', '--update']];
@@ -696,7 +756,7 @@ test('引数の間違いは、使い方を出して何も変えない', () => {
   assert.deepEqual(snapshot(c.base), beforeFiles);
 });
 
-test('フォルダは相対パスでもよく、--update は前に置いてもよい', () => {
+slowTest('フォルダは相対パスでもよく、--update は前に置いてもよい', () => {
   const c = makeCase();
   const checked = call(c, ['.'], { cwd: c.game });
   assert.equal(checked.code, 0, checked.out);
@@ -706,7 +766,7 @@ test('フォルダは相対パスでもよく、--update は前に置いても�
   assertOutput(result, 'updateGame: 置き換えと照合', '結果: 置き換えた');
 });
 
-test('直接実行: 終了コードと、自分のあるリポジトリを元にすること', () => {
+slowTest('直接実行: 終了コードと、自分のあるリポジトリを元にすること', () => {
   const c = makeCase();
   write(join(c.engine, 'tools', 'updateGame.mjs'), readFileSync(join(REPO, 'tools', 'updateGame.mjs')));
   for (const name of readdirSync(join(REPO, 'oz', 'tools'))) {

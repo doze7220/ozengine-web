@@ -6,6 +6,11 @@
 *   **実行環境:** ブラウザ / HTML5 Canvas 2D（3D の層（`oz/three/`）を使うときは、同梱の Three.js で WebGL 2 を使って描く） / Vanilla JS（ES Modules + import map）。ビルド工程はなく、静的サーバで実行する。
 *   **アプリ概要:** HTML+JS 製ゲームの基礎機能（時間管理、レイヤー、入力、シーン、アセットなど）を提供する、一人開発向けのエンジンと、その上で動くゲームの土台。新規プロジェクトはこの土台をコピーして作る。
 *   **検証コマンド:** 変更した .js ファイルの構文チェック `node --input-type=module --check < <変更した .js ファイル>`（`package.json` がないため、`node --check <ファイル>` では ES Modules の構文エラーを検出できない）と、リポジトリのルートでの自動テスト `node --test`（引数なし。`test/` のテストを実行する）。自動テストは結果が `fail 0` であることで合格とする。
+*   **遅いテストのコマンド:** `node tools/testSlow.mjs`（リポジトリのルートで実行する。合格なら終了コード 0）。ゲームの `oz/` を更新するスクリプトのテストは git を何度も動かして遅いので、ふだんの `node --test` では一部だけを動かし、残りは省いた件数（`skipped`）として出る（省かれていても `fail 0` なら合格）。次のときに、このコマンドで全部を動かす。
+    *  Phase のクローズのとき（1回）
+    *  単発の Interrupt / Survey を片付けるとき（まとめて1回）
+    *  `tools/updateGame.mjs`、そのテスト（`test/updateGame.test.js`）、またはスクリプトが import しているファイル（今は `oz/tools/checkRunner.mjs`）を変えたとき
+    *  発注者が頼んだとき
 *   **検査コマンド:** `node tools/check.mjs && node tools/checkRepo.mjs`（リポジトリのルートで実行する。どちらも合格なら終了コード 0）
 
 ## 2. ファイル参照・変更スコープのルール
