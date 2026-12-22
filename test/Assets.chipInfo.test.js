@@ -31,6 +31,27 @@ function createChip() {
 }
 
 /**
+ * 正しい曲のデータを作る。
+ * @returns {object} 新しいデータ
+ */
+function createSong() {
+  return {
+    format: 'oz-chip',
+    formatVersion: 1,
+    kind: 'song',
+    tempo: 120,
+    stepsPerBeat: 4,
+    instruments: { lead: { wave: 'square', envelope: { attack: 0, decay: 0, sustain: 1, release: 50 } } },
+    parts: { melody: { instrument: 'lead', volume: 0.8 } },
+    sections: { a: { length: 4, notes: { melody: 'C5:4' } } },
+    order: ['a'],
+    start: 0,
+    loopStart: 0,
+    loopEnd: 1,
+  };
+}
+
+/**
  * 文字列を中身にした、.chip.json で終わる data: の URL を作る。
  * @param {string} text ファイルの中身
  * @returns {string} URL
@@ -53,6 +74,20 @@ function assertFailure(info) {
 test('正しいデータは、オブジェクトでも URL でも kind が se で error が null', async () => {
   assert.deepEqual(await Assets.chipInfo(createChip()), OK);
   assert.deepEqual(await Assets.chipInfo(toChipUrl(JSON.stringify(createChip()))), OK);
+});
+
+test('正しい曲は kind が song で error が null、誤りのある曲は kind が null', async () => {
+  const ok = { kind: 'song', error: null };
+  assert.deepEqual(await Assets.chipInfo(createSong()), ok);
+  assert.deepEqual(await Assets.chipInfo(toChipUrl(JSON.stringify(createSong()))), ok);
+
+  const song = createSong();
+  song.sections.a.notes.melody = 'C5:3';
+  for (const source of [song, toChipUrl(JSON.stringify(song))]) {
+    const info = await Assets.chipInfo(source);
+    assertFailure(info);
+    assert.match(info.error, /^sections\.a\.notes\.melody: /);
+  }
 });
 
 test('中身の誤りは、場所を含む理由を返す', async () => {

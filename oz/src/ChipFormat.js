@@ -1,6 +1,6 @@
 /**
- * @fileoverview 責務: ピコピコ音のデータの検証と、省略値を補った形への変換だけ。
- * 波形の計算・読み込み・再生・保持はしない。
+ * @fileoverview 責務: ピコピコ音のデータの種類（`kind`）の振り分けと、効果音のデータの検証・省略値を補った形への変換だけ。
+ * 曲の検証は ChipSongFormat.js に任せる。波形の計算・読み込み・再生・保持はしない。
  */
 /*
  * 【書き足す手順】効果音のデータの項目や、波形の種類を足すときは、次の3か所を直す。
@@ -8,6 +8,7 @@
  *    波形の種類と高さ・大きさの範囲は oz/src/ChipCheck.js（WAVES などの定数）。
  *  - oz/src/ChipSynth.js の波形の計算。
  *  - oz/ENGINE_API.md の 28章（データファイルの形式の正本）。
+ * 曲のデータの項目を足すときは oz/src/ChipSongFormat.js の先頭のコメント。
  *
  * 【エラーの文】形は oz/src/ChipCheck.js の先頭のコメント。
  */
@@ -24,8 +25,10 @@ import {
   rejectUnknownKeys,
   requireObject,
 } from './ChipCheck.js';
+import { parseSong } from './ChipSongFormat.js';
 
 /** @typedef {import('./ChipCheck.js').ChipPoint} ChipPoint */
+/** @typedef {import('./ChipSongFormat.js').ChipSong} ChipSong */
 
 /** `format` に書く値。 */
 const FORMAT = 'oz-chip';
@@ -34,9 +37,12 @@ const FORMAT = 'oz-chip';
 const FORMAT_VERSION = 1;
 
 /** `kind` に書く値（効果音）。 */
-const KIND = 'se';
+const KIND_SE = 'se';
 
-/** データの先頭に書ける項目。 */
+/** `kind` に書く値（曲）。 */
+const KIND_SONG = 'song';
+
+/** 効果音のデータの先頭に書ける項目。 */
 const CHIP_KEYS = Object.freeze(['format', 'formatVersion', 'kind', 'memo', 'parts']);
 
 /** パートに書ける項目。 */
@@ -103,12 +109,13 @@ function parsePart(part, where) {
 }
 
 /**
- * ピコピコ音のデータを検証し、省略値を補った形にして返す。渡されたオブジェクトは変えず、
+ * ピコピコ音のデータを検証し、種類ごとの読んだ形にして返す。渡されたオブジェクトは変えず、
  * 返す値は渡されたものと何も共有しない（呼んだ後に元を書き換えても変わらない）。
- * 調べる順は、全体 → `format` → `formatVersion` → `kind` → 知らない項目 → `memo` → `parts`
- * （版や種類の違うデータに「知らない項目」と出さないため）。最初に当たった誤り1つを投げる。
+ * 調べる順は、全体 → `format` → `formatVersion` → `kind`。その後は、効果音なら知らない項目 → `memo` →
+ * `parts`、曲なら `parseSong` の順（版や種類の違うデータに「知らない項目」と出さないため）。
+ * 最初に当たった誤り1つを投げる。
  * @param {*} data 検証するデータ（JSON を読んだ値か、同じ形のオブジェクト）
- * @returns {ChipData} 省略値を補った新しいオブジェクト（`memo` は含まない）
+ * @returns {ChipData | ChipSong} 新しいオブジェクト（`memo` は含まない）。`kind` で種類を見分ける
  * @throws {Error} 誤りがある場合（文は `場所: 理由`）
  */
 export function parseChip(data) {
@@ -120,9 +127,10 @@ export function parseChip(data) {
   if (formatVersion !== FORMAT_VERSION) {
     fail('formatVersion', `数値の ${FORMAT_VERSION} を指定してください（渡された値: ${describe(formatVersion)}）`);
   }
-  if (kind !== KIND) {
-    fail('kind', `"${KIND}" を指定してください（渡された値: ${describe(kind)}）`);
+  if (kind !== KIND_SE && kind !== KIND_SONG) {
+    fail('kind', `"${KIND_SE}" か "${KIND_SONG}" を指定してください（渡された値: ${describe(kind)}）`);
   }
+  if (kind === KIND_SONG) return parseSong(data);
   rejectUnknownKeys(data, CHIP_KEYS, '');
   checkMemo(memo, 'memo');
   if (!Array.isArray(parts) || parts.length === 0) {

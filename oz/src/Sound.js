@@ -1,6 +1,6 @@
 /**
  * @fileoverview 責務: 音声バッファの保持、SE と BGM の再生と停止、音量の管理、AudioContext の再開（最初の入力と、ブラウザが止めたあとの入力での再開）。
- * Assets 専用の decodeSound / buildSound / storeSound も本ファイルで公開する（oz/index.js からは公開しない）。
+ * Assets 専用の decodeSound / buildSound / buildSong / storeSound も本ファイルで公開する（oz/index.js からは公開しない）。
  * 他のエンジンモジュールを import しない。
  */
 
@@ -15,6 +15,13 @@
  * @property {number} toLevel フェードの終了レベル
  * @property {number} startTime フェードの開始時刻
  * @property {number} endTime フェードの終了時刻
+ */
+
+/**
+ * 曲のバッファのループの位置。位置は点の数。
+ * @typedef {Object} LoopPoints
+ * @property {number} loopStartFrame 繰り返す範囲の始まり（終わりはバッファの終わり）
+ * @property {number} seamFrame 曲としてのループの終わり
  */
 
 /**
@@ -41,6 +48,8 @@ let inputSeen = false;
 let wasRunning = false;
 /** @type {Map<string, AudioBuffer | null>} null はロードの失敗 */
 const buffers = new Map();
+/** @type {WeakMap<AudioBuffer, LoopPoints>} 曲（buildSong）のバッファだけが持つ、ループの位置 */
+const loopPoints = new WeakMap();
 /** 音量の値（gain.value は32bit 浮動小数なので、読み取りにはこちらを使う） */
 const volumes = { master: 1, bgm: 1, se: 1 };
 /** @type {BgmVoice | null} */
@@ -66,7 +75,7 @@ function onGesture(e) {
 /**
  * AudioContext の resume を呼び、完了後に解除の条件を確認する。
  * このファイルの外で `resume()` を呼ばない。このファイルでも、AudioContext の resume() を呼ぶのはこの関数だけで、呼ぶのは、入力のイベントの中（onGesture）と、
- * 最初の入力の後に AudioContext を作ったとき（createContext。Assets が音を読み込むときの decodeSound・buildSound から呼ばれる）の2か所。
+ * 最初の入力の後に AudioContext を作ったとき（createContext。Assets が音を読み込むときの decodeSound・buildSound・buildSong から呼ばれる）の2か所。
  * @returns {void}
  */
 function resumeContext() {
@@ -124,7 +133,7 @@ addGestureListeners();
 
 /**
  * AudioContext と音量用の GainNode を作る。作れなければ例外を投げる。
- * このファイルの外で `AudioContext` を作らない（作るのはこの関数だけ）。呼ぶのは、まだ無いときの decodeSound と buildSound だけ。
+ * このファイルの外で `AudioContext` を作らない（作るのはこの関数だけ）。呼ぶのは、まだ無いときの decodeSound・buildSound・buildSong だけ。
  * @returns {void}
  */
 function createContext() {
@@ -175,14 +184,38 @@ export function decodeSound(arrayBuffer) {
  */
 export function buildSound(render) {
   if (!context) createContext();
-  const samples = render(context.sampleRate);
+  return createSampleBuffer(render(context.sampleRate));
+}
+
+/**
+ * 計算した曲の波形から AudioBuffer を作り、ループの位置を覚える（Assets 専用）。保存はしない（保存は storeSound）。
+ * buildSound と同じく、波形の計算はしない。ここで作ったバッファを playBgm すると、ループの位置で繰り返す。
+ * @param {(sampleRate: number) => { samples: Float32Array, loopStartFrame: number, seamFrame: number }} render
+ *   1秒の点の数を受け取り、波形（1点以上）とループの位置（点の数）を返す関数。繰り返す範囲の終わりは波形の終わり
+ * @returns {AudioBuffer} 波形を写したバッファ
+ * @throws {Error} AudioContext が使えない場合。render が投げた例外もそのまま投げる
+ */
+export function buildSong(render) {
+  if (!context) createContext();
+  const { samples, loopStartFrame, seamFrame } = render(context.sampleRate);
+  const buffer = createSampleBuffer(samples);
+  loopPoints.set(buffer, { loopStartFrame, seamFrame });
+  return buffer;
+}
+
+/**
+ * 波形を写した1チャンネルの AudioBuffer を作る。AudioContext を作った後に呼ぶ。
+ * @param {Float32Array} samples 波形（1点以上）
+ * @returns {AudioBuffer} バッファ
+ */
+function createSampleBuffer(samples) {
   const buffer = context.createBuffer(1, samples.length, context.sampleRate);
   buffer.copyToChannel(samples, 0);
   return buffer;
 }
 
 /**
- * デコード結果や buildSound の結果（またはロード失敗を表す null）を名前で保存する（Assets 専用）。
+ * デコード結果や buildSound・buildSong の結果（またはロード失敗を表す null）を名前で保存する（Assets 専用）。
  * @param {string} name 音の名前
  * @param {AudioBuffer | null} buffer 保存するバッファ。失敗なら null
  * @returns {void}
@@ -277,6 +310,13 @@ function startBgm(name, buffer, seconds) {
   const gainNode = context.createGain();
   source.buffer = buffer;
   source.loop = true;
+  const points = loopPoints.get(buffer);
+  if (points) {
+    source.loopStart = points.loopStartFrame / buffer.sampleRate;
+    // 繰り返す範囲の終わりは、必ずバッファの終わりにする。点の数を秒に直すと丸めが入り、
+    // 途中に置くと範囲の外の点が1点余分に読まれることがあるため。
+    source.loopEnd = buffer.duration;
+  }
   source.connect(gainNode);
   gainNode.connect(bgmGain);
   source.onended = () => {

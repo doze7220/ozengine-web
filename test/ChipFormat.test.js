@@ -24,6 +24,27 @@ function makeChip(over = {}) {
 }
 
 /**
+ * 正しい曲のデータを作る（32 秒のループだけ）。
+ * @returns {Object} データ
+ */
+function makeSong() {
+  return {
+    format: 'oz-chip',
+    formatVersion: 1,
+    kind: 'song',
+    tempo: 120,
+    stepsPerBeat: 1,
+    instruments: { lead: { wave: 'square', envelope: { attack: 0, decay: 0, sustain: 1, release: 0 } } },
+    parts: { melody: { instrument: 'lead', volume: 1 } },
+    sections: { a: { length: 64, notes: { melody: 'C4:64' } } },
+    order: ['a'],
+    start: 0,
+    loopStart: 0,
+    loopEnd: 1,
+  };
+}
+
+/**
  * パートの項目を上書きしたデータが、指定の場所の誤りになることを確かめる。
  * @param {Object} over パートの項目の上書き
  * @param {string} where 期待する場所
@@ -155,6 +176,27 @@ test('parseChip: 点の並びの誤り', () => {
 test('parseChip: 値の誤りの文は、書ける値と渡された値を添える', () => {
   assert.throws(() => parseChip(makeChip({ parts: [makePart({ duty: 0.3 })] })), /0\.5、0\.25、0\.125.*0\.3/);
   assert.throws(() => parseChip(makeChip({ parts: [makePart({ pitch: 5 })] })), /20〜20000.*5/);
+});
+
+test('parseChip: kind が song のデータは、曲として検証して返す', () => {
+  const song = parseChip(makeSong());
+  assert.equal(song.kind, 'song');
+  assert.equal(song.parts.length, 1);
+  assert.equal(song.loop.length, 1);
+  assertError({ ...makeSong(), loop: true }, 'loop');
+  assertError({ ...makeSong(), tempo: 0 }, 'tempo');
+});
+
+test('parseChip: 曲は 10 秒を超えられるが、効果音の 10 秒の限度は変わらない', () => {
+  // 1刻み 500 ミリ秒を 64 個で 32 秒
+  assert.equal(parseChip(makeSong()).loop[0].length * parseChip(makeSong()).stepMs, 32000);
+  assert.doesNotThrow(() => parseChip(makeChip({ parts: [makePart({ start: 9900 })] })));
+  assertPartError({ length: 10001 }, 'parts[0].length');
+  assertPartError({ start: 9901 }, 'parts[0].length');
+});
+
+test('parseChip: kind の誤りの文は、書ける2つの値を添える', () => {
+  assert.throws(() => parseChip(makeChip({ kind: 'bgm' })), /"se" か "song".*"bgm"/);
 });
 
 test('parseChip: 版や種類が違うときは、知らない項目より先にその誤りを出す', () => {

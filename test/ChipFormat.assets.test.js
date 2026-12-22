@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { parseChip } from '../oz/src/ChipFormat.js';
+import { renderSong } from '../oz/src/ChipSongSynth.js';
 import { renderChip } from '../oz/src/ChipSynth.js';
 
 /** データファイルの置き場。 */
@@ -22,7 +23,8 @@ test('assets/sounds/ の *.chip.json は、すべて検証を通り、無音で�
     let chip;
     assert.doesNotThrow(() => { chip = parseChip(data); }, name);
     for (const sampleRate of SAMPLE_RATES) {
-      const peak = renderChip(chip, sampleRate).reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+      const samples = chip.kind === 'song' ? renderSong(chip, sampleRate).samples : renderChip(chip, sampleRate);
+      const peak = samples.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
       assert.ok(peak > 0, `${name} (${sampleRate}): 無音です`);
       assert.ok(peak < 1, `${name} (${sampleRate}): 最大で切られています`);
     }

@@ -1,10 +1,11 @@
 /**
  * @fileoverview 責務: 一覧に基づく画像と音声（音声ファイルとピコピコ音のデータ）のロード、名前での画像の取得、失敗時の代替（透明な画像、警告）、ピコピコ音のデータを調べる。
- * デコード・AudioBuffer 化・保持は Sound、データの検証は ChipFormat、波形の計算は ChipSynth に任せ、音の再生とキャンバスキャッシュの生成はしない。
+ * デコード・AudioBuffer 化・保持は Sound、データの検証は ChipFormat、波形の計算は ChipSynth（曲は ChipSongSynth）に任せ、音の再生とキャンバスキャッシュの生成はしない。
  */
 import { parseChip } from './ChipFormat.js';
+import { renderSong } from './ChipSongSynth.js';
 import { renderChip } from './ChipSynth.js';
-import { buildSound, decodeSound, storeSound } from './Sound.js';
+import { buildSong, buildSound, decodeSound, storeSound } from './Sound.js';
 
 /**
  * ロードする一覧。どちらも省略できる。
@@ -22,7 +23,7 @@ import { buildSound, decodeSound, storeSound } from './Sound.js';
 /**
  * ピコピコ音のデータを調べた結果。`kind` と `error` は、どちらか一方だけが null。
  * @typedef {Object} ChipInfo
- * @property {string | null} kind データの種類（`'se'`）。誤りがあるか読めないときは null
+ * @property {string | null} kind データの種類（`'se'` か `'song'`）。誤りがあるか読めないときは null
  * @property {string | null} error 理由の文。正しいデータのときは null
  */
 
@@ -173,12 +174,13 @@ async function fetchChipData(path) {
 }
 
 /**
- * ピコピコ音のデータを検証して、波形のバッファを作る。
+ * ピコピコ音のデータを検証して、種類（効果音か曲）に合った波形のバッファを作る。
  * @param {*} data ピコピコ音のデータ
  * @returns {AudioBuffer} 波形のバッファ
  */
 function buildChipSound(data) {
   const chip = parseChip(data);
+  if (chip.kind === 'song') return buildSong((sampleRate) => renderSong(chip, sampleRate));
   return buildSound((sampleRate) => renderChip(chip, sampleRate));
 }
 
