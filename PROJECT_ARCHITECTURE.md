@@ -20,6 +20,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ozengine-web/
 ├── index.html              # 起動ページ
 ├── three.html              # 3D の層のサンプルページ
+├── sound.html              # 効果音の試聴ページ
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── README.md           # oz/ の入口の資料
@@ -39,6 +40,7 @@ ozengine-web/
 ├── js/                     # アプリのコード（ゲームの土台）
 │   ├── main.js
 │   ├── main3d.js           # 3D のサンプルページの入口
+│   ├── mainSound.js        # 試聴ページの入口
 │   ├── names.js
 │   ├── scenes/             # シーンごとの進行と effect/・entities/ の呼び出し、ui レイヤーの画面構成（文字、画像、ボタン、暗幕）、スプライトの配置（位置と回転の設定と draw の呼び出し）、3D の層の背景・地面・立て看板の配置とカメラ・見え方の操作。細かい動きや描画の実装（機体の動き、星・トレイル・風の描画）は書かない
 │   ├── ui/                 # バーチャルパッドの定義と、画像の読み込み・描画
@@ -64,7 +66,7 @@ ozengine-web/
   * 利用側の `js/` → `oz/index.js` と `oz/three/index.js`。
   * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/src/`）は `oz/three/` を import しない。
   * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・音源（`Chip*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品と音源は、それぞれのファイルどうしだけを import する。例外: `Assets` → `Sound`・`Chip*.js`。
-  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `oz/tools/`・`tools/`。`oz/`・`js/`・`assets/`・ルートの HTML（`index.html`・`three.html`）は `test/`・`tools/` を参照しない。
+  * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `oz/tools/`・`tools/`。`oz/`・`js/`・`assets/`・ルートの HTML は `test/`・`tools/` を参照しない。
   * `tools/` → `tools/`・`oz/tools/`・`node:*`。`oz/src/`・`js/` は import しない（文字として読むだけ）。
   * `oz/tools/` → `oz/tools/` と `node:*` だけ。`oz/index.js`・`oz/src/`・`oz/three/`・`js/`・ルートの HTML は `oz/tools/` を参照しない。
 * **エンジンに入れないもの**：スプライトの描画処理（絵の中身を描くこと。`CanvasCache` の焼き付けはこれと両立する）、アニメーション（3D の層のカメラと不透明度の動きは `oz/three/` が持つ）、2D のカメラ（3D の層の中のカメラは `oz/three/` が持つ）、ゲームの物どうしの当たり判定（衝突。ボタン・バーチャルパッド・UI 部品の、押した位置がその中かの判定は含まない）、物理、パーティクル、Entity基底クラス、遷移演出。
@@ -79,12 +81,12 @@ ozengine-web/
 * `AudioContext` の作成と再開 → `oz/src/Sound.js` だけ（ほかで `AudioContext` を作らず、`resume()` を呼ばない）
 * 名前（レイヤー・画像・音・キー）の値 → `js/names.js` だけ（そこにある値を、ほかで直書きしない）
 * 開発モードの判定（URL の `?debug`） → `js/main.js` だけ（ほかで URL を読まない。ほかは `Engine.debug` を読む）
-* 保存（`Storage` の呼び出し）と、音量・ミュートの `Sound` への書き込み → `js/scenes/soundSettings.js` だけ（ほかで `Storage` を呼ばず、`Sound` の音量に代入しない）
+* 保存（`Storage` の呼び出し）と、音量・ミュートの `Sound` への書き込み → `js/scenes/soundSettings.js` だけ（ほかで `Storage` を呼ばず、`Sound` の音量に代入しない。例外: 試聴ページの音量は `js/scenes/soundTestWindow.js`）
 
 ---
 
 ### 3. ソースの引き方
-* **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' 'oz/tools/*.mjs' index.html three.html | grep -v '^oz/three/vendor/'); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
+* **ファイルの一覧と責務**：各ソースファイルの先頭の責務定義（3行以内）を並べて読む。例（リポジトリのルートで Git Bash）：`for f in $(git ls-files 'oz/*.js' 'js/*.js' 'test/*.js' 'tools/*.mjs' 'oz/tools/*.mjs' ':(glob)*.html' | grep -v '^oz/three/vendor/'); do echo "== $f"; awk '{print} /\*\/|-->/||NR==5{exit}' "$f"; done`
 * **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。
 * `assets/sprites/ship.js` は OZ Vector Editor の書き出しファイル（生成物）で、先頭の責務定義を持たない。
 * `oz/three/vendor/` は同梱した Three.js で、先頭の責務定義を持たない。
