@@ -1,9 +1,10 @@
 /**
  * 責務: 土台の設定画面の窓の中身（窓の設定、部品の並びと位置、値のつなぎ方）と開き方。保存は soundSettings.js の関数を呼ぶ。
+ * 窓の開閉の効果音も鳴らす。
  */
 /* ozengine sample */
 import { Engine, Sound, Ui } from 'oz';
-import { LAYER } from '../names.js';
+import { LAYER, SOUND } from '../names.js';
 import { openWindow } from './WindowScene.js';
 import { SETTINGS_LOOK } from './settingsLook.js';
 import { isMuted, setMuted, setBgmVolume, setSeVolume, resetSoundSettings } from './soundSettings.js';
@@ -53,7 +54,7 @@ function percentText(value) {
 }
 
 /**
- * 設定画面の窓を作って返す。
+ * 設定画面の窓を作って返す。窓を閉じるときは SOUND.windowClose を鳴らす。
  * @returns {{ onPointer: (pointer: object) => void, draw: (ctx: CanvasRenderingContext2D) => void }} 窓の操作のオブジェクト
  */
 function createSettingsWindow() {
@@ -61,7 +62,10 @@ function createSettingsWindow() {
     title: SETTINGS_TITLE,
     width: SETTINGS_WIDTH,
     height: SETTINGS_HEIGHT,
-    onClose: () => Engine.popScene(),
+    onClose: () => {
+      Sound.playSe(SOUND.windowClose);
+      Engine.popScene();
+    },
     closeOnOutside: false,
     look: SETTINGS_LOOK,
   });
@@ -111,8 +115,10 @@ function createSettingsWindow() {
 
 /**
  * 設定画面を開く（今の画面の上に積む。窓を閉じるとプレイ画面に戻る）。
+ * 開くときに SOUND.windowOpen を鳴らす。呼ぶ側のメニューの「設定」の項目では鳴らさず、この窓の音だけにする（音が重ならないように）。
  * @returns {void}
  */
 export function openSettings() {
+  Sound.playSe(SOUND.windowOpen);
   openWindow({ layer: SETTINGS_LAYER, createWindow: createSettingsWindow });
 }

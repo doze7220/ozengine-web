@@ -28,7 +28,7 @@ const FPS_KEY = 'KeyF';
 /** メニューを開くキー */
 const MENU_KEY = KEY.menu;
 /** ブースト時の SE の名前 */
-const BOOST_SE = SOUND.se;
+const BOOST_SE = SOUND.cancel;
 /** 状態表示を描くレイヤー名 */
 const UI_LAYER = LAYER.ui;
 /** メニューを開く画面のボタンの矩形（論理座標。上の中央） */

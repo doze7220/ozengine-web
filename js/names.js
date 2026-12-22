@@ -49,11 +49,29 @@ export const IMAGE = {
  * 音のパスは、ロードする側が持つ。
  */
 export const SOUND = {
+  /** 決定の音。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
+  decide: 'decide',
+  /** 窓やメニューが開く音。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
+  windowOpen: 'window_open',
+  /** 窓やメニューが閉じる音。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
+  windowClose: 'window_close',
+  /** 取り消しの音。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
+  cancel: 'cancel',
   /* ozengine sample: begin */
   /** 効果音。 */
   se: 'se',
   /** BGM。 */
   bgm: 'bgm',
+  /** 確かめ用の音（上がる音。ジャンプ）。 */
+  sampleCheckJump: 'sample_check_jump',
+  /** 確かめ用の音（下がる音。レーザー）。 */
+  sampleCheckLaser: 'sample_check_laser',
+  /** 確かめ用の音（ノイズの爆発）。 */
+  sampleCheckExplosion: 'sample_check_explosion',
+  /** 確かめ用の音（ノイズの打撃）。 */
+  sampleCheckHit: 'sample_check_hit',
+  /** 確かめ用の音（矩形波の3つの細さ）。 */
+  sampleCheckDuty: 'sample_check_duty',
   /* ozengine sample: end */
 };
 
