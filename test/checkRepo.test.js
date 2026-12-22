@@ -1,6 +1,6 @@
 /**
  * 責務: tools/checkRepo.mjs の表 REPO_RULES（ozengine-web だけの決まり）の自動テスト。
- * js/ に自動テストの置き場以外を当てないこと、oz/tools/ の import の向きを文字列の入力だけで確かめる。
+ * js/ に自動テストの置き場以外を当てないこと、oz/tools/ と音源（oz/src/Chip*.js）の import の向きを文字列の入力だけで確かめる。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,4 +57,18 @@ test('checkRepo: tools/ と test/ は oz/tools/ を import してよい', () => 
 test('checkRepo: oz/ の本体は oz/tools/ を import できない', () => {
   const text = makeJs(["import { a } from '../tools/checkRunner.mjs';"]);
   assert.deepEqual(run([{ path: 'oz/src/Time.js', text }]), ['oz/src/Time.js:4 importの向き']);
+});
+
+test('checkRepo: 音源（Chip*.js）は音源どうしだけを import でき、Assets.js は音源と Sound.js を import できる', () => {
+  const chip = makeJs(["import { a } from './ChipFormat.js';"]);
+  assert.deepEqual(run([{ path: 'oz/src/Assets.js', text: chip }, { path: 'oz/src/ChipSynth.js', text: chip }]), []);
+  const cases = [
+    ['oz/src/ChipSynth.js', './Sound.js'],
+    ['oz/src/Time.js', './ChipFormat.js'],
+    ['oz/src/Assets.js', './Time.js'],
+  ];
+  for (const [path, from] of cases) {
+    const text = makeJs([`import { a } from '${from}';`]);
+    assert.deepEqual(run([{ path, text }]), [`${path}:4 importの向き`]);
+  }
 });
