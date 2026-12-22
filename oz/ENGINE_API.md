@@ -795,9 +795,64 @@ class PlayScene extends Scene {
 
 * 既定の export で `draw(ctx)` を持つ点は同じである。配置は「座標と配置」を参照。
 * OZ Vector Editor のキャラクターエディタが書き出す。エンジンに専用の読み込みは要らない。スプライトJSと同じく、利用側が `import` して `draw(ctx)` を呼ぶ。
-* 利用側が読んでよいキーは、スプライトJSと同じく `draw(ctx)` と `bounds` だけである。ほかのキー（`format`・`formatVersion`・`parts` など）は読まない。
+* 利用側が読んでよいキーは、`draw(ctx)`・`bounds` と、`anchors` の中の各アンカーの `x`・`y`・`angle` だけである。アンカーの `parent`・`localX`・`localY`・`localAngle` と、`format`・`formatVersion`・`parts` は読まない。スプライトJS（パーツ単体のJS）には `anchors` が無く、スプライトJSの約束は変わらない。
+* `anchors` は、アンカー（名前付きの位置と向き）を名前で引くオブジェクトである。`x`・`y` はキャラの原点からの px（y 軸は下向き）、`angle` は度（画面で時計回りが正、0度は右向き）。パーツの位置・角度・倍率・反転を当てた後の値なので、利用側で親を計算しない。
+* アンカーが無いキャラクターの `anchors` は `{}` である。アンカーの機能より前に書き出したファイルには `anchors` のキー自体が無い。無い名前を引くと `undefined` になる。
+* `draw(ctx)` はアンカーを描かず、`bounds` はアンカーを含まない。焼き付けた絵（25章）の外にアンカーがあることもある。
 * `bounds` は、キャンバスキャッシュ（25章）の範囲としてそのまま渡せる。描くパーツが1つも無いときは `bounds` が `null` になる。
 * 時間の引数（`draw(ctx, t)` など）を足すかどうかは、そのときに決める。
+
+アンカーの `angle` は度、`ctx.rotate`・`Math.cos`・`Math.sin` の角度はラジアンなので、換算して使う。
+
+キャラの `ctx` の変換の中で、アンカーの所に描く例。
+
+```js
+import { Scene } from 'oz';
+import fighter from 'assets/sprites/+fighter.js';
+
+class PlayScene extends Scene {
+  draw(ctx, layer) {
+    if (layer !== 'main') return;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle); // ラジアン
+    fighter.draw(ctx);
+    const burner = fighter.anchors?.burner;
+    if (burner) {
+      ctx.save();
+      ctx.translate(burner.x, burner.y);
+      ctx.rotate(burner.angle * Math.PI / 180); // 度 → ラジアン
+      ctx.fillStyle = 'orange';
+      ctx.fillRect(0, -3, 16, 6); // +x の向きがアンカーの向き
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+```
+
+弾を発射する位置と向きを、式で求める例。この式は、キャラ全体を左右反転するときや、縦横で違う倍率を掛けるときには使えない。
+
+```js
+import { Scene } from 'oz';
+import fighter from 'assets/sprites/+fighter.js';
+
+class PlayScene extends Scene {
+  // 更新の側から呼ぶ
+  shoot() {
+    // this.angle は回転（ラジアン）、this.scale は倍率（縦横同じ、正の数）
+    const muzzle = fighter.anchors?.vulcan_l;
+    if (muzzle) {
+      const cos = Math.cos(this.angle);
+      const sin = Math.sin(this.angle);
+      const x = this.x + this.scale * (cos * muzzle.x - sin * muzzle.y);
+      const y = this.y + this.scale * (sin * muzzle.x + cos * muzzle.y);
+      const direction = this.angle + muzzle.angle * Math.PI / 180; // ラジアン
+      this.fire(x, y, direction); // 弾を作る処理（利用側で書く）
+    }
+  }
+}
+```
 
 ### 形式の記載箇所
 スプライトJSの形式は、OZ Vector Editor のリポジトリ（ローカル `D:\ozlab\ozvectoreditor`）のソースのコメントに書かれている。既定の export に入るデータのキー・描画要素の形・`bounds` の約束は `js/io/SpriteSerializer.js`、`draw` の中身と利用側の使い方の例は `js/io/CodeExporter.js` にある。キャラクターファイル（組み立て用のJS）の形式は、同じリポジトリの `js/io/CharacterModuleExporter.js` にある。本章は形式を書き写さず、エンジンを使う側の約束だけを書く。
