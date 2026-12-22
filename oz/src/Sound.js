@@ -1,6 +1,6 @@
 /**
  * @fileoverview 責務: 音声バッファの保持、SE と BGM の再生、音量の管理、AudioContext の再開（最初の入力と、ブラウザが止めたあとの入力での再開）。
- * Assets 専用の decodeSound / storeSound も本ファイルで公開する（oz/index.js からは公開しない）。
+ * Assets 専用の decodeSound / buildSound / storeSound も本ファイルで公開する（oz/index.js からは公開しない）。
  * 他のエンジンモジュールを import しない。
  */
 
@@ -17,7 +17,7 @@
  * @property {number} endTime フェードの終了時刻
  */
 
-/** @type {AudioContext | null} 最初のデコードで作る */
+/** @type {AudioContext | null} 最初の音の読み込み（デコードか波形の受け取り）で作る */
 let context = null;
 /** @type {GainNode | null} */
 let masterGain = null;
@@ -54,7 +54,7 @@ function onGesture(e) {
 /**
  * AudioContext の resume を呼び、完了後に解除の条件を確認する。
  * このファイルの外で `resume()` を呼ばない。このファイルでも、AudioContext の resume() を呼ぶのはこの関数だけで、呼ぶのは、入力のイベントの中（onGesture）と、
- * 最初の入力の後に AudioContext を作ったとき（createContext。Assets が音を読み込むときの decodeSound から呼ばれる）の2か所。
+ * 最初の入力の後に AudioContext を作ったとき（createContext。Assets が音を読み込むときの decodeSound・buildSound から呼ばれる）の2か所。
  * @returns {void}
  */
 function resumeContext() {
@@ -112,7 +112,7 @@ addGestureListeners();
 
 /**
  * AudioContext と音量用の GainNode を作る。作れなければ例外を投げる。
- * このファイルの外で `AudioContext` を作らない（作るのはこの関数だけ）。
+ * このファイルの外で `AudioContext` を作らない（作るのはこの関数だけ）。呼ぶのは、まだ無いときの decodeSound と buildSound だけ。
  * @returns {void}
  */
 function createContext() {
@@ -154,9 +154,25 @@ export function decodeSound(arrayBuffer) {
 }
 
 /**
- * デコード結果（またはロード失敗を表す null）を名前で保存する（Assets 専用）。
+ * 計算した波形から1チャンネルの AudioBuffer を作る（Assets 専用）。保存はしない（保存は storeSound）。
+ * 波形の計算はしない（呼ぶ側が渡す render が行う）。端末の点の数で計算させるので、鳴らすときの変換が入らない。
+ * AudioContext がまだ無ければ、初回に作る（createContext）。
+ * @param {(sampleRate: number) => Float32Array} render 1秒の点の数を受け取り、波形（1点以上）を返す関数
+ * @returns {AudioBuffer} 波形を写したバッファ
+ * @throws {Error} AudioContext が使えない場合。render が投げた例外もそのまま投げる
+ */
+export function buildSound(render) {
+  if (!context) createContext();
+  const samples = render(context.sampleRate);
+  const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+  buffer.copyToChannel(samples, 0);
+  return buffer;
+}
+
+/**
+ * デコード結果や buildSound の結果（またはロード失敗を表す null）を名前で保存する（Assets 専用）。
  * @param {string} name 音の名前
- * @param {AudioBuffer | null} buffer デコード結果。失敗なら null
+ * @param {AudioBuffer | null} buffer 保存するバッファ。失敗なら null
  * @returns {void}
  */
 export function storeSound(name, buffer) {

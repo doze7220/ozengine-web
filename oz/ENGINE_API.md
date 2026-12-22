@@ -500,7 +500,7 @@ class MenuScene extends Scene {
 
 ### `Assets.load`
 
-* `images`・`sounds` は、名前からパスへのオブジェクトである。どちらも省略できる（`{}` でもよい）。
+* `images`・`sounds` は、名前をキーにしたオブジェクトである。どちらも省略できる（`{}` でもよい）。`images` の値はパス、`sounds` の値はパスかピコピコ音のデータ（次の「`sounds` の値」）。
 * 何度呼んでもよい。同じ名前を再びロードすると、後に始めたロードの結果に置き換わる（先に終わった順ではない）。
   * ロード済みの名前の再ロード中は、完了するまで前のものを使う。
   * まだ完了していない名前の再ロード中は、未ロードとして扱う。先に始めたロードが先に終わっても同じである。
@@ -511,6 +511,35 @@ class MenuScene extends Scene {
 * スプライトJSは対象外である。`import` で読み込む（23章）。
 * 進捗の通知はない。ロード中の表示はシーンで行う。
 
+### `sounds` の値
+
+音の書き方は3つあり、1つの一覧に混ぜて書ける。どれで読み込んでも、`Sound` での鳴らし方は同じである（21章）。
+
+| 値 | 扱い |
+| --- | --- |
+| `.chip.json` で終わる文字列 | ピコピコ音のデータファイル（28章）。読み込んで波形を計算する |
+| そのほかの文字列 | 音声ファイル（mp3 など）のパス。読み込んでデコードする |
+| オブジェクト | ピコピコ音のデータそのもの（28章と同じ形）。波形を計算する |
+
+* `.chip.json` かどうかは、文字列の末尾で見分ける。大文字小文字を区別し、`?v=1` などを後ろに付けたパスは当たらない（音声ファイルとして扱い、デコードに失敗する）。
+* データファイルは、ブラウザのキャッシュを毎回サーバに確かめて読む（`fetch` の `cache: 'no-cache'`）。書き直したファイルは、読み込み直せば反映される。
+* オブジェクトは、`Assets.load` を呼んだ時点の中身が使われる。呼んだ後にオブジェクトを書き換えても、その音は変わらない。変えた内容を鳴らすには、もう一度 `Assets.load` する。
+
+```js
+await Assets.load({
+  sounds: {
+    bgm: './assets/sounds/bgm.mp3',
+    jump: './assets/sounds/jump.chip.json',
+    beep: {
+      format: 'oz-chip',
+      formatVersion: 1,
+      kind: 'se',
+      parts: [{ wave: 'square', length: 80, pitch: 880, volume: 0.8 }],
+    },
+  },
+});
+```
+
 ### 引数が不正なとき
 
 次の場合は何も始めず、`Error`（先頭に `[oz] Assets.load:`）で reject する。同期的な例外にはならない。
@@ -518,12 +547,16 @@ class MenuScene extends Scene {
 * 引数がオブジェクトでない（`undefined`・`null`・配列・数値など）
 * `images`・`sounds` 以外の項目がある（`image:` のような書き間違いを見つけるため）
 * `images`・`sounds` が、省略でもオブジェクトでもない（`null`・配列を含む）
-* 名前が空文字列、またはパスが空でない文字列でない
+* 名前が空文字列
+* `images` の値が、空でない文字列でない
+* `sounds` の値が、空でない文字列でもオブジェクトでもない（数値・配列・`null`・空文字列など）
+
+`sounds` のオブジェクトの中身（ピコピコ音のデータ）は、ここでは調べない。誤りは、次の「読み込みの失敗」になる。
 
 ### 読み込みの失敗
 
-* ファイルが読めない、画像として不正、音声をデコードできない、AudioContext が使えない、などの場合でも、Promise は失敗せず、読めた分で続行する。
-* 失敗したファイルごとに、`[oz] Assets.load:` で始まる警告をコンソールに出す（名前とパスを含む）。
+* ファイルが読めない、画像として不正、音声をデコードできない、データファイルが JSON として読めない、ピコピコ音のデータに誤りがある（28章。オブジェクトで渡したものも同じ）、AudioContext が使えない、などの場合でも、Promise は失敗せず、読めた分で続行する。
+* 失敗した画像・音ごとに、`[oz] Assets.load:` で始まる警告をコンソールに出す（名前とパスを含む。オブジェクトで渡した音は、パスの代わりに `渡されたデータ`）。理由が分かるときは後ろに付く。例: `[oz] Assets.load: "jump" (./assets/sounds/jump.chip.json) を読み込めませんでした (parts[0].duty: …)`
 * 失敗した画像は、`Assets.image` が透明な1×1の画像（`width`・`height` は `1`）を返す。ページには追加されない。
 * 失敗した音の扱いは、21章「読み込みに失敗した名前」を参照。
 
@@ -567,7 +600,7 @@ class GameScene extends Scene {
 
 ## 21. サウンド
 
-`Sound` で SE と BGM を鳴らし、音量を変える。音声ファイルは `Assets.load` の `sounds` に書いた名前で指定する（20章）。一覧では SE と BGM を区別しない。`Sound` は `Engine.start` の前から使える（20章の `Assets` と同じ）。
+`Sound` で SE と BGM を鳴らし、音量を変える。音は `Assets.load` の `sounds` に書いた名前で指定する（音声ファイルもピコピコ音のデータも同じ。20章）。一覧では SE と BGM を区別しない。`Sound` は `Engine.start` の前から使える（20章の `Assets` と同じ）。
 
 | API | 内容 |
 | --- | --- |
@@ -577,6 +610,42 @@ class GameScene extends Scene {
 | `Sound.masterVolume` | 全体の音量（読み書き） |
 | `Sound.bgmVolume` | BGM の音量（読み書き） |
 | `Sound.seVolume` | SE の音量（読み書き） |
+
+### ピコピコ音のデータ
+
+ピコピコ音のデータ（形式は 28章）から読み込んだ音が、音声ファイルと違う点は次のとおり。
+
+* 鳴らし方は音声ファイルと同じで、`Sound.playSe(名前, { rate })` を使う。
+* `rate` は、データから計算した波形の全体に効く。どのパート（矩形波もノイズも）も、高さと時間（`start`・`length`、`pitch`・`volume` の点の時刻）が一緒に変わる。
+* 効果音のためのもので、`playBgm` で流すためのものではない。
+
+### `Engine.start` を呼ばないページ
+
+`Assets` と `Sound` は、`Engine.start` を呼ばないページ（音を確かめるだけのページなど）でも、この2つだけで使える。canvas もシーンも要らない。`import` は、ほかと同じく `oz` から行う（import map の `oz` の行が要る。2章）。取り込むには、`oz/` を丸ごとコピーし、`oz/index.js` から `Assets` と `Sound` だけを import する。
+
+```html
+<script type="importmap">
+  { "imports": { "oz": "./oz/index.js" } }
+</script>
+<button>鳴らす</button>
+<script type="module">
+  import { Assets, Sound } from 'oz';
+
+  await Assets.load({
+    sounds: {
+      beep: {
+        format: 'oz-chip',
+        formatVersion: 1,
+        kind: 'se',
+        parts: [{ wave: 'square', length: 80, pitch: 880, volume: 0.8 }],
+      },
+    },
+  });
+  document.querySelector('button').addEventListener('click', () => Sound.playSe('beep'));
+</script>
+```
+
+下の「最初の入力まで」の決まりは、このページにも当てはまる。`Sound` が入力に数えるのは `pointerdown`・`pointerup`・`keydown`（`Escape` 以外）だけなので、ファイルをページに落とす（ドロップする）操作だけでは音は鳴らない。一度クリックするかキーを押す必要がある。
 
 ### SE
 
@@ -621,7 +690,7 @@ function playNext() {
 
 ### AudioContext
 
-音を使わないゲームでは AudioContext が作られない。
+AudioContext は、最初に音（音声ファイルかピコピコ音のデータ）を読み込むときに作られる。音を使わないゲームでは作られない。
 
 ### 時間
 
