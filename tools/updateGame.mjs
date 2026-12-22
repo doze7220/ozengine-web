@@ -515,7 +515,7 @@ function investigate(ctx, root, engine, gameTree) {
  */
 function printReport(ctx, report) {
   for (const [side, name, check] of report.items) {
-    const advice = check.state === FINE ? '' : ` → ${check.advice}`;
+    const advice = check.state === FINE ? '' : `→ ${check.advice}`;
     ctx.print(`[${side}] ${name}: ${check.state}（${check.reason}）${advice}`);
   }
   for (const [side, ahead] of [['エンジン', report.engineAhead], ['ゲーム', report.gameAhead]]) {
