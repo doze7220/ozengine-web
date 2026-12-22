@@ -537,7 +537,7 @@ import { FirstScene } from './scenes/FirstScene.js';
 
 1.  `js/soundFiles.js` の、その曲の行を消す。
 2.  `js/names.js` の `SOUND` の名前と、ゲームのロードの一覧の行、鳴らしている所があれば消す。
-3.  `grep -rn "<ファイル名>" index.html js` で参照が残っていないことを確かめてから、`assets/sounds/` のファイルを消す → `sound.html` を開き直すと、その曲が一覧から無くなり、知らせは出ない。
+3.  `grep -rn "<ファイル名>" index.html js` で参照が残っていないことを確かめてから、`assets/sounds/` のファイルを消す → `sound.html` を開き直すと、その曲が一覧から無くなり、知らせは出ない（その一覧を全部消したときは、一覧が空という知らせが出る。異常ではない）。
 
 **使わないゲームでは**
 *   `virtualPad` を `false` にし、メニューも窓も開発用パネルも使わないなら、5つの `.js`（`MenuScene.js`・`WindowScene.js`・`devPanel.js`・`virtualPadConfig.js`・`virtualPadView.js`）と画像はそのまま残してよい。ゲームのコードから読み込まれないので、起動に影響しない。
