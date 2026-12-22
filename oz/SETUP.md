@@ -275,6 +275,17 @@ diff <(tr -d '\r' < oz/FINGERPRINTS.txt) <(tr -d '\r' < /d/ozlab/ozengine-web/oz
 *   古い章番号の新しい場所: 1〜3章と11章は `oz/README.md`、4・5・6・8・9章は `oz/SETUP.md`、7章は `oz/CHECK.md`、10章は `oz/SETUP.md` の「版ごとの注意」（0.3.3 までの版の注意は、上に書いた git の履歴）。
 *   ゲームの開発資料のフォルダの図に `oz/` の中のファイルを書いていれば、`SETUP.md` と `CHECK.md` を足す（4-1）。
 
+#### 0.4.0 に置き換えるとき
+*   足した公開API: `Assets.load` の `sounds` に書けるピコピコ音のデータ（`.chip.json` のパスかオブジェクト）、`Assets.chipInfo`、`Sound.stopSe`、`Sound.playBgm` の `beforeLoopEndMs`。
+*   ピコピコ音を足したことで、音声ファイルの音は変わらない。そのための `js/` の修正は要らない。
+*   ピコピコ音を使うときは、`oz/ENGINE_API.md` の20章・21章・28章を読む。
+*   次のものは `oz/` の置き換えでは届かない。使うときに OZ Engine のリポジトリから写す。
+    *   試聴ページ: `sound.html`・`js/mainSound.js`・`js/soundFiles.js`・`js/scenes/SoundTestScene.js`・`js/scenes/soundTestWindow.js`。`js/names.js` の `LAYER.main` と、`assets/icon/` のアイコンを使う。
+    *   音: `assets/sounds/` の6つの `.chip.json`（`decide`・`window_open`・`window_close`・`cancel`・`bgm_title`・`bgm_play`）。
+    *   `js/soundFiles.js` の一覧は、ゲームに置いた音に合わせる。
+*   試聴ページを写したゲームは、検査の表（`tools/check.mjs`）の `HTML_FILES` に `'sound.html'` を足す。`Sound` の音量への代入を見る行があれば、その `allowedIn` に `'js/scenes/soundTestWindow.js'` を足す。
+*   憲法に貼った文面と `.claude/settings.json` の変更は無い。
+
 ## 7. 3D の層を使い始める
 新しいゲームでも、すでに作ったゲームでも、3D の層（`oz/three`）を使い始めるときの手順である。使い方の正本は、分冊 `oz/ENGINE_API_THREE.md` の27章で、ここには節への案内だけを書く。
 

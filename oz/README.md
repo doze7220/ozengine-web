@@ -11,6 +11,7 @@
 ## 2. 読む順番
 1.  `oz/README.md`（この資料）
 2.  `oz/ENGINE_API.md`（エンジンの使い方）
+    *   ピコピコ音のデータ（`.chip.json`）を書くときは、28章も読む。
 3.  必要な分冊。UI 部品を使うなら `oz/ENGINE_API_UI.md`、3D の層を使うなら `oz/ENGINE_API_THREE.md`（使わない分冊は読まなくてよい）
 
 この README は `oz/ENGINE_API.md` と分冊の中身を書き写さない。使い方は、それらの章・節を読む。
