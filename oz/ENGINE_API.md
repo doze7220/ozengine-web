@@ -497,6 +497,7 @@ class MenuScene extends Scene {
 | --- | --- |
 | `Assets.load({ images, sounds })` | 一覧の画像と音声をロードする。すべて終わると解決する Promise を返す（値は `undefined`） |
 | `Assets.image(名前)` | ロード済みの画像を返す。`ctx.drawImage` に渡せる。`width`・`height` で元の画像の画素数を読める（縦横比を保った描画に使える） |
+| `Assets.chipInfo(パスかデータ)` | ピコピコ音のデータの種類と誤りを調べる。`{ kind, error }` で解決する Promise を返す |
 
 ### `Assets.load`
 
@@ -563,6 +564,30 @@ await Assets.load({
 ### 取得
 
 `Assets.image(名前)` は、一覧にない名前や、ロードの終わっていない名前でエラーになる。
+
+### データを調べる（`Assets.chipInfo`）
+
+ピコピコ音のデータ（28章）の種類と誤りを、ロードせずに調べる。データの誤りを画面に出したいときなどに使う。
+
+* 引数は1つで、`.chip.json` で終わるパス（ページからの相対パス）か、ピコピコ音のデータのオブジェクトである。
+* 戻り値は、`{ kind, error }` で解決する Promise である。
+
+| 場合 | `kind` | `error` |
+| --- | --- | --- |
+| 正しいデータ | `'se'` | `null` |
+| 誤りがある・読めない | `null` | 理由の文（`parts[0].duty: …`、`JSON として読めません: …`、`HTTP 404` など。`Assets.load` の警告のかっこの中と同じ文） |
+
+* reject しない。引数の誤りも `error` で返る（`.chip.json` で終わらない文字列は、読みに行かない）。
+* 調べるだけで、音として使えるようにはならない。鳴らすには `Assets.load` が要る。ロードした音にも影響しない。
+* コンソールに警告を出さない。
+* ファイルは `Assets.load` と同じく、ブラウザのキャッシュを毎回サーバに確かめて読む。オブジェクトは、呼んだ時点の中身を調べる。
+
+```js
+const { error } = await Assets.chipInfo('./assets/sounds/jump.chip.json');
+if (error === null) {
+  await Assets.load({ sounds: { jump: './assets/sounds/jump.chip.json' } });
+}
+```
 
 ### ロードの流れの例
 
@@ -1312,6 +1337,8 @@ class BadgeScene extends Scene {
 ### 誤りのあるとき
 
 データに誤りがある音は、読み込みの失敗になる（20章「読み込みの失敗」）。警告には、最初に見つかった誤り1つが `場所: 理由` の形で入る（`parts[0].duty`、`parts[1].pitch[2]` など。データ全体がオブジェクトでないときの場所は `データ`、`start + length` が 10000 を超えるときの場所はそのパートの `length`）。
+
+ロードせずに誤りの有無と理由を調べるには、`Assets.chipInfo` を使う（20章「データを調べる」）。
 
 ### 例
 

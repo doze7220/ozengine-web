@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: 一覧に基づく画像と音声（音声ファイルとピコピコ音のデータ）のロード、名前での画像の取得、読み込みに失敗したときの代替（透明な画像、警告）。
+ * @fileoverview 責務: 一覧に基づく画像と音声（音声ファイルとピコピコ音のデータ）のロード、名前での画像の取得、失敗時の代替（透明な画像、警告）、ピコピコ音のデータを調べる。
  * デコード・AudioBuffer 化・保持は Sound、データの検証は ChipFormat、波形の計算は ChipSynth に任せ、音の再生とキャンバスキャッシュの生成はしない。
  */
 import { parseChip } from './ChipFormat.js';
@@ -17,6 +17,13 @@ import { buildSound, decodeSound, storeSound } from './Sound.js';
 /**
  * 名前ごとに、最後に開始したロードの印を持つ。
  * @typedef {Map<string, Object>} LoadTokens
+ */
+
+/**
+ * ピコピコ音のデータを調べた結果。`kind` と `error` は、どちらか一方だけが null。
+ * @typedef {Object} ChipInfo
+ * @property {string | null} kind データの種類（`'se'`）。誤りがあるか読めないときは null
+ * @property {string | null} error 理由の文。正しいデータのときは null
  */
 
 /** この文字列で終わるパスは、ピコピコ音のデータファイルとして読む（大文字小文字を区別する）。 */
@@ -206,7 +213,7 @@ async function loadSound(name, source, token) {
 }
 
 /**
- * アセット（画像と音声）のロードと、画像の取得を担う。
+ * アセット（画像と音声）のロードと、画像の取得、ピコピコ音のデータを調べることを担う。
  */
 export const Assets = {
   /**
@@ -229,6 +236,26 @@ export const Assets = {
       tasks.push(loadSound(name, source, token));
     }
     await Promise.all(tasks);
+  },
+
+  /**
+   * ピコピコ音のデータを調べる。波形を作らず、ロードした音に影響せず、警告も出さない。失敗しない Promise を返す。
+   * 読み込みと検証は `load` と同じものを使う。オブジェクトは最初の await より前に調べ終える
+   * （呼んだ後の書き換えが結果に効かないようにするため、オブジェクトの経路に await を足さない）。
+   * @param {string | Object} source `.chip.json` で終わるパスか、ピコピコ音のデータ
+   * @returns {Promise<ChipInfo>} 調べた結果。引数の誤りも `error` で返す
+   */
+  async chipInfo(source) {
+    try {
+      const isPath = typeof source === 'string';
+      if (isPath && !source.endsWith(CHIP_SUFFIX)) {
+        throw new Error(`${CHIP_SUFFIX} で終わるパスを指定してください`);
+      }
+      const chip = parseChip(isPath ? await fetchChipData(source) : source);
+      return { kind: chip.kind, error: null };
+    } catch (error) {
+      return { kind: null, error: error instanceof Error ? error.message : String(error) };
+    }
   },
 
   /**
