@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: oz/src/Sound.js の playBgm（曲のループの位置と、曲の切り替え）の自動テスト。
+ * @fileoverview 責務: oz/src/Sound.js の playBgm（曲のループの位置、鳴らし始める位置、曲の切り替え）の自動テスト。
  * 偽の window と偽の AudioContext を使い、公開されたものと登録されたリスナーだけを通して確かめる。
  */
 import { test } from 'node:test';
@@ -124,12 +124,22 @@ function createSongBuffer() {
 storeSound('song1', createSongBuffer());
 storeSound('song2', createSongBuffer());
 storeSound('file', buildSound(() => new Float32Array(16000)));
+// 余韻の無い曲（ループの終わりがバッファの終わり）
+storeSound('noTail', buildSong(() => ({ samples: new Float32Array(32000), loopStartFrame: 8000, seamFrame: 32000 })));
+storeSound('failed', null);
+// 最初の入力の前の playBgm が投げたもの。テストが走るのは入力の後なので、ここで受け取っておく
+let errorBeforeInput;
+try {
+  Sound.playBgm('song1', { beforeLoopEndMs: -1 });
+} catch (error) {
+  errorBeforeInput = error;
+}
 listeners.pointerdown({ type: 'pointerdown' });
 
 /**
  * playBgm を呼び、最後に作られたソースを返す。
  * @param {string} name 曲の名前
- * @param {{ fadeMs?: number }} [options] playBgm の options
+ * @param {{ fadeMs?: number, beforeLoopEndMs?: number }} [options] playBgm の options
  * @returns {object} 偽のソース
  */
 function play(name, options) {
@@ -163,7 +173,84 @@ test('別の曲に切り替えると、前の曲は止まる', () => {
   assert.equal(next.loopStart, 1);
 });
 
+/**
+ * 流れている曲を止めてから、beforeLoopEndMs を指定して鳴らし、始めた位置（秒）を返す。
+ * @param {string} name 曲の名前
+ * @param {number} beforeLoopEndMs ループの終わりの何ミリ秒手前か
+ * @returns {number} start の第2引数
+ */
+function startOffset(name, beforeLoopEndMs) {
+  Sound.stopBgm();
+  const source = play(name, { beforeLoopEndMs });
+  assert.equal(source.starts.length, 1);
+  const [when, offset] = source.starts[0];
+  assert.equal(when, 0);
+  return offset;
+}
+
+test('beforeLoopEndMs は、曲ではループの終わり（seamFrame）の手前から鳴らす', () => {
+  assert.equal(startOffset('song1', 1000), 2);
+  assert.equal(startOffset('song1', 0), 3);
+  assert.equal(startOffset('noTail', 1000), 3);
+});
+
+test('beforeLoopEndMs の位置は、点の単位に丸める', () => {
+  assert.equal(startOffset('song1', 0.1), 23999 / 8000);
+  assert.equal(startOffset('song1', 0.05), 3);
+});
+
+test('求めた位置がバッファの終わりなら、繰り返す範囲の始まりから鳴らす', () => {
+  assert.equal(startOffset('noTail', 0), 1);
+  assert.equal(startOffset('file', 0), 0);
+});
+
+test('beforeLoopEndMs がループ1回分より長ければ、曲の頭から鳴らす', () => {
+  assert.equal(startOffset('song1', 3001), 0);
+  assert.equal(startOffset('noTail', 3001), 0);
+});
+
+test('beforeLoopEndMs がループ1回分と同じ長さなら、ループの頭から鳴らす', () => {
+  assert.equal(startOffset('noTail', 3000), 1);
+});
+
+test('beforeLoopEndMs は、ループの位置の無い音ではバッファの終わりが基準になる', () => {
+  assert.equal(startOffset('file', 500), 1.5);
+  assert.equal(startOffset('file', 5000), 0);
+});
+
+test('beforeLoopEndMs を書いても、同じ名前の playBgm は何もしない', () => {
+  Sound.stopBgm();
+  const source = play('song1');
+  const count = contexts[0].sources.length;
+  Sound.playBgm('song1', { beforeLoopEndMs: 1000 });
+  assert.equal(contexts[0].sources.length, count);
+  assert.equal(source.stops.length, 0);
+});
+
+test('beforeLoopEndMs が0以上の有限数でなければ RangeError（fadeMs の次、名前の前に調べる）', () => {
+  Sound.stopBgm();
+  const source = play('song1');
+  const count = contexts[0].sources.length;
+  for (const value of [-1, NaN, Infinity, '100', null]) {
+    for (const name of ['song1', 'failed', 'unknown']) {
+      assert.throws(() => Sound.playBgm(name, { beforeLoopEndMs: value }), {
+        name: 'RangeError',
+        message: /beforeLoopEndMs/,
+      });
+    }
+  }
+  assert.throws(() => Sound.playBgm('song1', { fadeMs: -1, beforeLoopEndMs: -1 }), { message: /fadeMs/ });
+  assert.equal(contexts[0].sources.length, count);
+  assert.equal(source.stops.length, 0);
+});
+
+test('beforeLoopEndMs の RangeError は、最初の入力の前でも投げる', () => {
+  assert.equal(errorBeforeInput?.name, 'RangeError');
+  assert.match(errorBeforeInput.message, /beforeLoopEndMs/);
+});
+
 test('buildSound の音は、loopStart・loopEnd に触れず、引数なしで start する', () => {
+  Sound.stopBgm();
   const source = play('file');
   assert.equal(source.loop, true);
   assert.equal('loopStart' in source, false);

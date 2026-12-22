@@ -255,6 +255,21 @@ function readFadeSeconds(options, apiName) {
 }
 
 /**
+ * options から beforeLoopEndMs（ループの終わりの何ミリ秒手前から鳴らすか）を検証する。
+ * @param {{ beforeLoopEndMs?: number } | undefined} options 指定オプション
+ * @param {string} apiName エラー文面に使うAPI名
+ * @returns {number | undefined} ミリ秒。書かれていなければ undefined
+ */
+function readBeforeLoopEndMs(options, apiName) {
+  const ms = options?.beforeLoopEndMs;
+  if (ms === undefined) return undefined;
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) {
+    throw new RangeError(`[oz] ${apiName}: beforeLoopEndMs は0以上の有限数で指定してください: ${String(ms)}`);
+  }
+  return ms;
+}
+
+/**
  * options から rate（再生速度）を検証する。
  * @param {{ rate?: number } | undefined} options 指定オプション
  * @param {string} apiName エラー文面に使うAPI名
@@ -298,13 +313,30 @@ function fadeOutAndStop(voice, seconds) {
 }
 
 /**
+ * ループの終わりの手前から鳴らすときの、始める位置を求める。
+ * ループの終わりは、曲（buildSong）のバッファでは seamFrame、ほかのバッファではバッファの終わり。
+ * 手前の長さがループ1回分より長ければ曲の頭、求めた位置がバッファの終わり以上なら繰り返す範囲の始まりを返す。
+ * @param {AudioBuffer} buffer 曲のバッファ
+ * @param {number} ms ループの終わりの何ミリ秒手前か（0以上）
+ * @returns {number} 始める位置（点の数。途中の点を読むと音が鈍るので整数にする）
+ */
+function startFrameBeforeLoopEnd(buffer, ms) {
+  const { loopStartFrame, seamFrame } = loopPoints.get(buffer) ?? { loopStartFrame: 0, seamFrame: buffer.length };
+  const before = Math.round((ms * buffer.sampleRate) / 1000);
+  if (before > buffer.length - loopStartFrame) return 0;
+  const frame = seamFrame - before;
+  return frame >= buffer.length ? loopStartFrame : frame;
+}
+
+/**
  * 新しい曲を始める。
  * @param {string} name 曲の名前
  * @param {AudioBuffer} buffer 曲のバッファ
  * @param {number} seconds フェードインの秒数
+ * @param {number | undefined} beforeLoopEndMs ループの終わりの何ミリ秒手前から鳴らすか。undefined なら曲の頭から
  * @returns {BgmVoice} 始めた曲の情報
  */
-function startBgm(name, buffer, seconds) {
+function startBgm(name, buffer, seconds, beforeLoopEndMs) {
   const now = context.currentTime;
   const source = context.createBufferSource();
   const gainNode = context.createGain();
@@ -330,7 +362,8 @@ function startBgm(name, buffer, seconds) {
     voice.fromLevel = 0;
     voice.endTime = now + seconds;
   }
-  source.start();
+  if (beforeLoopEndMs === undefined) source.start();
+  else source.start(0, startFrameBeforeLoopEnd(buffer, beforeLoopEndMs) / buffer.sampleRate);
   return voice;
 }
 
@@ -402,17 +435,20 @@ export const Sound = {
   /**
    * BGM をループ再生する。同じ曲が流れていれば何もしない。別の曲が流れていればクロスフェードする。
    * @param {string} name Assets.load の sounds に書いた名前
-   * @param {{ fadeMs?: number }} [options] fadeMs: フェードインの長さ（ミリ秒、既定値 0）
+   * @param {{ fadeMs?: number, beforeLoopEndMs?: number }} [options] fadeMs: フェードインの長さ（ミリ秒、既定値 0）。
+   *   beforeLoopEndMs: ループの終わりのこのミリ秒手前から鳴らし始める（省くと曲の頭から）
    * @returns {void}
+   * @throws {RangeError} fadeMs か beforeLoopEndMs が0以上の有限数でない場合
    */
   playBgm(name, options) {
     const seconds = readFadeSeconds(options, 'Sound.playBgm');
+    const beforeLoopEndMs = readBeforeLoopEndMs(options, 'Sound.playBgm');
     const buffer = requireSound(name, 'Sound.playBgm');
     if (buffer === null) return;
     if (!inputSeen) return;
     if (currentBgm && currentBgm.name === name) return;
     if (currentBgm) fadeOutAndStop(currentBgm, seconds);
-    currentBgm = startBgm(name, buffer, seconds);
+    currentBgm = startBgm(name, buffer, seconds, beforeLoopEndMs);
   },
 
   /**
