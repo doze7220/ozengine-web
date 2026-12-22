@@ -16,6 +16,15 @@ const FADE_IN_MS = 2;
 /** パートの終わりを 0 へつなぐ長さ（ミリ秒）。 */
 const FADE_OUT_MS = 5;
 
+/** 高さと大きさをまとめて書き出す点の数（1点ごとに関数を呼ばないため）。 */
+const BLOCK = 256;
+
+/** `addVoice` が使い回す、今の区間の高さ（Hz）。 */
+const pitchBlock = new Float64Array(BLOCK);
+
+/** `addVoice` が使い回す、今の区間の大きさ。 */
+const volumeBlock = new Float64Array(BLOCK);
+
 /**
  * ノイズの 17 ビットの並びの初期値。`1` にすると、はじめの 16 回が同じ値になり、
  * 低い音では鳴り始めが無音に聞こえるので使わない。
@@ -33,43 +42,41 @@ const NOISE_SEED = 0x0d2f5;
  */
 
 /**
- * 点の並びを前へ進みながら読む関数を作る。時刻は呼ぶたびに小さくしてはならない。
+ * 音の中の点 `from` から `count` 点分の値を、`values` の先頭から書き出す関数。
+ * `addVoice` は、前から順に、区間を飛ばしも戻りもせずに呼ぶ。`values` は呼ぶたびに使い回される。
+ * @callback ChipFill
+ * @param {Float64Array} values 書き出す先
+ * @param {number} from 音の頭から数えた始まりの点
+ * @param {number} count 書き出す点の数（`values` の長さ以下）
+ * @param {number} sampleRate 1秒の点の数
+ * @returns {void}
+ */
+
+/**
+ * 点の並びを前へ進みながら書き出す関数を作る。点 n の時刻は `n * 1000 / sampleRate` ミリ秒。
  * ちょうど点の時刻では後の点の値、最後の点の後はその値のまま。
- * @param {ReadonlyArray<ChipPoint>} points 点の並び（最初の時刻は 0）
- * @param {(a: number, b: number, u: number) => number} mix 2点の値の間を、割合 `u`（0〜1）で求める関数
- * @returns {(time: number) => number} 時刻（ミリ秒）の値を返す関数
+ * 作った関数は読む位置を持つので、音1つごとに作り直す。
+ * @param {ReadonlyArray<ChipPoint>} points 点の並び（最初の時刻は 0。変えない）
+ * @param {'pitch' | 'volume'} kind 2点の間の変わり方。`pitch`（高さ）は等しい比、`volume`（大きさ）は直線
+ * @returns {ChipFill} 書き出す関数
  */
-function makeReader(points, mix) {
+export function makePointFill(points, kind) {
+  const isPitch = kind === 'pitch';
   let i = 0;
-  return (time) => {
-    while (i + 1 < points.length && points[i + 1][0] <= time) i++;
-    const [t0, v0] = points[i];
-    if (i + 1 === points.length) return v0;
-    const [t1, v1] = points[i + 1];
-    return mix(v0, v1, (time - t0) / (t1 - t0));
+  return (values, from, count, sampleRate) => {
+    for (let k = 0; k < count; k++) {
+      const time = ((from + k) * 1000) / sampleRate;
+      while (i + 1 < points.length && points[i + 1][0] <= time) i++;
+      const [t0, v0] = points[i];
+      if (i + 1 === points.length) {
+        values[k] = v0;
+        continue;
+      }
+      const [t1, v1] = points[i + 1];
+      const u = (time - t0) / (t1 - t0);
+      values[k] = isPitch ? v0 * (v1 / v0) ** u : v0 + (v1 - v0) * u;
+    }
   };
-}
-
-/**
- * 高さの点の間（等しい比で変わる）。
- * @param {number} a 始まりの値
- * @param {number} b 終わりの値
- * @param {number} u 割合
- * @returns {number} 間の値
- */
-function mixPitch(a, b, u) {
-  return a * (b / a) ** u;
-}
-
-/**
- * 大きさの点の間（直線で変わる）。
- * @param {number} a 始まりの値
- * @param {number} b 終わりの値
- * @param {number} u 割合
- * @returns {number} 間の値
- */
-function mixVolume(a, b, u) {
-  return a + (b - a) * u;
 }
 
 /**
@@ -107,15 +114,26 @@ function makeNoise() {
 }
 
 /**
- * 段差の角をならす補正（PolyBLEP）。段差を幅2点の三角形の重みでならした形との差で、
- * 点 n と n+1 の間の位置 `f`（0〜1）に高さ `h` の段差があるとき、
- * 点 n には `+h × (1 − f)² / 2`、点 n+1 には `−h × f² / 2` を足す。
+ * 段差の角をならす補正（PolyBLEP）のうち、段差の手前の点に足す値。
+ * 段差を幅2点の三角形の重みでならした形との差で、点 n と n+1 の間の位置 `f`（0〜1）に
+ * 高さ `h` の段差があるとき、点 n には `+h × (1 − f)² / 2`、点 n+1 には `−h × f² / 2`
+ * （`correctionAfter`）を足す。
  * @param {number} h 段差（後の値 − 前の値）
  * @param {number} f 段差の位置
- * @returns {[number, number]} 手前の点と次の点に足す値
+ * @returns {number} 手前の点に足す値
  */
-function stepCorrection(h, f) {
-  return [(h * (1 - f) ** 2) / 2, (-h * f ** 2) / 2];
+function correctionBefore(h, f) {
+  return (h * (1 - f) ** 2) / 2;
+}
+
+/**
+ * 段差の角をならす補正（PolyBLEP）のうち、段差の次の点に足す値（式は `correctionBefore` を参照）。
+ * @param {number} h 段差（後の値 − 前の値）
+ * @param {number} f 段差の位置
+ * @returns {number} 次の点に足す値
+ */
+function correctionAfter(h, f) {
+  return (-h * f ** 2) / 2;
 }
 
 /**
@@ -128,52 +146,68 @@ function fade(x) {
 }
 
 /**
- * パート1つを計算して、出力に足し込む。
- * @param {ChipPart} part パート
+ * `addVoice` で計算する音1つ。
+ * @typedef {Object} ChipVoice
+ * @property {'square' | 'noise'} wave 波形の種類
+ * @property {number} [duty] 矩形波の1周期のうち +1 の割合（ノイズでは使わない）
+ * @property {ChipFill} fillPitch 高さ（Hz）を書き出す関数
+ * @property {ChipFill} fillVolume 大きさを書き出す関数
+ * @property {number} length 音の長さの点の数（始まりと終わりのつなぎはこの長さに当てる）
+ * @property {number} count 実際に計算する点の数（`length` 以下。全体の終わりで打ち切るときに短くする）
+ */
+
+/**
+ * 音1つを計算して、出力に足し込む。大きさには、書き出した値のほかに `PART_GAIN` を掛ける。
+ * 効果音のパートも曲の音も、ここで計算する。
+ * @param {ChipVoice} voice 音
  * @param {number} sampleRate 1秒の点の数
  * @param {Float32Array} out 足し込む先
- * @param {number} offset このパートの始まりの点
- * @param {number} count このパートの点の数
+ * @param {number} offset この音の始まりの点
  * @returns {void}
  */
-function addPart(part, sampleRate, out, offset, count) {
-  const source = part.wave === 'noise' ? makeNoise() : makeSquare(part.duty);
-  const readPitch = makeReader(part.pitch, mixPitch);
-  const readVolume = makeReader(part.volume, mixVolume);
+export function addVoice({ wave, duty, fillPitch, fillVolume, length, count }, sampleRate, out, offset) {
+  const source = wave === 'noise' ? makeNoise() : makeSquare(duty);
 
   let fadeIn = (FADE_IN_MS * sampleRate) / 1000;
   let fadeOut = (FADE_OUT_MS * sampleRate) / 1000;
-  if (count < fadeIn + fadeOut) {
-    const ratio = count / (fadeIn + fadeOut);
+  if (length < fadeIn + fadeOut) {
+    const ratio = length / (fadeIn + fadeOut);
     fadeIn *= ratio;
     fadeOut *= ratio;
   }
 
   // 前の点との間の段差の補正のうち、今の点に足す分
   let carry = 0;
-  for (let n = 0; n < count; n++) {
-    const time = (n * 1000) / sampleRate;
-    const step = readPitch(time) / sampleRate;
-    let sample = source.value + carry;
-    carry = 0;
+  for (let from = 0; from < count; from += BLOCK) {
+    const size = Math.min(BLOCK, count - from);
+    fillPitch(pitchBlock, from, size, sampleRate);
+    fillVolume(volumeBlock, from, size, sampleRate);
 
-    // この点から次の点までに切り替わる分を進める（1点の間に何度あってもよい）
-    let left = step;
-    while (source.remaining <= left) {
-      left -= source.remaining;
-      source.remaining = 0;
-      const before = source.value;
-      source.advance();
-      if (source.value !== before) {
-        const [here, next] = stepCorrection(source.value - before, 1 - left / step);
-        sample += here;
-        carry += next;
+    for (let k = 0; k < size; k++) {
+      const n = from + k;
+      const step = pitchBlock[k] / sampleRate;
+      let sample = source.value + carry;
+      carry = 0;
+
+      // この点から次の点までに切り替わる分を進める（1点の間に何度あってもよい）
+      let left = step;
+      while (source.remaining <= left) {
+        left -= source.remaining;
+        source.remaining = 0;
+        const before = source.value;
+        source.advance();
+        if (source.value !== before) {
+          const h = source.value - before;
+          const f = 1 - left / step;
+          sample += correctionBefore(h, f);
+          carry += correctionAfter(h, f);
+        }
       }
-    }
-    source.remaining -= left;
+      source.remaining -= left;
 
-    const envelope = fade(n / fadeIn) * fade((count - 1 - n) / fadeOut);
-    out[offset + n] += sample * readVolume(time) * envelope * PART_GAIN;
+      const envelope = fade(n / fadeIn) * fade((length - 1 - n) / fadeOut);
+      out[offset + n] += sample * volumeBlock[k] * envelope * PART_GAIN;
+    }
   }
 }
 
@@ -191,7 +225,15 @@ export function renderChip(chip, sampleRate) {
   }));
   const out = new Float32Array(Math.max(...spans.map((span) => span.offset + span.count)));
   for (const { part, offset, count } of spans) {
-    addPart(part, sampleRate, out, offset, count);
+    const voice = {
+      wave: part.wave,
+      duty: part.duty,
+      fillPitch: makePointFill(part.pitch, 'pitch'),
+      fillVolume: makePointFill(part.volume, 'volume'),
+      length: count,
+      count,
+    };
+    addVoice(voice, sampleRate, out, offset);
   }
   for (let i = 0; i < out.length; i++) {
     out[i] = Math.max(-1, Math.min(1, out[i]));
