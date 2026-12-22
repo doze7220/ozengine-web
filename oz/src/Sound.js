@@ -1,5 +1,5 @@
 /**
- * @fileoverview 責務: 音声バッファの保持、SE と BGM の再生、音量の管理、AudioContext の再開（最初の入力と、ブラウザが止めたあとの入力での再開）。
+ * @fileoverview 責務: 音声バッファの保持、SE と BGM の再生と停止、音量の管理、AudioContext の再開（最初の入力と、ブラウザが止めたあとの入力での再開）。
  * Assets 専用の decodeSound / buildSound / storeSound も本ファイルで公開する（oz/index.js からは公開しない）。
  * 他のエンジンモジュールを import しない。
  */
@@ -16,6 +16,16 @@
  * @property {number} startTime フェードの開始時刻
  * @property {number} endTime フェードの終了時刻
  */
+
+/**
+ * 鳴っている効果音1つ分のノード。playSe が作り、鳴り終わるか stopSe で止めるまで持つ。
+ * @typedef {Object} SeVoice
+ * @property {AudioBufferSourceNode} source 再生中のソース
+ * @property {GainNode} gainNode その音専用の、止めるときに下げる gain（ふだんは 1）
+ */
+
+/** stopSe が効果音を 0 まで下げてから止めるまでの秒数（急に止めるとプツッと鳴るため） */
+const SE_STOP_SECONDS = 0.02;
 
 /** @type {AudioContext | null} 最初の音の読み込み（デコードか波形の受け取り）で作る */
 let context = null;
@@ -35,6 +45,8 @@ const buffers = new Map();
 const volumes = { master: 1, bgm: 1, se: 1 };
 /** @type {BgmVoice | null} */
 let currentBgm = null;
+/** @type {Set<SeVoice>} 鳴っていて、まだ止めていない効果音 */
+const seVoices = new Set();
 
 /** 再開用に登録するイベントの種類 */
 const GESTURE_TYPES = ['pointerdown', 'pointerup', 'keydown'];
@@ -316,9 +328,35 @@ export const Sound = {
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
-    source.connect(seGain);
-    source.onended = () => source.disconnect();
+    const gainNode = context.createGain();
+    source.connect(gainNode);
+    gainNode.connect(seGain);
+    const voice = { source, gainNode };
+    seVoices.add(voice);
+    source.onended = () => {
+      source.disconnect();
+      gainNode.disconnect();
+      seVoices.delete(voice);
+    };
     source.start();
+  },
+
+  /**
+   * 鳴っている SE をすべて、ごく短く下げてから止める。鳴っていなければ何もしない。BGM には触れない。
+   * ブラウザが音を止めている間も受け付ける（下げて止める予定は、再開後に進む）。
+   * @returns {void}
+   */
+  stopSe() {
+    if (seVoices.size === 0) return;
+    const now = context.currentTime;
+    const end = now + SE_STOP_SECONDS;
+    for (const { source, gainNode } of seVoices) {
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(1, now);
+      gainNode.gain.linearRampToValueAtTime(0, end);
+      source.stop(end);
+    }
+    seVoices.clear();
   },
 
   /**
