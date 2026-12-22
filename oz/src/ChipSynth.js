@@ -5,7 +5,7 @@
 
 /** @typedef {import('./ChipFormat.js').ChipData} ChipData */
 /** @typedef {import('./ChipFormat.js').ChipPart} ChipPart */
-/** @typedef {import('./ChipFormat.js').ChipPoint} ChipPoint */
+/** @typedef {import('./ChipCheck.js').ChipPoint} ChipPoint */
 
 /** 各パートに掛ける大きさ（4本を重ねても 1 を超えない）。 */
 const PART_GAIN = 1 / 4;
