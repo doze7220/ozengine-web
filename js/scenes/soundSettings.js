@@ -1,6 +1,7 @@
 /**
  * 責務: 土台の音の設定（ミュート・BGM の音量・効果音の音量）の保存と、Sound への反映。
  * このファイルの外で Storage を呼ばず、Sound の音量（masterVolume・bgmVolume・seVolume）に代入しない。
+ * 例外: 試聴ページの音量（masterVolume）は soundTestWindow.js が持つ。
  */
 /* ozengine sample */
 import { Sound, Storage } from 'oz';
