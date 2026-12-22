@@ -1,0 +1,9 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "確かめ用: 爆発（ノイズ）",
+  "parts": [
+    { "wave": "noise", "start": 0, "length": 700, "pitch": [[0, 6000], [700, 300]], "volume": [[0, 1], [100, 0.8], [700, 0]] }
+  ]
+}

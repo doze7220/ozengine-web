@@ -1,0 +1,10 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "確かめ用: 打撃（ノイズと矩形波の重ね）",
+  "parts": [
+    { "wave": "noise", "start": 0, "length": 90, "pitch": [[0, 3000], [90, 800]], "volume": [[0, 1], [90, 0]] },
+    { "wave": "square", "duty": 0.5, "start": 0, "length": 90, "pitch": [[0, 180], [90, 60]], "volume": [[0, 0.8], [90, 0]] }
+  ]
+}

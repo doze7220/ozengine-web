@@ -1,0 +1,11 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "確かめ用: 矩形波の細さ 0.5・0.25・0.125 の聞き比べ",
+  "parts": [
+    { "wave": "square", "duty": 0.5, "start": 0, "length": 300, "pitch": 523, "volume": 0.7 },
+    { "wave": "square", "duty": 0.25, "start": 350, "length": 300, "pitch": 523, "volume": 0.7 },
+    { "wave": "square", "duty": 0.125, "start": 700, "length": 300, "pitch": 523, "volume": 0.7 }
+  ]
+}

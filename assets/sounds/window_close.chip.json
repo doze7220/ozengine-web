@@ -1,0 +1,11 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "窓を閉じる",
+  "parts": [
+    { "wave": "square", "duty": 0.25, "start": 0, "length": 40, "pitch": 1047, "volume": 0.7 },
+    { "wave": "square", "duty": 0.25, "start": 40, "length": 40, "pitch": 784, "volume": 0.7 },
+    { "wave": "square", "duty": 0.25, "start": 80, "length": 120, "pitch": 523, "volume": [[0, 0.7], [120, 0]] }
+  ]
+}

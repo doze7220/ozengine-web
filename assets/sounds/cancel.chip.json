@@ -1,0 +1,10 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "取り消し",
+  "parts": [
+    { "wave": "square", "duty": 0.5, "start": 0, "length": 60, "pitch": 494, "volume": 0.7 },
+    { "wave": "square", "duty": 0.5, "start": 60, "length": 120, "pitch": 330, "volume": [[0, 0.7], [120, 0]] }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "決定",
+  "parts": [
+    { "wave": "square", "duty": 0.25, "start": 0, "length": 60, "pitch": 988, "volume": 0.8 },
+    { "wave": "square", "duty": 0.25, "start": 60, "length": 160, "pitch": 1319, "volume": [[0, 0.8], [160, 0]] }
+  ]
+}
