@@ -63,7 +63,7 @@ ozengine-web/
 * 依存の向きは次のとおりで、逆向きの import を禁止する。
   * 利用側の `js/` → `oz/index.js` と `oz/three/index.js`。
   * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/src/`）は `oz/three/` を import しない。
-  * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品は UI 部品のファイルどうしだけを import する。例外: `Assets` → `Sound`。
+  * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・音源（`Chip*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品と音源は、それぞれのファイルどうしだけを import する。例外: `Assets` → `Sound`・`Chip*.js`。
   * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `oz/tools/`・`tools/`。`oz/`・`js/`・`assets/`・ルートの HTML（`index.html`・`three.html`）は `test/`・`tools/` を参照しない。
   * `tools/` → `tools/`・`oz/tools/`・`node:*`。`oz/src/`・`js/` は import しない（文字として読むだけ）。
   * `oz/tools/` → `oz/tools/` と `node:*` だけ。`oz/index.js`・`oz/src/`・`oz/three/`・`js/`・ルートの HTML は `oz/tools/` を参照しない。
