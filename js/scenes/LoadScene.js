@@ -27,6 +27,8 @@ const ASSET_LIST = {
     [SOUND.sampleCheckExplosion]: './assets/sounds/sample_check_explosion.chip.json',
     [SOUND.sampleCheckHit]: './assets/sounds/sample_check_hit.chip.json',
     [SOUND.sampleCheckDuty]: './assets/sounds/sample_check_duty.chip.json',
+    [SOUND.sampleCheckTune1]: './assets/sounds/sample_check_tune1.chip.json',
+    [SOUND.sampleCheckTune2]: './assets/sounds/sample_check_tune2.chip.json',
   },
 };
 /** 「ロード中」の表示文字 */

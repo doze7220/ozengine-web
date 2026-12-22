@@ -72,6 +72,10 @@ export const SOUND = {
   sampleCheckHit: 'sample_check_hit',
   /** 確かめ用の音（矩形波の3つの細さ）。 */
   sampleCheckDuty: 'sample_check_duty',
+  /** 確かめ用の曲1（前奏つき）。 */
+  sampleCheckTune1: 'sample_check_tune1',
+  /** 確かめ用の曲2（前奏なし。切り替えの確かめ用）。 */
+  sampleCheckTune2: 'sample_check_tune2',
   /* ozengine sample: end */
 };
 
