@@ -1,0 +1,200 @@
+/**
+ * @fileoverview 責務: 検証済みのピコピコ音のデータからの波形の計算だけ。
+ * 検証・読み込み・再生・保持はしない。
+ */
+
+/** @typedef {import('./ChipFormat.js').ChipData} ChipData */
+/** @typedef {import('./ChipFormat.js').ChipPart} ChipPart */
+/** @typedef {import('./ChipFormat.js').ChipPoint} ChipPoint */
+
+/** 各パートに掛ける大きさ（4本を重ねても 1 を超えない）。 */
+const PART_GAIN = 1 / 4;
+
+/** パートの始まりを 0 からつなぐ長さ（ミリ秒）。 */
+const FADE_IN_MS = 2;
+
+/** パートの終わりを 0 へつなぐ長さ（ミリ秒）。 */
+const FADE_OUT_MS = 5;
+
+/**
+ * ノイズの 17 ビットの並びの初期値。`1` にすると、はじめの 16 回が同じ値になり、
+ * 低い音では鳴り始めが無音に聞こえるので使わない。
+ */
+const NOISE_SEED = 0x0d2f5;
+
+/**
+ * ±1 の値を出す波の状態。進み具合の単位は、矩形波は周期、ノイズは並びを進める回数で、
+ * どちらも1点ごとに `pitch / sampleRate` だけ進む。位相を剰余で持つと丸めの誤差で切り替わりが
+ * 二重に出ることがあるので、次の切り替わりまでの残りを持つ。
+ * @typedef {Object} ChipSource
+ * @property {number} value 今の値（+1 か -1）
+ * @property {number} remaining 次に切り替わる（ノイズは次に進める）までの残り
+ * @property {() => void} advance 残りが尽きたときに呼ぶ。`value` を次の値にし、`remaining` に次の区間の長さを足す
+ */
+
+/**
+ * 点の並びを前へ進みながら読む関数を作る。時刻は呼ぶたびに小さくしてはならない。
+ * ちょうど点の時刻では後の点の値、最後の点の後はその値のまま。
+ * @param {ReadonlyArray<ChipPoint>} points 点の並び（最初の時刻は 0）
+ * @param {(a: number, b: number, u: number) => number} mix 2点の値の間を、割合 `u`（0〜1）で求める関数
+ * @returns {(time: number) => number} 時刻（ミリ秒）の値を返す関数
+ */
+function makeReader(points, mix) {
+  let i = 0;
+  return (time) => {
+    while (i + 1 < points.length && points[i + 1][0] <= time) i++;
+    const [t0, v0] = points[i];
+    if (i + 1 === points.length) return v0;
+    const [t1, v1] = points[i + 1];
+    return mix(v0, v1, (time - t0) / (t1 - t0));
+  };
+}
+
+/**
+ * 高さの点の間（等しい比で変わる）。
+ * @param {number} a 始まりの値
+ * @param {number} b 終わりの値
+ * @param {number} u 割合
+ * @returns {number} 間の値
+ */
+function mixPitch(a, b, u) {
+  return a * (b / a) ** u;
+}
+
+/**
+ * 大きさの点の間（直線で変わる）。
+ * @param {number} a 始まりの値
+ * @param {number} b 終わりの値
+ * @param {number} u 割合
+ * @returns {number} 間の値
+ */
+function mixVolume(a, b, u) {
+  return a + (b - a) * u;
+}
+
+/**
+ * 矩形波の状態を作る。周期の頭は +1 で、`duty` の分が過ぎると -1 になる。
+ * @param {number} duty 1周期のうち +1 の割合
+ * @returns {ChipSource} 波の状態
+ */
+function makeSquare(duty) {
+  return {
+    value: 1,
+    remaining: duty,
+    advance() {
+      this.value = -this.value;
+      this.remaining += this.value > 0 ? duty : 1 - duty;
+    },
+  };
+}
+
+/**
+ * ノイズの状態を作る（PSG と同じ 17 ビットの並び）。値が変わらない回もある。
+ * @returns {ChipSource} 波の状態
+ */
+function makeNoise() {
+  let register = NOISE_SEED;
+  return {
+    value: register & 1 ? 1 : -1,
+    remaining: 1,
+    advance() {
+      const bit = (register ^ (register >> 3)) & 1;
+      register = (register >> 1) | (bit << 16);
+      this.value = register & 1 ? 1 : -1;
+      this.remaining += 1;
+    },
+  };
+}
+
+/**
+ * 段差の角をならす補正（PolyBLEP）。段差を幅2点の三角形の重みでならした形との差で、
+ * 点 n と n+1 の間の位置 `f`（0〜1）に高さ `h` の段差があるとき、
+ * 点 n には `+h × (1 − f)² / 2`、点 n+1 には `−h × f² / 2` を足す。
+ * @param {number} h 段差（後の値 − 前の値）
+ * @param {number} f 段差の位置
+ * @returns {[number, number]} 手前の点と次の点に足す値
+ */
+function stepCorrection(h, f) {
+  return [(h * (1 - f) ** 2) / 2, (-h * f ** 2) / 2];
+}
+
+/**
+ * 始まりと終わりをつなぐ、0 から 1 へのなめらかな曲線。
+ * @param {number} x 0〜1（1 以上は 1）
+ * @returns {number} 掛ける大きさ
+ */
+function fade(x) {
+  return x >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * x);
+}
+
+/**
+ * パート1つを計算して、出力に足し込む。
+ * @param {ChipPart} part パート
+ * @param {number} sampleRate 1秒の点の数
+ * @param {Float32Array} out 足し込む先
+ * @param {number} offset このパートの始まりの点
+ * @param {number} count このパートの点の数
+ * @returns {void}
+ */
+function addPart(part, sampleRate, out, offset, count) {
+  const source = part.wave === 'noise' ? makeNoise() : makeSquare(part.duty);
+  const readPitch = makeReader(part.pitch, mixPitch);
+  const readVolume = makeReader(part.volume, mixVolume);
+
+  let fadeIn = (FADE_IN_MS * sampleRate) / 1000;
+  let fadeOut = (FADE_OUT_MS * sampleRate) / 1000;
+  if (count < fadeIn + fadeOut) {
+    const ratio = count / (fadeIn + fadeOut);
+    fadeIn *= ratio;
+    fadeOut *= ratio;
+  }
+
+  // 前の点との間の段差の補正のうち、今の点に足す分
+  let carry = 0;
+  for (let n = 0; n < count; n++) {
+    const time = (n * 1000) / sampleRate;
+    const step = readPitch(time) / sampleRate;
+    let sample = source.value + carry;
+    carry = 0;
+
+    // この点から次の点までに切り替わる分を進める（1点の間に何度あってもよい）
+    let left = step;
+    while (source.remaining <= left) {
+      left -= source.remaining;
+      source.remaining = 0;
+      const before = source.value;
+      source.advance();
+      if (source.value !== before) {
+        const [here, next] = stepCorrection(source.value - before, 1 - left / step);
+        sample += here;
+        carry += next;
+      }
+    }
+    source.remaining -= left;
+
+    const envelope = fade(n / fadeIn) * fade((count - 1 - n) / fadeOut);
+    out[offset + n] += sample * readVolume(time) * envelope * PART_GAIN;
+  }
+}
+
+/**
+ * 検証済みのデータから、1チャンネルの波形を計算する。全パートを重ねて -1〜1 で切る（音量はそろえない）。
+ * @param {ChipData} chip `parseChip` が返したデータ（変えない）
+ * @param {number} sampleRate 1秒の点の数
+ * @returns {Float32Array} 波形。長さは、各パートの「始まりの点＋点の数」の最大
+ */
+export function renderChip(chip, sampleRate) {
+  const spans = chip.parts.map((part) => ({
+    part,
+    offset: Math.round((part.start * sampleRate) / 1000),
+    count: Math.max(1, Math.round((part.length * sampleRate) / 1000)),
+  }));
+  const out = new Float32Array(Math.max(...spans.map((span) => span.offset + span.count)));
+  for (const { part, offset, count } of spans) {
+    addPart(part, sampleRate, out, offset, count);
+  }
+  for (let i = 0; i < out.length; i++) {
+    out[i] = Math.max(-1, Math.min(1, out[i]));
+  }
+  return out;
+}
