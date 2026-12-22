@@ -20,7 +20,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ozengine-web/
 ├── index.html              # 起動ページ
 ├── three.html              # 3D の層のサンプルページ
-├── sound.html              # 効果音の試聴ページ
+├── sound.html              # 音の試聴ページ
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── README.md           # oz/ の入口の資料
