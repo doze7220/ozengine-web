@@ -62,19 +62,30 @@ const NOISE_SEED = 0x0d2f5;
  */
 export function makePointFill(points, kind) {
   const isPitch = kind === 'pitch';
+  const last = points.length - 1;
   let i = 0;
   return (values, from, count, sampleRate) => {
-    for (let k = 0; k < count; k++) {
-      const time = ((from + k) * 1000) / sampleRate;
-      while (i + 1 < points.length && points[i + 1][0] <= time) i++;
-      const [t0, v0] = points[i];
-      if (i + 1 === points.length) {
-        values[k] = v0;
-        continue;
+    let k = 0;
+    while (k < count) {
+      // 点の値は区間ごとに取り出す。1点ごとに配列を分解すると、ロードの時間の大半を占める
+      const t0 = points[i][0];
+      const v0 = points[i][1];
+      if (i === last) {
+        values.fill(v0, k, count);
+        return;
       }
-      const [t1, v1] = points[i + 1];
-      const u = (time - t0) / (t1 - t0);
-      values[k] = isPitch ? v0 * (v1 / v0) ** u : v0 + (v1 - v0) * u;
+      const t1 = points[i + 1][0];
+      const v1 = points[i + 1][1];
+      const span = t1 - t0;
+      const ratio = v1 / v0;
+      const diff = v1 - v0;
+      for (; k < count; k++) {
+        const time = ((from + k) * 1000) / sampleRate;
+        if (t1 <= time) break;
+        const u = (time - t0) / span;
+        values[k] = isPitch ? v0 * ratio ** u : v0 + diff * u;
+      }
+      if (k < count) i++;
     }
   };
 }
