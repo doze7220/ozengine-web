@@ -52,7 +52,7 @@ export const RULES = defineRules({
   /** 標準の決まり（oz/tools/checkGame.mjs）を当てるゲーム側の範囲。 */
   GAME_SCOPE: ['js/**'],
   /** ルートの HTML のうち検査するもの。 */
-  HTML_FILES: ['index.html', 'three.html'],
+  HTML_FILES: ['index.html', 'three.html', 'sound.html'],
   /** 責務定義の印と行数の上限と、見る範囲（ソースとルートの HTML）。 */
   HEAD: { scope: ['js/**', '*.html'], marker: '責務:', maxLines: 3 },
   /** ルートの開発資料（本体と分冊）のファイル名の形と、大きさの目安・本文の始まりの見出しの形。 */
@@ -87,9 +87,9 @@ export const RULES = defineRules({
     {
       rule: '責務の持ち主',
       scope: ['js/**'],
-      allowedIn: ['js/scenes/soundSettings.js'],
+      allowedIn: ['js/scenes/soundSettings.js', 'js/scenes/soundTestWindow.js'],
       patterns: [assignTo(/(?<![\w$])Sound\s*\.\s*(?:masterVolume|bgmVolume|seVolume)/)],
-      message: 'Sound の音量・ミュートへの代入は js/scenes/soundSettings.js だけが持ちます',
+      message: 'Sound の音量・ミュートへの代入は js/scenes/soundSettings.js と js/scenes/soundTestWindow.js（試聴ページの音量）だけが持ちます',
     },
   ],
   /** 名前の値（置き場のファイルと、直書きを見張る範囲、違反の決まりの名前）。 */

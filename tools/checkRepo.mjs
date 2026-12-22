@@ -60,7 +60,7 @@ export const REPO_RULES = defineRules({
   /** 検査しないファイル（その下を集めず、渡されても検査しない。同梱した外部のファイルなど）。 */
   SKIP_PATHS: ['oz/three/vendor/**'],
   /** ルートの HTML のうち検査するもの（責務定義は土台の検査が見る）。 */
-  HTML_FILES: ['index.html', 'three.html'],
+  HTML_FILES: ['index.html', 'three.html', 'sound.html'],
   /** 責務定義の印と行数の上限と、見る範囲。 */
   HEAD: { scope: ['oz/**', 'test/**', 'tools/**'], marker: '責務:', maxLines: 3 },
   /** index.html の import map と同じ置き換え。 */

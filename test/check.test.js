@@ -834,6 +834,7 @@ test('責務の持ち主: Storage の呼び出しは js/scenes/soundSettings.js 
   assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
   assert.deepEqual(ownerHits('oz/src/Engine.js', bad), bad);
   assert.deepEqual(ownerHits('js/scenes/soundSettings.js', bad), []);
+  assert.deepEqual(ownerHits('js/scenes/soundTestWindow.js', bad), bad);
   assert.deepEqual(ownerHits('oz/src/Storage.js', bad), []);
   assert.deepEqual(ownerHits('oz/index.js', ["export { Storage } from './src/Storage.js';"]), []);
   const ok = ['const a = x.Storage;', 'const b = myStorage;', "const c = 'Storage';", '// Storage.open()', 'const d = Storage2;'];
@@ -843,12 +844,13 @@ test('責務の持ち主: Storage の呼び出しは js/scenes/soundSettings.js 
   assert.match(vs[0].message, /localStorage/);
 });
 
-test('責務の持ち主: Sound の音量への代入は soundSettings.js と Sound.js だけ。読み取り・比較は合格', () => {
+test('責務の持ち主: Sound の音量への代入は soundSettings.js・soundTestWindow.js・Sound.js だけ。読み取り・比較は合格', () => {
   const bad = ['Sound.bgmVolume = 1;', 'Sound.seVolume += 2;', 'Sound.masterVolume ??= 1;', 'Sound . bgmVolume = 0;'];
   assert.deepEqual(ownerHits('js/scenes/x.js', bad), bad);
   assert.deepEqual(ownerHits('oz/src/Engine.js', ['Sound.bgmVolume = 1;']), ['Sound.bgmVolume = 1;']);
   assert.deepEqual(ownerHits('oz/src/Sound.js', bad), []);
   assert.deepEqual(ownerHits('js/scenes/soundSettings.js', bad), []);
+  assert.deepEqual(ownerHits('js/scenes/soundTestWindow.js', bad), []);
   const ok = [
     'const v = Sound.bgmVolume;',
     'if (Sound.bgmVolume === 1) {}',
@@ -1111,4 +1113,12 @@ test('three.html: 1行目の責務定義で合格し、DOCTYPE が先だと違�
   assert.deepEqual(html('<!DOCTYPE html>\n<!-- 責務: a -->\n'), ['three.html:1']);
   const refs = hits([{ path: 'three.html', text: '<!-- 責務: x -->\n<script src="./test/a.js"></script>\n' }], 'importの向き');
   assert.deepEqual(refs, ['three.html:2']);
+});
+
+test('sound.html: 1行目の責務定義で合格し、DOCTYPE が先だと違反。test/ への参照は違反', () => {
+  const html = (text) => hits([{ path: 'sound.html', text }], '責務定義');
+  assert.deepEqual(html('<!-- 責務: a -->\n<!DOCTYPE html>\n'), []);
+  assert.deepEqual(html('<!DOCTYPE html>\n<!-- 責務: a -->\n'), ['sound.html:1']);
+  const refs = hits([{ path: 'sound.html', text: '<!-- 責務: x -->\n<script src="./test/a.js"></script>\n' }], 'importの向き');
+  assert.deepEqual(refs, ['sound.html:2']);
 });

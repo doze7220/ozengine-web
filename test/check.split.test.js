@@ -41,6 +41,8 @@ test('土台の検査: URL・Storage・音量は持ち主のファイルだけ',
   assert.deepEqual(rulesOf('js/scenes/soundSettings.js', ['Storage.load();']), []);
   assert.deepEqual(rulesOf('js/a.js', ['Sound.masterVolume = 1;']), ['責務の持ち主']);
   assert.deepEqual(rulesOf('js/scenes/soundSettings.js', ['Sound.masterVolume = 1;']), []);
+  assert.deepEqual(rulesOf('js/scenes/soundTestWindow.js', ['Sound.masterVolume = 1;']), []);
+  assert.deepEqual(rulesOf('js/scenes/soundTestWindow.js', ['Storage.load();']), ['責務の持ち主']);
 });
 
 test('土台の検査: 名前の値の直書きとサンプルの目印', () => {
