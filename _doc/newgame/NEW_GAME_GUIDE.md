@@ -58,7 +58,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 | 3 | 発注者 | Claude Code をゲームのフォルダ（リポジトリのルート）で開き、この手順書で Step 0 の残りを進めるよう伝える | 3章 |
 | 4 | Claude Code | `oz/README.md` を読む（読む順番と読んでよい所・いけない所が書いてある） | `oz/README.md` |
 | 5 | Claude Code | `.claude/settings.json` の設定（以後の作業で `oz/src/`・`oz/three/src/`・`oz/three/vendor/` を読まないようにする） | `oz/SETUP.md` の「ゲームの `.claude/settings.json`」 |
-| 6 | 発注者 | 版と指紋の照合 | `oz/SETUP.md` の「`oz/` の確かめ方」 |
+| 6 | Claude Code（または発注者） | 版と指紋の照合。Claude Code は、更新のスクリプトの「確かめるだけ」で行う（コピーした直後は、ゲームの「未コミットの変更」が「当てはまる」になるのが正しい。見るのは `照合:` の行）。発注者が行うときは、照合のコマンドを実行する | `oz/SETUP.md` の「`oz/` の確かめ方」 |
 | 7 | Claude Code | 目印の付いたコードと見本の素材の削除 | 4章 |
 | 8 | Claude Code と発注者 | Claude Code: ゲームごとに変える箇所を変える。発注者: 起動の確認（決まりの検査を含む）と、設定が効くことの確認 | 5章・`oz/SETUP.md` の「設定が効いていることの確かめ方」 |
 | 9 | 発注者 | 「新プロジェクト立ち上げの対話を開始して」と伝え、`template-app` の手順どおり Step 1 から進める。Step 2 では `oz/SETUP.md` の「憲法に貼る文面」と「`CLAUDE.md`・`README.md`」、Step 3 では `oz/SETUP.md` の「開発資料（`PROJECT_ARCHITECTURE.md`）」、Step 4 ではこの手順書の 6-1 を行う | 6章 |
@@ -69,7 +69,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   GitHub のアカウント。
 *   Git for Windows（Git Bash が入っている）。
 *   Claude Code。
-*   静的サーバ（ふだん使っているもの。ゲームの起動の確認に使う。5-2 を参照）。決まりの検査（5-2）を行うなら Node.js。
+*   静的サーバ（ふだん使っているもの。ゲームの起動の確認に使う。5-2 を参照）。決まりの検査（5-2）を行うなら Node.js。指紋の照合を更新のスクリプトで行うとき（2章の順6、5-3）にも Node.js が要る。
 
 ### 3-2. リポジトリの作成とクローン（発注者）
 1.  ブラウザで GitHub の `doze7220/template-app` を開き、「Use this template」→「Create a new repository」を選ぶ。
@@ -97,6 +97,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   `.claude/`（OZ Engine のリポジトリの Claude Code の設定）
 *   OZ Engine のリポジトリの `CLAUDE.md`、`PROJECT_CONSTITUTION.md`、`PROJECT_ARCHITECTURE.md`、`README.md`（ゲームのプロジェクトのものは、立ち上げの Step 2〜3 で `template-app` の手順どおり作る）
 *   `tools/checkRepo.mjs`（OZ Engine のリポジトリだけの検査。ゲームには写さない）
+*   `tools/updateGame.mjs`（ゲームの `oz/` の更新と照合のスクリプト。ゲームには写さず、OZ Engine のリポジトリのものを実行する）
 *   `.git/`（隠しフォルダ。ゲームのプロジェクトのものを使う）
 *   `three.html`（3D の層の見本のページ。3D の層を使うゲームも、この見本は使わない。自分のページは `oz/SETUP.md` の「3D の層を使い始める」で作る）
 
@@ -142,7 +143,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 └── （template-app のファイル）
 ```
 
-`template-app` 由来の `_doc/`・`_log/`・`.claude/`（agents・skills のみ）・`CLAUDE.md` などがあるのは正しい。`tools/` には `check.mjs` だけがある（`checkRepo.mjs` は無い）。次の場合は、OZ Engine のリポジトリのものまでコピーしている、または必要なものが足りない。`test/` や `_doc/newgame/` が見つかる場合と、`oz/` の中に `FINGERPRINTS.txt` と `README.md` が無い場合である。やり直すこと。
+`template-app` 由来の `_doc/`・`_log/`・`.claude/`（agents・skills のみ）・`CLAUDE.md` などがあるのは正しい。`tools/` には `check.mjs` だけがある（`checkRepo.mjs` と `updateGame.mjs` は無い）。次の場合は、OZ Engine のリポジトリのものまでコピーしている、または必要なものが足りない。`test/` や `_doc/newgame/` が見つかる場合と、`oz/` の中に `FINGERPRINTS.txt` と `README.md` が無い場合である。やり直すこと。
 
 ### 3-5. Claude Code にゲームのフォルダで Step 0 の残りを頼む（発注者）
 1.  Claude Code を、`<ゲームのフォルダ>`（リポジトリのルート）で開く（`oz/SETUP.md` の「設定が効くまで」を参照）。
@@ -302,7 +303,7 @@ ls *.html
 期待する結果: 黒い画面の中央に「TAP SCREEN」と表示される。画面をクリック（スマートフォンではタップ）するなどの入力をすると（入力の種類は `oz/ENGINE_API.md` 21章「最初の入力まで」を参照）、次の画面（4章で目印を消した直後は空のシーンなので、黒い画面）に変わる。コンソールにエラーが出ない。`?debug` を付けて開くと、左上に FPS が出る（表示の中身は `oz/ENGINE_API.md` 14章を参照）。付けないで開くと、FPS は出ない（5-5）。`node tools/check.mjs` は `check: OK（N ファイル）` の1行を出して終了コード 0 になる（違反があれば `パス:行 決まりの名前: 中身` が出て終了コード 1。4章で見本を消した後の表の見直しは 4-5）。
 
 ### 5-3. 設定が効いていることの確認（発注者）
-起動の確認と同じ機会に、`oz/SETUP.md` の「設定が効いていることの確かめ方」の5項目を、Claude Code に頼んで行う。その後、`oz/SETUP.md` の「`oz/` の確かめ方」の照合を行い、`OK` を確かめる。
+起動の確認と同じ機会に、`oz/SETUP.md` の「設定が効いていることの確かめ方」の5項目を、Claude Code に頼んで行う。その後、`oz/SETUP.md` の「`oz/` の確かめ方」の照合を行い、`OK` を確かめる。照合は、Claude Code に更新のスクリプトの「確かめるだけ」を頼んで行う（`照合:` の行を見る）か、発注者が照合のコマンドを実行するかの、どちらの方法でもよい。
 
 エラーが出る、または設定が効かないときは、そこで止めて、原因を調べる（立ち上げの Step 1 に進まない）。
 
