@@ -1,0 +1,83 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "song",
+  "memo": "タイトルの曲（宇宙への旅立ち）。ニ長調。前奏2小節（D・A）の後、a（D・G・A・Bm）、b（G・A・F#m・Bm）、c（G・D・Em・A）の12小節を繰り返す",
+  "tempo": 104,
+  "stepsPerBeat": 4,
+  "instruments": {
+    "lead": {
+      "memo": "旋律。余韻を長めにして、伸ばす音を揺らす",
+      "wave": "square", "duty": 0.25,
+      "envelope": { "attack": 20, "decay": 160, "sustain": 0.7, "release": 450 },
+      "vibrato": { "delay": 300, "rate": 5.5, "depth": 0.25 }
+    },
+    "harp": {
+      "memo": "分散和音。細い音ですぐ弱くなる",
+      "wave": "square", "duty": 0.125,
+      "envelope": { "attack": 4, "decay": 220, "sustain": 0.25, "release": 90 }
+    },
+    "bass": {
+      "memo": "低音",
+      "wave": "square",
+      "envelope": { "attack": 8, "decay": 200, "sustain": 0.75, "release": 60 }
+    },
+    "tick": {
+      "memo": "軽い打楽器。短く高いノイズ",
+      "wave": "noise",
+      "pitch": 11000,
+      "volume": [[0, 0.8], [15, 0.35], [70, 0]]
+    }
+  },
+  "parts": {
+    "melody": { "memo": "旋律", "instrument": "lead", "volume": 0.8 },
+    "arpeggio": { "memo": "8分音符の分散和音", "instrument": "harp", "volume": 0.5 },
+    "low": { "memo": "根音と5度", "instrument": "bass", "volume": 0.7 },
+    "perc": { "memo": "4分音符の刻み", "instrument": "tick", "volume": 0.4 }
+  },
+  "sections": {
+    "intro": {
+      "memo": "前奏。D・A",
+      "length": 32,
+      "notes": {
+        "arpeggio": "D4:2 A4:2 F#4:2 A4:2 D5:2 A4:2 F#4:2 A4:2 | C#4:2 A4:2 E4:2 A4:2 C#5:2 A4:2 E4:2 A4:2",
+        "low": "D3:16 | A2:16",
+        "perc": "-:16 | x:4:0.4 x:4:0.5 x:2:0.5 x:2:0.6 x:2:0.7 x:2:0.8"
+      }
+    },
+    "a": {
+      "memo": "D・G・A・Bm。頭の休みは、cの最後の音の余韻を残すため",
+      "length": 64,
+      "notes": {
+        "melody": "-:4 A4:4 D5:4 A5:4 | G5:10 F#5:2 D5:4 | E5:8 C#5:4 A5:4 | F#5:12 -:4",
+        "arpeggio": "D4:2 A4:2 F#4:2 A4:2 D5:2 A4:2 F#4:2 A4:2 | D4:2 B4:2 G4:2 B4:2 D5:2 B4:2 G4:2 B4:2 | C#4:2 A4:2 E4:2 A4:2 C#5:2 A4:2 E4:2 A4:2 | D4:2 B4:2 F#4:2 B4:2 D5:2 B4:2 F#4:2 B4:2",
+        "low": "D3:6 D3:2 A2:8 | G2:6 G2:2 D3:8 | A2:6 A2:2 E3:8 | B2:6 B2:2 F#3:8",
+        "perc": "x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:2:0.4 x:2:0.4"
+      }
+    },
+    "b": {
+      "memo": "G・A・F#m・Bm",
+      "length": 64,
+      "notes": {
+        "melody": "B4:4 D5:4 B5:8 | A5:6 G5:2 E5:8 | C#5:4 F#5:4 A5:8 | F#5:6 E5:2 D5:4 B4:4",
+        "arpeggio": "D4:2 B4:2 G4:2 B4:2 D5:2 B4:2 G4:2 B4:2 | C#4:2 A4:2 E4:2 A4:2 C#5:2 A4:2 E4:2 A4:2 | C#4:2 A4:2 F#4:2 A4:2 C#5:2 A4:2 F#4:2 A4:2 | D4:2 B4:2 F#4:2 B4:2 D5:2 B4:2 F#4:2 B4:2",
+        "low": "G2:6 G2:2 D3:8 | A2:6 A2:2 E3:8 | F#2:6 F#2:2 C#3:8 | B2:6 B2:2 F#3:8",
+        "perc": "x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:2:0.4 x:2:0.4"
+      }
+    },
+    "c": {
+      "memo": "G・D・Em・A。最後の音は5度のAにして、頭のDへ戻る",
+      "length": 64,
+      "notes": {
+        "melody": "D5:4 G5:4 B5:6 A5:2 | A5:8 F#5:4 D6:4 | B5:8 G5:4 E5:4 | C#5:4 E5:4 A5:8",
+        "arpeggio": "D4:2 B4:2 G4:2 B4:2 D5:2 B4:2 G4:2 B4:2 | D4:2 A4:2 F#4:2 A4:2 D5:2 A4:2 F#4:2 A4:2 | E4:2 B4:2 G4:2 B4:2 E5:2 B4:2 G4:2 B4:2 | C#4:2 A4:2 E4:2 A4:2 C#5:2 A4:2 E4:2 A4:2",
+        "low": "G2:6 G2:2 D3:8 | D3:6 D3:2 A2:8 | E2:6 E2:2 B2:8 | A2:6 A2:2 E3:8",
+        "perc": "x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.4 x:4:0.6 x:4:0.4 | x:4:0.8 x:4:0.5 x:2:0.6 x:2:0.4 x:2:0.6 x:2:0.8"
+      }
+    }
+  },
+  "order": ["intro", "a", "b", "c"],
+  "start": 0,
+  "loopStart": 1,
+  "loopEnd": 4
+}
