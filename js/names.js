@@ -57,25 +57,15 @@ export const SOUND = {
   windowClose: 'window_close',
   /** 取り消しの音。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
   cancel: 'cancel',
+  /** タイトルの曲。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
+  bgmTitle: 'bgm_title',
+  /** プレイの曲。鳴らすには、ロードする側の一覧（Assets.load の sounds）に書く必要がある。 */
+  bgmPlay: 'bgm_play',
   /* ozengine sample: begin */
-  /** 効果音。 */
+  /** 音声ファイルの効果音の見本。 */
   se: 'se',
-  /** BGM。 */
+  /** 音声ファイルの曲の見本。 */
   bgm: 'bgm',
-  /** 確かめ用の音（上がる音。ジャンプ）。 */
-  sampleCheckJump: 'sample_check_jump',
-  /** 確かめ用の音（下がる音。レーザー）。 */
-  sampleCheckLaser: 'sample_check_laser',
-  /** 確かめ用の音（ノイズの爆発）。 */
-  sampleCheckExplosion: 'sample_check_explosion',
-  /** 確かめ用の音（ノイズの打撃）。 */
-  sampleCheckHit: 'sample_check_hit',
-  /** 確かめ用の音（矩形波の3つの細さ）。 */
-  sampleCheckDuty: 'sample_check_duty',
-  /** 確かめ用の曲1（前奏つき）。 */
-  sampleCheckTune1: 'sample_check_tune1',
-  /** 確かめ用の曲2（前奏なし。切り替えの確かめ用）。 */
-  sampleCheckTune2: 'sample_check_tune2',
   /* ozengine sample: end */
 };
 

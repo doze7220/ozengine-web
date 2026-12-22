@@ -22,13 +22,8 @@ const ASSET_LIST = {
     [SOUND.windowOpen]: './assets/sounds/window_open.chip.json',
     [SOUND.windowClose]: './assets/sounds/window_close.chip.json',
     [SOUND.cancel]: './assets/sounds/cancel.chip.json',
-    [SOUND.sampleCheckJump]: './assets/sounds/sample_check_jump.chip.json',
-    [SOUND.sampleCheckLaser]: './assets/sounds/sample_check_laser.chip.json',
-    [SOUND.sampleCheckExplosion]: './assets/sounds/sample_check_explosion.chip.json',
-    [SOUND.sampleCheckHit]: './assets/sounds/sample_check_hit.chip.json',
-    [SOUND.sampleCheckDuty]: './assets/sounds/sample_check_duty.chip.json',
-    [SOUND.sampleCheckTune1]: './assets/sounds/sample_check_tune1.chip.json',
-    [SOUND.sampleCheckTune2]: './assets/sounds/sample_check_tune2.chip.json',
+    [SOUND.bgmTitle]: './assets/sounds/bgm_title.chip.json',
+    [SOUND.bgmPlay]: './assets/sounds/bgm_play.chip.json',
   },
 };
 /** 「ロード中」の表示文字 */

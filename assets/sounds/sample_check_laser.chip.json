@@ -1,9 +1,0 @@
-{
-  "format": "oz-chip",
-  "formatVersion": 1,
-  "kind": "se",
-  "memo": "確かめ用: レーザー（下がる音）",
-  "parts": [
-    { "wave": "square", "duty": 0.125, "start": 0, "length": 220, "pitch": [[0, 1760], [220, 220]], "volume": [[0, 1], [220, 0]] }
-  ]
-}

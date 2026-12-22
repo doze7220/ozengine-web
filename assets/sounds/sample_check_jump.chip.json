@@ -1,9 +1,0 @@
-{
-  "format": "oz-chip",
-  "formatVersion": 1,
-  "kind": "se",
-  "memo": "確かめ用: ジャンプ（上がる音）",
-  "parts": [
-    { "wave": "square", "duty": 0.25, "start": 0, "length": 180, "pitch": [[0, 220], [180, 660]], "volume": [[0, 0.8], [180, 0]] }
-  ]
-}

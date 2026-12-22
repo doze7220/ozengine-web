@@ -6,7 +6,7 @@
  * 書く一覧を間違えると、試聴ページの画面に知らせ（種類が違います）が出る。
  * ブラウザはフォルダの中を並べられないので、一覧は手で書く。
  * パスは全体を文字列で書き、つないで組み立てない（新しいゲームの素材の片付けが js/ の中の assets/ の文字を探し、参照の無いファイルを消すため）。
- * 土台の4つの音の行は、同じ理由で、サンプルの目印の外に置く（目印を消しても参照が残るようにする）。
+ * 土台の効果音4つと曲2つの行は、同じ理由で、サンプルの目印の外に置く（目印を消しても参照が残るようにする）。
  */
 
 /**
@@ -18,13 +18,6 @@ export const SE_FILES = [
   { name: '窓を開く（window_open）', path: './assets/sounds/window_open.chip.json' },
   { name: '窓を閉じる（window_close）', path: './assets/sounds/window_close.chip.json' },
   { name: '取り消し（cancel）', path: './assets/sounds/cancel.chip.json' },
-  /* ozengine sample: begin */
-  { name: '上がる音（sample_check_jump）', path: './assets/sounds/sample_check_jump.chip.json' },
-  { name: '下がる音（sample_check_laser）', path: './assets/sounds/sample_check_laser.chip.json' },
-  { name: 'ノイズの爆発（sample_check_explosion）', path: './assets/sounds/sample_check_explosion.chip.json' },
-  { name: 'ノイズの打撃（sample_check_hit）', path: './assets/sounds/sample_check_hit.chip.json' },
-  { name: '矩形波の3つの細さ（sample_check_duty）', path: './assets/sounds/sample_check_duty.chip.json' },
-  /* ozengine sample: end */
 ];
 
 /**
@@ -32,8 +25,6 @@ export const SE_FILES = [
  * @type {ReadonlyArray<{ name: string, path: string }>}
  */
 export const SONG_FILES = [
-  /* ozengine sample: begin */
-  { name: '前奏つきの曲（sample_check_tune1）', path: './assets/sounds/sample_check_tune1.chip.json' },
-  { name: '前奏なしの曲（sample_check_tune2）', path: './assets/sounds/sample_check_tune2.chip.json' },
-  /* ozengine sample: end */
+  { name: 'タイトルの曲（bgm_title）', path: './assets/sounds/bgm_title.chip.json' },
+  { name: 'プレイの曲（bgm_play）', path: './assets/sounds/bgm_play.chip.json' },
 ];

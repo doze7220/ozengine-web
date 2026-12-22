@@ -12,7 +12,7 @@ import { drawText } from './uiText.js';
 /** BGM のフェードインの長さ（ミリ秒） */
 const BGM_FADE_MS = 1000;
 /** BGM の素材名 */
-const BGM_NAME = SOUND.bgm;
+const BGM_NAME = SOUND.bgmTitle;
 /** 画像の素材名 */
 const IMAGE_NAME = IMAGE.sample;
 /** 文字を描くレイヤー名 */
@@ -89,7 +89,7 @@ export class TitleScene extends FlightScene {
   }
 
   /**
-   * プレイへ切り替える（BGM は流れ続ける）。
+   * プレイへ切り替える（曲は、プレイの側でプレイの曲に替える）。
    * @returns {void}
    */
   startPlay() {

@@ -1,5 +1,5 @@
 /**
- * 責務: プレイ画面のキー操作（旋回、ブースト、メニュー、開発モードのときだけのスローと FPS の表示）、バーチャルパッドとメニューを開くボタンの登録、状態表示。
+ * 責務: プレイ画面のキー操作（旋回、ブースト、メニュー、開発モードのときだけのスローと FPS の表示）、バーチャルパッドとメニューを開くボタンの登録、BGM の開始、状態表示。
  */
 /* ozengine sample */
 import { Engine, Sound } from 'oz';
@@ -27,6 +27,10 @@ const SLOW_KEY = 'KeyS';
 const FPS_KEY = 'KeyF';
 /** メニューを開くキー */
 const MENU_KEY = KEY.menu;
+/** BGM の素材名 */
+const BGM_NAME = SOUND.bgmPlay;
+/** 前の曲からのクロスフェードの長さ（ミリ秒） */
+const BGM_FADE_MS = 1000;
 /** ブースト時の SE の名前 */
 const BOOST_SE = SOUND.cancel;
 /** 状態表示を描くレイヤー名 */
@@ -49,13 +53,14 @@ export class PlayScene extends FlightScene {
   }
 
   /**
-   * 基底クラスの init（機体の焼き付けの作成）を呼んでから、バーチャルパッドとメニューを開く画面のボタンを登録する。
+   * 基底クラスの init（機体の焼き付けの作成）を呼んでから、バーチャルパッドとメニューを開く画面のボタンを登録し、プレイの曲へ切り替える。
    * @returns {void}
    */
   init() {
     super.init();
     Engine.addVirtualPad(this, VIRTUAL_PAD_LAYOUT);
     Engine.addButton(this, { ...MENU_BUTTON, onPress: () => openPlayMenu(this.screen, this.backToTitle) });
+    Sound.playBgm(BGM_NAME, { fadeMs: BGM_FADE_MS });
   }
 
   /**
