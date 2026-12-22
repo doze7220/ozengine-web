@@ -12,7 +12,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 各手順は「誰が（発注者／Claude Code）」「何をする」「期待する結果」の形で書く。
 
 ### この手順書と付属ファイル
-この手順書は `_doc/newgame/NEW_GAME_GUIDE.md` である。土台（`index.html`・`js/`・`assets/`）をまるごと写して新しいゲームを作るときの作業だけを書く。エンジンの使い方と決まりは、`oz/` と一緒にゲームへ届く `oz/README.md`（入口と連絡票の書き方）・`oz/SETUP.md`（`.claude/settings.json`・憲法に貼る文面・`oz/` の確かめ方と更新・版ごとの注意）・`oz/CHECK.md`（決まりの検査）に書いてあり、この手順書はファイル名と節の名前で案内する。
+この手順書は `_doc/newgame/NEW_GAME_GUIDE.md` である。土台（`index.html`・`sound.html`・`js/`・`assets/`）をまるごと写して新しいゲームを作るときの作業だけを書く。エンジンの使い方と決まりは、`oz/` と一緒にゲームへ届く `oz/README.md`（入口と連絡票の書き方）・`oz/SETUP.md`（`.claude/settings.json`・憲法に貼る文面・`oz/` の確かめ方と更新・版ごとの注意）・`oz/CHECK.md`（決まりの検査）に書いてあり、この手順書はファイル名と節の名前で案内する。
 
 | ファイル | 役割 | 使い方 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 | 順 | 誰が | 何をする | 章 |
 | --- | --- | --- | --- |
 | 1 | 発注者 | リポジトリの作成とクローン | 3章 |
-| 2 | 発注者 | OZ Engine のリポジトリの5つ（3-3 を参照）のコピー（エクスプローラー） | 3章 |
+| 2 | 発注者 | OZ Engine のリポジトリの6つ（3-3 を参照）のコピー（エクスプローラー） | 3章 |
 | 3 | 発注者 | Claude Code をゲームのフォルダ（リポジトリのルート）で開き、この手順書で Step 0 の残りを進めるよう伝える | 3章 |
 | 4 | Claude Code | `oz/README.md` を読む（読む順番と読んでよい所・いけない所が書いてある） | `oz/README.md` |
 | 5 | Claude Code | `.claude/settings.json` の設定（以後の作業で `oz/src/`・`oz/three/src/`・`oz/three/vendor/` を読まないようにする） | `oz/SETUP.md` の「ゲームの `.claude/settings.json`」 |
@@ -78,12 +78,13 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 
 期待する結果: `<ゲームのフォルダ>` ができ、`template-app` のファイルが入っている。
 
-### 3-3. OZ Engine のリポジトリの5つのコピー（発注者）
-エクスプローラーで、`D:\ozlab\ozengine-web` から次の5つを、表の置き場のとおり（`tools/check.mjs` は `<ゲームのフォルダ>/tools/` の中へ）コピーする。
+### 3-3. OZ Engine のリポジトリの6つのコピー（発注者）
+エクスプローラーで、`D:\ozlab\ozengine-web` から次の6つを、表の置き場のとおり（`tools/check.mjs` は `<ゲームのフォルダ>/tools/` の中へ）コピーする。
 
 | コピーするもの | 種類 |
 | --- | --- |
 | `index.html` | ファイル |
+| `sound.html` | ファイル（土台の試聴ページ。効果音と曲を聞く） |
 | `oz` | フォルダ（エンジン本体） |
 | `js` | フォルダ（土台のコード） |
 | `assets` | フォルダ（土台の素材） |
@@ -99,7 +100,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   `.git/`（隠しフォルダ。ゲームのプロジェクトのものを使う）
 *   `three.html`（3D の層の見本のページ。3D の層を使うゲームも、この見本は使わない。自分のページは `oz/SETUP.md` の「3D の層を使い始める」で作る）
 
-`template-app` には 3-3 の5つのどれも無いので、コピーのときに「同じ名前がある」という確認は出ないのが正しい（期待する結果）。確認が出たら、コピー先を間違えている疑いがある。そこで止めて、コピー先が `<ゲームのフォルダ>` であることを確かめる。
+`template-app` には 3-3 の6つのどれも無いので、コピーのときに「同じ名前がある」という確認は出ないのが正しい（期待する結果）。確認が出たら、コピー先を間違えている疑いがある。そこで止めて、コピー先が `<ゲームのフォルダ>` であることを確かめる。
 
 ### 3-4. コピーの後のフォルダの形（期待する結果）
 `<ゲームのフォルダ>` の直下に、次のものがある。
@@ -107,6 +108,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 ```
 <ゲームのフォルダ>/
 ├── index.html
+├── sound.html
 ├── oz/
 │   ├── README.md
 │   ├── SETUP.md
@@ -123,7 +125,9 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 ├── js/
 │   ├── main.js
 │   ├── main3d.js
+│   ├── mainSound.js
 │   ├── names.js
+│   ├── soundFiles.js
 │   ├── effect/
 │   ├── entities/
 │   ├── scenes/
@@ -206,14 +210,14 @@ rm -f -- three.html
 ls *.html
 ```
 
-期待する結果: `rm` は何も表示しない（`three.html` をコピーしていなければ何も起きない）。続く `ls *.html` は `index.html` だけを表示する。ほかの `.html` が出たら、見本のページかどうかを確かめる。
+期待する結果: `rm` は何も表示しない（`three.html` をコピーしていなければ何も起きない）。続く `ls *.html` は `index.html` と `sound.html` を表示する（`sound.html` は試聴ページで、目印を持たないので残る）。ほかの `.html` が出たら、見本のページかどうかを確かめる。
 
 補足:
 *   手順2・3の `-r`（`xargs` の入力が空なら実行しない）は、目印がすでに無いときに、`rm`・`sed` が空の引数でエラーにならないようにするためである。
 *   手順2の `/* ozengine sample */` は固定の文字列で、範囲の目印（`/* ozengine sample: begin */`）には一致しない。
 *   手順2で消えるファイル全体の目印のファイルには、3D の見本の JS（`js/main3d.js`・`js/scenes/Layer3DSampleScene.js`・`js/scenes/Layer3DLoadScene.js`・`js/scenes/layer3dSample2d.js`・`js/scenes/layer3dSamplePanel.js`・`js/entities/SamplePerson.js`）も入る。見本のページ `three.html` は目印を持たないので、手順5で消す。
 *   空になったフォルダ（`js/effect/`・`js/entities/`）は残してよい。git は空のフォルダを記録しない。
-*   現在の土台では、手順を終えると `js/` には次の8ファイルが残る。期待する結果: `js/main.js`、`js/names.js`、`js/scenes/BootScene.js`、`js/scenes/MenuScene.js`、`js/scenes/WindowScene.js`、`js/scenes/devPanel.js`、`js/ui/virtualPadConfig.js`、`js/ui/virtualPadView.js`（`find js -type f` で8つだけ出る）。これらは起動（`main.js`）、名前の置き場所（`names.js`）、boot 画面、バーチャルパッド、メニューの仕組み、窓を置くシーン、開発用パネルの雛形で、ファイル全体の目印が付いていない。`names.js` に残る名前、起動に使われるファイルと起動に影響しないファイル、使い方は、5章の5-4 に書いてある。
+*   現在の土台では、手順を終えると `js/` には次の12ファイルが残る。期待する結果: `js/main.js`、`js/mainSound.js`、`js/names.js`、`js/soundFiles.js`、`js/scenes/BootScene.js`、`js/scenes/MenuScene.js`、`js/scenes/SoundTestScene.js`、`js/scenes/WindowScene.js`、`js/scenes/devPanel.js`、`js/scenes/soundTestWindow.js`、`js/ui/virtualPadConfig.js`、`js/ui/virtualPadView.js`（`find js -type f` で12だけ出る）。これらは起動（`main.js`）、試聴ページ（起動の `mainSound.js`、音の一覧の `soundFiles.js`、画面の `SoundTestScene.js`、窓の中身の `soundTestWindow.js`）、名前の置き場所（`names.js`）、boot 画面、バーチャルパッド、メニューの仕組み、窓を置くシーン、開発用パネルの雛形で、ファイル全体の目印が付いていない。`names.js` に残る名前、起動に使われるファイルと起動に影響しないファイル、使い方は、5章の5-4 に書いてある。
 
 ### 4-3. 見本の素材を消す（Claude Code が行う）
 目印を消すと、見本のコードが使っていた素材（画像、音、スプライト）が参照されなくなる。参照されていない素材を、次の順に消す。
@@ -236,11 +240,13 @@ ls *.html
 
 期待する結果（バーチャルパッドの既定の画像）: `assets/images/vpad/` の画像は、目印の付いていない `js/ui/virtualPadConfig.js` に書かれたパスから参照されている。そのため、手順1の結果にこの画像のパスが出て、「参照されているファイル」と判定され、消されない。この手順そのものは変えなくてよい。
 
+期待する結果（音のデータ）: `assets/sounds/` の6つの `.chip.json`（効果音4つと曲2つ）は、目印の付いていない `js/soundFiles.js` に書かれたパスから参照されている。そのため、手順1の結果に `js/soundFiles.js` の6行（パスの行）が出て、この6つは「参照されているファイル」と判定され、消されない（同じファイルのコメントの行も1行出るが、素材のファイルを指すものではない）。`sample_bgm.mp3` と `sample_se.mp3` を参照していたファイルは見本なので、この2つは消える。この手順そのものは変えなくてよい。
+
 期待する結果（WEBアイコン）: `index.html` のアイコンの指定の4行（`./assets/icon/...`）は、素材のファイルへの参照に数える。そのため、手順1の結果にこの4行が出て、`assets/icon/` の4つの PNG は「参照されているファイル」と判定され、消されない。この手順そのものは変えなくてよい。
 
 現時点の土台での例:
 *   消える8ファイル（目印を消した後に参照が残らない）: `assets/images/sample.png`・`assets/images/sample_map.png`・`assets/images/sample_marker.png`・`assets/images/sample_person.png`・`assets/images/sample_roof.png`・`assets/sounds/sample_bgm.mp3`・`assets/sounds/sample_se.mp3`・`assets/sprites/ship.js`。
-*   残る8ファイル: 上の2つの期待する結果の、`assets/images/vpad/` の画像と `assets/icon/` の PNG。
+*   残る14ファイル: 上の3つの期待する結果の、`assets/images/vpad/` の画像（4つ）、`assets/sounds/` の `.chip.json`（6つ）、`assets/icon/` の PNG（4つ）。
 
 このファイル名は例である。ファイル名には頼らず、いつも「参照されていないファイル」で判断すること。
 
@@ -255,8 +261,8 @@ ls *.html
 土台の `tools/check.mjs`（表だけのファイル。検査の処理と標準の決まりは `oz/tools/` にある。`oz/CHECK.md`）は、土台の `js/` を前提にした表である。4-2・4-3 で見本を消した後の合否と、表で見直す所は次のとおりである。
 
 *   見本を消した後も、`node tools/check.mjs` は合格する（`check: OK`）。`js/scenes/soundSettings.js`（ファイル全体が見本）が消えて、検査で集まるファイルが減るだけである。
-*   表の `HTML_FILES` の `three.html` も、見本を消した後に無いファイルを指す。無いファイルは集めないので合格する（自分のページを別の名前で作ったら `HTML_FILES` に足す）。
-*   表の次の2つの行は、持ち主（`allowedIn`）に `js/scenes/soundSettings.js` を指している。見本を消すと、この持ち主のファイルは存在しない。そのままでも合格する（持ち主が無いので、どのファイルから呼んでも違反として出る側になる。違反が見逃される側にはならない）。
+*   表の `HTML_FILES` の `three.html` も、見本を消した後に無いファイルを指す。無いファイルは集めないので合格する（自分のページを別の名前で作ったら `HTML_FILES` に足す）。`HTML_FILES` の `sound.html` は、見本を消した後も実在する。
+*   表の次の2つの行は、持ち主（`allowedIn`）に `js/scenes/soundSettings.js` を指している。見本を消すと、このファイルは存在しなくなる。音量の行のもう1つの持ち主 `js/scenes/soundTestWindow.js`（試聴ページの音量）は、見本を消した後も実在する。無くなるのは `soundSettings.js` だけである。そのままでも合格する（持ち主でないファイルから呼べば違反として出るので、違反が見逃される側にはならない）。
     *   `Storage` の呼び出し（保存）
     *   `Sound` の音量・ミュートへの代入
 *   ゲームで保存や音量の持ち主を決めたら、その行の `allowedIn` と、ゲームの開発資料の責務の持ち主（2章）を直す REQ を作る。決めるまでは、表のままでよい。
@@ -542,8 +548,10 @@ import { FirstScene } from './scenes/FirstScene.js';
 
 `template-app` の立ち上げ手順の Step 1 以降は、Claude Code が発注者との対話で進める。そのうち、エンジンに関わる Step 2〜4 では、次のことを行う。Step 1 の中身と、ここに書いていない部分は、`_doc/INITIAL_PROJECT_STARTUP.md` に従う。Step 2・Step 3 で読む所は、2章の表にある。
 
+Step 3 で開発資料（`PROJECT_ARCHITECTURE.md`）のフォルダの図を書くときは、`sound.html` も書く（`sound.html` を消したゲームでは書かない）。
+
 ### 6-1. Step 4（初回コミット）
-初回コミットに、コピーしたもの（`index.html`・`oz/`・`js/`・`assets/`・`tools/check.mjs`）と `.claude/settings.json` を含める。コミットのメッセージに、エンジンの版を書く（例 `OZ Engine 0.1.0 を取り込む`。版の確かめ方は `oz/SETUP.md` の「`oz/` の確かめ方」）。
+初回コミットに、コピーしたもの（`index.html`・`sound.html`・`oz/`・`js/`・`assets/`・`tools/check.mjs`）と `.claude/settings.json` を含める。コミットのメッセージに、エンジンの版を書く（例 `OZ Engine 0.1.0 を取り込む`。版の確かめ方は `oz/SETUP.md` の「`oz/` の確かめ方」）。
 
 ## 7. 土台の仕組みの取り込みと、3D の層を使い始める
 
