@@ -306,15 +306,16 @@ ls *.html
 
 エラーが出る、または設定が効かないときは、そこで止めて、原因を調べる（立ち上げの Step 1 に進まない）。
 
-### 5-4. 目印を消した後に残る仕組み（名前の置き場所、boot 画面、バーチャルパッドとメニュー、窓を置くシーン、開発用パネルの雛形）
+### 5-4. 目印を消した後に残る仕組み（名前の置き場所、boot 画面、バーチャルパッドとメニュー、窓を置くシーン、開発用パネルの雛形、試聴ページと音のデータ）
 4章で目印を消した後も、次の仕組みは `js/` に残る。ゲームの Phase の REQ で使い方を指示する（コードを書くのは Claude Code である）。
 
 **名前の置き場所（`js/names.js`）**
 *   複数の場所で使う名前を、1か所にまとめて書くファイルである。名前の4つの内訳と、書かない物（使う側のファイルに書く）は `js/names.js` の先頭の責務定義を参照。
-*   4章で見本を消した後は、`LAYER` に `main`、`KEY` に `left`・`right`・`boost` が残り、`IMAGE` と `SOUND` は空である。`main` は boot 画面が、`left`・`right`・`boost` は `js/ui/virtualPadConfig.js` が使っているので、消さずに残し、ゲームの名前を足していく。
+*   4章で見本を消した後は、`LAYER` に `main`、`KEY` に `left`・`right`・`boost` が残り、`IMAGE` は空である。`SOUND` には、土台の効果音4つ（`decide`・`windowOpen`・`windowClose`・`cancel`）と曲2つ（`bgmTitle`・`bgmPlay`）の名前が残る。`main` は boot 画面が、`left`・`right`・`boost` は `js/ui/virtualPadConfig.js` が使っているので、消さずに残し、ゲームの名前を足していく。
 *   ゲームの REQ で「ブーストのキーを〇〇に変える」のように、名前の値を変えるよう指示する → 値は `js/names.js` の1か所だけが直り、その名前を使うすべての場所が変わる。
 *   レイヤーを足すときは、名前を `LAYER` に書き、奥から手前への順を `js/main.js` の `layers` に書く（`layers` に無いレイヤーには何も描かれない）。
 *   画像と音を足すときは、名前を `IMAGE`・`SOUND` に書き、ファイルのパスは、素材を読み込む（ロードする）側のファイルに書く。
+*   音は、名前を書いただけでは鳴らない。素材を読み込む側で、`Assets.load` の `sounds` に名前とパスを書くと鳴らせる（土台のロードの画面は見本なので、4章で消える）。流れは、下の「試聴ページと音のデータ」の「音を足すとき」を参照。
 *   注意: 綴りを間違えて、無い名前を書く（例 `LAYER.mian`）と、書いた所ではエラーにならず、`undefined`（値が無い）になる。描かれない、鳴らない、キーが効かない、名前を渡した先で別のエラーが出る、といった形で表れる。そうなったときは、名前の綴りを確かめるよう Claude Code に伝える。
 
 **boot 画面（`js/scenes/BootScene.js`）**
@@ -513,9 +514,36 @@ import { FirstScene } from './scenes/FirstScene.js';
   scene: new BootScene({ screen, layer: LAYER.main, next: () => new FirstScene(screen) }),
 ```
 
+**試聴ページと音のデータ（`sound.html`・`js/soundFiles.js`）**
+*   試聴ページは、`assets/sounds/` のピコピコ音のデータ（`.chip.json`。効果音と曲）を、ゲームに組み込まずに聞くためのページである。画面は `js/mainSound.js`・`js/scenes/SoundTestScene.js`・`js/scenes/soundTestWindow.js` が作り、並ぶ音は `js/soundFiles.js` の一覧（効果音は `SE_FILES`、曲は `SONG_FILES`）で決まる。
+*   5-2 と同じ静的サーバで `sound.html` を開く → 「効果音」と「曲」の一覧が出る。土台のままなら、効果音が4つと曲が2つ並ぶ。
+*   効果音のボタンを押す → 効果音が鳴る。曲のボタンを押す → 曲が流れ、流れている曲の名前の前に `♪` が付く。
+*   曲を流してから「つなぎ目を聞く」を押す → ループの終わりの3秒手前から流れ直し、頭に戻るところを聞ける。
+*   「止める」を押す → 効果音と曲が止まる。
+*   「音量」を動かす → 試聴ページの音量が変わる。この音量は保存されず、ゲームの音量にも影響しない。
+*   データに誤りがある、ファイルが読めない、効果音と曲を違う一覧に書いた → その音は、ボタンの代わりに理由の知らせが出る。一覧やデータを直したら、ページを読み込み直す。直しても試聴ページに出ないときは、キャッシュを使わずに読み込み直す（Ctrl+Shift+R） → 直した内容が出る。
+
+**音を足すとき**
+ゲームの REQ で「〇〇の効果音を足して、〇〇のときに鳴らす」のように指示する。Claude Code は次の順に行う。
+
+1.  データのファイル（`.chip.json`）を `assets/sounds/` に置く。データの書き方は `oz/ENGINE_API.md` 28章を読む。
+2.  `js/soundFiles.js` に1行足す（効果音は `SE_FILES`、曲は `SONG_FILES`） → `sound.html` を開き直すと、ボタンが増えて、聞いて確かめられる。一覧を間違えると、知らせが出る。
+3.  `js/names.js` の `SOUND` に名前を足す。
+4.  ゲームの素材を読み込む側のファイルで、`Assets.load` の `sounds` に名前とパスを書く。
+5.  鳴らす所で、効果音は `Sound.playSe`、曲は `Sound.playBgm` を呼ぶ → ゲームで音が鳴る。最初の入力より前の扱いは `oz/ENGINE_API.md` 21章「最初の入力まで」を参照。
+
+**要らない曲を消すとき**
+ゲームの REQ で「〇〇の曲は使わないので消す」と指示する。効果音を消すときも同じである。
+
+1.  `js/soundFiles.js` の、その曲の行を消す。
+2.  `js/names.js` の `SOUND` の名前と、ゲームのロードの一覧の行、鳴らしている所があれば消す。
+3.  `grep -rn "<ファイル名>" index.html js` で参照が残っていないことを確かめてから、`assets/sounds/` のファイルを消す → `sound.html` を開き直すと、その曲が一覧から無くなり、知らせは出ない。
+
 **使わないゲームでは**
 *   `virtualPad` を `false` にし、メニューも窓も開発用パネルも使わないなら、5つの `.js`（`MenuScene.js`・`WindowScene.js`・`devPanel.js`・`virtualPadConfig.js`・`virtualPadView.js`）と画像はそのまま残してよい。ゲームのコードから読み込まれないので、起動に影響しない。
 *   `js/names.js` は `js/main.js` が読み込むので、この5つに入らない。消すと起動しない。
+*   試聴ページを使わないゲームでも、`sound.html` と4つの `.js`（`js/mainSound.js`・`js/soundFiles.js`・`js/scenes/SoundTestScene.js`・`js/scenes/soundTestWindow.js`）は残してよい。`index.html` から読み込まれないので、ゲームの起動に影響しない。
+*   試聴ページを消すなら、`sound.html` とこの4ファイルをまとめて消す（一部だけ消すと、使えないファイルが残る）。消した後は、`js/soundFiles.js` だけが参照していた `.chip.json` はどこからも参照されなくなるので、ゲームで使わないものは 4-3 と同じ手順で消す。`js/names.js` の `LAYER.main` と `assets/icon/` は、ゲームも使うので消さない。ゲームの開発資料のフォルダの図に `sound.html` を書いていれば、その記述も消す。
 
 ### 5-5. 開発モードと公開
 開発モードは、開発中だけ使う入口（開発用パネルを開くキーやボタンなど）を出すための、起動のしかたである。ページを開くときのアドレスで決まる。
