@@ -4,7 +4,7 @@
  */
 import { Engine } from 'oz';
 import { LAYER } from './names.js';
-import { SOUND_FILES } from './soundFiles.js';
+import { SE_FILES, SONG_FILES } from './soundFiles.js';
 import { SoundTestScene } from './scenes/SoundTestScene.js';
 
 /** 解像度 */
@@ -15,5 +15,5 @@ Engine.start({
   width: screen.width,
   height: screen.height,
   layers: [LAYER.main],
-  scene: new SoundTestScene({ screen, layer: LAYER.main, files: SOUND_FILES }),
+  scene: new SoundTestScene({ screen, layer: LAYER.main, effects: SE_FILES, songs: SONG_FILES }),
 });
