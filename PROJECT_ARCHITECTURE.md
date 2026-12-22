@@ -92,6 +92,6 @@ ozengine-web/
 * `oz/three/vendor/` は同梱した Three.js で、先頭の責務定義を持たない。
 * エンジンの使い方は、入口の `oz/README.md` から `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章。`oz/ENGINE_API_THREE.md`。3D の層の27章）へ辿る。利用側（`js/`）の実装で参照してよいエンジンの資料は `oz/README.md` とこの3つだけである（憲法3章）。
 * **自動テスト（`test/`）と `tools/` の実行環境**：`package.json` は作らず、Node.js の標準モジュールだけを使う（npm パッケージは使わない）。
-* **決まりの検査**：検査する決まりの表は `tools/check.mjs` と `tools/checkRepo.mjs` にある（役割は1章）。層の地図・責務の持ち主・憲法3章を変えたときに直す所は、各表のファイルの先頭のコメントにある。
+* **決まりの検査**：検査する決まりの表は `tools/check.mjs` と `tools/checkRepo.mjs` にある（役割は各ファイルの先頭）。層の地図・責務の持ち主・憲法3章を変えたときに直す所は、各表のファイルの先頭のコメントにある。
 * **自動テスト（`test/`）の名前と置き場**：名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` の既定のパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けない。
 * **自動テスト（`test/`）の確かめ方**：対象のモジュールが export しているものだけを通して確かめ、テストのためにソースを変えない。`window` 以外のグローバルには代入しない。
