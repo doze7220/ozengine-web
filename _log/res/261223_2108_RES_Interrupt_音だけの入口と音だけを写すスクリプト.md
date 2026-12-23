@@ -152,7 +152,7 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * RES の「4. 詳細作業内容」に、変更・理由・確かめた結果を書き、タスクを `[x]` にする。開発資料に影響が出たら、資料本体は変えず「開発資料の更新予定」に追記する。
 * 「対象ファイル」のほかは変えない。`D:\ozlab\` の下のほかのフォルダを読まず、スクリプトにも渡さない（試すのは OS の一時フォルダの見本だけ）。未追跡の `_doc/BRIDGE_FROM_VECTOREDITOR.md` は、読まない・変えない・消さない。
 
-*   [ ] タスク1: 共通の処理を `tools/ozCopy.mjs` へ移す（動きは変えない）
+*   [x] タスク1: 共通の処理を `tools/ozCopy.mjs` へ移す（動きは変えない）
     *   **監査** : あり（実際のゲームの `oz/` を置き換える道具の作り替え）
     *   **対象ファイル** :
         *   `./tools/ozCopy.mjs` : 新規
@@ -317,7 +317,22 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 
 ### タスク1: 共通の処理を `tools/ozCopy.mjs` へ移す（動きは変えない）
 *   **作業内容** :
-    *   （未着手）
+    *   `tools/updateGame.mjs` の共通の処理を `tools/ozCopy.mjs`（新規）へ移し、ゲームの `KIND`・`identify`・`run` だけを残した。理由は、タスク3の音だけのスクリプトと同じ処理を使うため。
+    *   **そのまま移した（コードは同じ）**: 「そのまま移すもの」の定数と関数の全部。`5478885` の本文と機械で比べて、30 個とも差分なし（`clean`・`lstatOrNull` は `export` を足しただけ）。
+    *   **コードはそのままで、コメントだけ直した**: `TEMP_NAME` の説明（「ゲームのルート」→「写し先のルート」）、`inspectChanges` の `@param engineSide`（「ゲーム側」→「写し先の側」）。
+    *   **移して変えた**:
+        *   `LIST_NAME` → `ENGINE_LIST`（export）。`walk`・`compareOz`・`verify` は一覧の名前を引数で受け取る。
+        *   `tempAdvice`・`investigate`・`printReport`・`replaceOz`・`execute`: `kind` を受け取り、「ゲーム」の文字を `kind.side` にした。`investigate` の元の一覧は `kind.expectedList` を通す。`tempAdvice` の oz も old も無いときの文は `kind.lostOzAdvice`。
+        *   `copyTree`: `kind` と相対パスを受け取り、`kind.includes` が `false` のものは写さない。
+        *   `replaceOz`: `kind.listName` が `ENGINE_LIST` と違うときだけ、コピーの後に期待する一覧を `new` へ書く（2章の分け方のとおり。ゲームでは通らない）。
+        *   `run` → `runCopy(kind, argv, ctx)`。`CopyKind` の `@typedef` を足した。
+        *   `checkFolder` を `resolveRoot`・`findEngine`・`leftoverHint`（`ozCopy.mjs`）と `identify`（`updateGame.mjs`。`notGame` の文）に分けた。
+    *   **残した**（`updateGame.mjs`）: `USAGE`、直接実行の行、責務定義。先頭のコメントから【入れ替えの順】【使ってよい git のコマンド】【出してよいもの】【終了コード】を `ozCopy.mjs` へ移し、移した先を書いた。
+    *   `test/updateGame.test.js`: 「直接実行」のテストで `tools/ozCopy.mjs` も見本へ写す1行を足した。
+*   **確かめた結果** :
+    *   構文チェック3ファイルは合格。`node --test` は `fail 0`（996 件中 44 件省略）。`node tools/testSlow.mjs` は合格（56 件）。検査コマンドは合格。
+    *   「ゲームを壊さないための比べ方」は `SAMEDUMP`（どちらも 934 行）。このとき件数の行は、`grep` の `.` が行頭の記号に合わず出なかった（件数と失敗の有無は上の `testSlow` で確かめた）。
+    *   `tools/updateGame.mjs` の export は `TEMP_NAME`・`removeTree`・`run` の3つのまま。`ozCopy.mjs` の export は2章の9個。
 
 ### タスク2: 音だけの入口 `oz/sound.js` と、その使い方の資料、検査の表、憲法3章
 *   **作業内容** :
@@ -362,3 +377,4 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * **途中のコミットの版:** 版はタスク9 で上げるので、タスク2〜8 のコミットの `oz/` は、中身が変わっても 0.4.1 のままである。全タスクが終わるまで、ゲームや音だけのプロジェクトを更新しない。
 * **【関係する範囲】の外で読んだもの:** `oz/tools/checkSource.mjs` の `checkReexportOnly`（再exportの検査が `oz/sound.js` の形を通すかを確かめるため）と、`tools/check.mjs` の表の一部（開発資料の大きさの上限と、`js/` の import の許す先を確かめるため）。どちらも変えない。
 * **着手前の結果（計画のときに実行）:** `node --test` は `fail 0`（996 件中 44 件は遅いテストとして省略）、`node tools/testSlow.mjs` は合格（56 件）、検査コマンドは合格。
+* **タスク1の注意（今後の修正）:** `ozCopy.mjs` の中の変数名（`gameRoot`・`gameTree`・`gameOz`・`gameVersion` など）は、差分を小さくするために変えていない。中身は写し先のもの。`kind.listName` が `ENGINE_LIST` と違うときの経路（期待する一覧を書く）は、ゲームでは通らず、まだ一度も動かしていない（タスク3の確かめ2と、タスク4のテストで動く）。

@@ -769,6 +769,7 @@ slowTest('フォルダは相対パスでもよく、--update は前に置いて�
 slowTest('直接実行: 終了コードと、自分のあるリポジトリを元にすること', () => {
   const c = makeCase();
   write(join(c.engine, 'tools', 'updateGame.mjs'), readFileSync(join(REPO, 'tools', 'updateGame.mjs')));
+  write(join(c.engine, 'tools', 'ozCopy.mjs'), readFileSync(join(REPO, 'tools', 'ozCopy.mjs')));
   for (const name of readdirSync(join(REPO, 'oz', 'tools'))) {
     if (name.endsWith('.mjs')) write(join(c.engine, 'oz', 'tools', name), readFileSync(join(REPO, 'oz', 'tools', name)));
   }
