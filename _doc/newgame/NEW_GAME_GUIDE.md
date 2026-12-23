@@ -98,6 +98,8 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 *   OZ Engine のリポジトリの `CLAUDE.md`、`PROJECT_CONSTITUTION.md`、`PROJECT_ARCHITECTURE.md`、`README.md`（ゲームのプロジェクトのものは、立ち上げの Step 2〜3 で `template-app` の手順どおり作る）
 *   `tools/checkRepo.mjs`（OZ Engine のリポジトリだけの検査。ゲームには写さない）
 *   `tools/updateGame.mjs`（ゲームの `oz/` の更新と照合のスクリプト。ゲームには写さず、OZ Engine のリポジトリのものを実行する）
+*   `tools/updateSound.mjs`（ゲームでないプロジェクトに音だけを写すスクリプト。ゲームには写さない）
+*   `tools/ozCopy.mjs`（`tools/updateGame.mjs` と `tools/updateSound.mjs` の共通の処理。ゲームには写さない）
 *   `.git/`（隠しフォルダ。ゲームのプロジェクトのものを使う）
 *   `three.html`（3D の層の見本のページ。3D の層を使うゲームも、この見本は使わない。自分のページは `oz/SETUP.md` の「3D の層を使い始める」で作る）
 
@@ -120,6 +122,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 │   ├── FINGERPRINTS.txt
 │   ├── VERSION
 │   ├── index.js
+│   ├── sound.js
 │   ├── src/
 │   ├── three/
 │   └── tools/
@@ -143,7 +146,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 └── （template-app のファイル）
 ```
 
-`template-app` 由来の `_doc/`・`_log/`・`.claude/`（agents・skills のみ）・`CLAUDE.md` などがあるのは正しい。`tools/` には `check.mjs` だけがある（`checkRepo.mjs` と `updateGame.mjs` は無い）。次の場合は、OZ Engine のリポジトリのものまでコピーしている、または必要なものが足りない。`test/` や `_doc/newgame/` が見つかる場合と、`oz/` の中に `FINGERPRINTS.txt` と `README.md` が無い場合である。やり直すこと。
+`template-app` 由来の `_doc/`・`_log/`・`.claude/`（agents・skills のみ）・`CLAUDE.md` などがあるのは正しい。`tools/` には `check.mjs` だけがある（`checkRepo.mjs`・`updateGame.mjs`・`updateSound.mjs`・`ozCopy.mjs` は無い）。次の場合は、OZ Engine のリポジトリのものまでコピーしている、または必要なものが足りない。`test/` や `_doc/newgame/` が見つかる場合と、`oz/` の中に `FINGERPRINTS.txt` と `README.md` が無い場合である。やり直すこと。
 
 ### 3-5. Claude Code にゲームのフォルダで Step 0 の残りを頼む（発注者）
 1.  Claude Code を、`<ゲームのフォルダ>`（リポジトリのルート）で開く（`oz/SETUP.md` の「設定が効くまで」を参照）。
