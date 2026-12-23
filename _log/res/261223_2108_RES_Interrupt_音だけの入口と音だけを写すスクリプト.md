@@ -296,7 +296,7 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
         *   3-4 の図の `oz/` に、`index.js` の次の行として `sound.js` を足す。
         *   3-4 の「（`checkRepo.mjs` と `updateGame.mjs` は無い）」に `updateSound.mjs`・`ozCopy.mjs` を足す。
 
-*   [ ] タスク9: 版を 0.4.2 に上げ、仕上がりを確かめる
+*   [x] タスク9: 版を 0.4.2 に上げ、仕上がりを確かめる
     *   **監査** : なし（版と指紋だけ）
     *   **対象ファイル** :
         *   `./oz/VERSION`（`0.4.2` と改行だけ）・`./oz/FINGERPRINTS.txt`（作り直し） : 更新
@@ -404,7 +404,14 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 
 ### タスク9: 版を 0.4.2 に上げ、仕上がりを確かめる
 *   **作業内容** :
-    *   （未着手）
+    *   `oz/VERSION` を `0.4.2`（と改行）にし、`oz/FINGERPRINTS.txt` を `test/FINGERPRINTS.test.js` の `HINT` のコマンドで作り直した（変わったのは `VERSION` の1行）。
+    *   理由: 音だけの入口と資料を足した `oz/` に、新しい版を付けるため（2章「要件7・8・9」）。
+*   **確かめた結果** :
+    *   `node --test`: 1049 件中、合格 973、省略 76（遅いテスト）、`fail 0`。
+    *   `node tools/testSlow.mjs`: 合格（動かした 104 件、`fail 0`、終了コード 0）。
+    *   `node tools/check.mjs && node tools/checkRepo.mjs`: 合格（`check: OK（41 ファイル）`、`checkRepo: OK（178 ファイル）`）。
+    *   `git diff --stat 5478885 -- oz/src oz/index.js oz/three js assets index.html three.html sound.html`: 出力なし（変えない約束のファイルは変わっていない）。
+    *   `.js`・`.mjs` は変えていないので、構文チェックと JSDoc の確認の対象は無い。
 
 ### タスク10（固定タスク）: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -427,3 +434,4 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * **タスク6の目視確認:** `oz/SETUP.md` 9章の導入・更新の手順は、実際のプロジェクトで通して試していない。9-2 の導入の頼み方の文と、9-4 の順の分け方を読んで確かめることを推奨する。
 * **タスク6の注意（今後の修正）:** 9章は、6-1 の「許可の決まり」「スクリプトが止まったとき」、順3の①、順4、2章「配置の手順」、3-1、6-5（9-4）、5章と 6-2（9-5）、3-2（9-7）、`oz/README.md` の「連絡票の書き方」（9-7）、`oz/ENGINE_API.md` の 20章・21章・28章（9-3・9-4・9-7）を指している。これらの見出しや、章・節・順の番号を変えるときは、9章も直す。
 * **タスク7の目視確認と注意:** `oz/ENGINE_API.md` 20章の `blob:` の約束は、REQ に書かれた確認結果（PC の Chrome）を写したもので、このタスクではブラウザで動かしていない（発注者のテストプレイで確かめる）。`Assets.load` の読み込み方を変えるときは、この約束が保たれるかを確かめる。
+* **タスク9の注意:** `oz/SETUP.md` 6-5 の版ごとの注意に 0.4.2 の見出しは無い（前の版が 0.4.1 なら、行うことは無いという扱いになる。このタスクでは変えていない）。
