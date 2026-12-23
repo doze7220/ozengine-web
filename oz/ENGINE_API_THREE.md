@@ -1,6 +1,6 @@
 # OZ Engine API（3D の層）
 
-`oz/ENGINE_API.md` の分冊で、27章（3D の層）だけを持つ。1〜25章は `oz/ENGINE_API.md`、26章は `oz/ENGINE_API_UI.md` にある。2D だけのゲーム（`oz/three` を import しないゲーム）は、この分冊を読まなくてよい。
+`oz/ENGINE_API.md` の分冊で、27章（3D の層）だけを持つ。1〜25章と28章（ピコピコ音のデータ）は `oz/ENGINE_API.md`、26章は `oz/ENGINE_API_UI.md` にある。2D だけのゲーム（`oz/three` を import しないゲーム）は、この分冊を読まなくてよい。
 
 ## 27. 3D の層
 

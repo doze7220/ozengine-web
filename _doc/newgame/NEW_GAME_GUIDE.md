@@ -58,7 +58,7 @@ OZ Engine のリポジトリから、新しいゲームのプロジェクトを�
 | 3 | 発注者 | Claude Code をゲームのフォルダ（リポジトリのルート）で開き、この手順書で Step 0 の残りを進めるよう伝える | 3章 |
 | 4 | Claude Code | `oz/README.md` を読む（読む順番と読んでよい所・いけない所が書いてある） | `oz/README.md` |
 | 5 | Claude Code | `.claude/settings.json` の設定（以後の作業で `oz/src/`・`oz/three/src/`・`oz/three/vendor/` を読まないようにする） | `oz/SETUP.md` の「ゲームの `.claude/settings.json`」 |
-| 6 | Claude Code（または発注者） | 版と指紋の照合。Claude Code は、更新のスクリプトの「確かめるだけ」で行う（コピーした直後は、ゲームの「未コミットの変更」が「当てはまる」になるのが正しい。見るのは `照合:` の行）。発注者が行うときは、照合のコマンドを実行する | `oz/SETUP.md` の「`oz/` の確かめ方」 |
+| 6 | Claude Code（または発注者） | 版と指紋の照合。Claude Code は、更新のスクリプトの「確かめるだけ」で行う（コピーした直後は、ゲームの「未コミットの変更」が「当てはまる」になるのが正しい。見るのは `版:` の行（「ゲーム」と「元」が同じ版か）と `照合:` の行（`OK` か））。発注者が行うときは、照合のコマンドを実行する | `oz/SETUP.md` の「`oz/` の確かめ方」 |
 | 7 | Claude Code | 目印の付いたコードと見本の素材の削除 | 4章 |
 | 8 | Claude Code と発注者 | Claude Code: ゲームごとに変える箇所を変える。発注者: 起動の確認（決まりの検査を含む）と、設定が効くことの確認 | 5章・`oz/SETUP.md` の「設定が効いていることの確かめ方」 |
 | 9 | 発注者 | 「新プロジェクト立ち上げの対話を開始して」と伝え、`template-app` の手順どおり Step 1 から進める。Step 2 では `oz/SETUP.md` の「憲法に貼る文面」と「`CLAUDE.md`・`README.md`」、Step 3 では `oz/SETUP.md` の「開発資料（`PROJECT_ARCHITECTURE.md`）」、Step 4 ではこの手順書の 6-1 を行う | 6章 |

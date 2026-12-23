@@ -180,7 +180,13 @@ export const REPO_RULES = defineRules({
   DOC_COMMENTS: { scope: ['oz/**', 'test/**', 'tools/**'], consts: ['oz/**', 'tools/**'] },
   /** 再exportだけにするファイル。 */
   REEXPORT_ONLY: ['oz/index.js', 'oz/three/index.js'],
-  /** 自動テストの名前と置き場。 */
+  /**
+   * 自動テストの名前と置き場。
+   *  - 名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。
+   *  - `test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。
+   *  - `node --test` の既定のパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けない。
+   *  - 確かめ方（この検査で見ないものを含む）: 対象のモジュールが export しているものだけを通して確かめ、テストのためにソースを変えない。`window` 以外のグローバルには代入しない。
+   */
   TEST_PLACEMENT: {
     testGlob: 'test/**',
     testName: /^test\/[^/]+\.test\.js$/,
