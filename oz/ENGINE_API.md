@@ -998,7 +998,7 @@ class PlayScene extends Scene {
 ```
 
 ### 形式の記載箇所
-スプライトJSの形式は、OZ Vector Editor のリポジトリ（ローカル `D:\ozlab\ozvectoreditor`）のソースのコメントに書かれている。既定の export に入るデータのキー・描画要素の形・`bounds` の約束は `js/io/SpriteSerializer.js`、`draw` の中身と利用側の使い方の例は `js/io/CodeExporter.js` にある。キャラクターファイル（組み立て用のJS）の形式は、同じリポジトリの `js/io/CharacterModuleExporter.js` にある。本章は形式を書き写さず、エンジンを使う側の約束だけを書く。
+スプライトJSの形式は、OZ Vector Editor のリポジトリ（ローカル `D:\ozlab\ozvectoreditor`）のソースのコメントに書かれている。既定の export に入るデータのキー・描画要素の形・`bounds` の約束は `js/common/io/SpriteSerializer.js`、`draw` の中身と利用側の使い方の例は `js/common/io/CodeExporter.js` にある。キャラクターファイル（組み立て用のJS）の形式は、同じリポジトリの `js/character/io/CharacterModuleExporter.js` にある。本章は形式を書き写さず、エンジンを使う側の約束だけを書く。
 
 ## 24. バーチャルパッド
 
