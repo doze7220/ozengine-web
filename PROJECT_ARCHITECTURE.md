@@ -24,7 +24,7 @@ ozengine-web/
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
 │   ├── README.md           # oz/ の入口の資料
-│   ├── SETUP.md            # 導入と更新の手順（導入・更新・3D の使い始めのときだけ読む）
+│   ├── SETUP.md            # 導入と更新の手順（導入・更新・3D や試聴ページの使い始めのときだけ読む）
 │   ├── CHECK.md            # 決まりの検査の表の書き方（表を作る・直すときだけ読む）
 │   ├── ENGINE_API.md
 │   ├── ENGINE_API_UI.md
@@ -69,7 +69,7 @@ ozengine-web/
   * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `oz/tools/`・`tools/`。`oz/`・`js/`・`assets/`・ルートの HTML は `test/`・`tools/` を参照しない。
   * `tools/` → `tools/`・`oz/tools/`・`node:*`。`oz/src/`・`js/` は import しない（文字として読むだけ）。
   * `oz/tools/` → `oz/tools/` と `node:*` だけ。`oz/index.js`・`oz/src/`・`oz/three/`・`js/`・ルートの HTML は `oz/tools/` を参照しない。
-* **エンジンに入れないもの**：スプライトの描画処理（絵の中身を描くこと。`CanvasCache` の焼き付けはこれと両立する）、アニメーション（3D の層のカメラと不透明度の動きは `oz/three/` が持つ）、2D のカメラ（3D の層の中のカメラは `oz/three/` が持つ）、ゲームの物どうしの当たり判定（衝突。ボタン・バーチャルパッド・UI 部品の、押した位置がその中かの判定は含まない）、物理、パーティクル、Entity基底クラス、遷移演出。
+* **エンジンに入れないもの**：スプライトの描画処理、アニメーション、2D のカメラ、ゲームの物どうしの当たり判定（衝突）、物理、パーティクル、Entity基底クラス、遷移演出。どこまでを含むかと例外は `oz/index.js` のコメントにある。
 
 ---
 
@@ -93,5 +93,4 @@ ozengine-web/
 * エンジンの使い方は、入口の `oz/README.md` から `oz/ENGINE_API.md` と分冊（`oz/ENGINE_API_UI.md`。UI 部品の26章。`oz/ENGINE_API_THREE.md`。3D の層の27章）へ辿る。利用側（`js/`）の実装で参照してよいエンジンの資料は `oz/README.md` とこの3つだけである（憲法3章）。
 * **自動テスト（`test/`）と `tools/` の実行環境**：`package.json` は作らず、Node.js の標準モジュールだけを使う（npm パッケージは使わない）。
 * **決まりの検査**：検査する決まりの表は `tools/check.mjs` と `tools/checkRepo.mjs` にある（役割は各ファイルの先頭）。層の地図・責務の持ち主・憲法3章を変えたときに直す所は、各表のファイルの先頭のコメントにある。
-* **自動テスト（`test/`）の名前と置き場**：名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。`test/` にはテスト以外の `.js`（共有の補助モジュールを含む）を置かず、補助関数は各テストファイルの中に書く。`node --test` の既定のパターンに合う名前（`*.test.js`・`*-test.js`・`*_test.js`・`test-*.js`・`test.js`）を `test/` の外のファイルに付けない。
-* **自動テスト（`test/`）の確かめ方**：対象のモジュールが export しているものだけを通して確かめ、テストのためにソースを変えない。`window` 以外のグローバルには代入しない。
+* **自動テスト（`test/`）の名前・置き場・確かめ方**：`tools/checkRepo.mjs` の表の `TEST_PLACEMENT` のコメントにある。
