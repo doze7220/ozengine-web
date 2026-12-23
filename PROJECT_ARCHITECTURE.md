@@ -23,6 +23,7 @@ ozengine-web/
 ├── sound.html              # 音の試聴ページ
 ├── oz/                     # エンジン本体（ゲームへ丸ごとコピーされる単位）
 │   ├── index.js
+│   ├── sound.js            # 音だけを使うプロジェクトの入口
 │   ├── README.md           # oz/ の入口の資料
 │   ├── SETUP.md            # 導入と更新の手順（導入・更新・3D や試聴ページの使い始めのときだけ読む）
 │   ├── CHECK.md            # 決まりの検査の表の書き方（表を作る・直すときだけ読む）
@@ -64,11 +65,12 @@ ozengine-web/
 
 * 依存の向きは次のとおりで、逆向きの import を禁止する。
   * 利用側の `js/` → `oz/index.js` と `oz/three/index.js`。
-  * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/src/`）は `oz/three/` を import しない。
+  * `oz/three/index.js` → `oz/three/src/`。`oz/three/src/` → Three.js（import map の名前 `three`）と `oz/src/Layer3DSlot.js` だけ。エンジン本体（`oz/index.js`・`oz/sound.js`・`oz/src/`）は `oz/three/` を import しない。
+  * `oz/sound.js` → `oz/src/Assets.js`・`oz/src/Sound.js` だけ。
   * `oz/src/` のうち `Engine`・UI 部品（`Ui*.js`）・音源（`Chip*.js`）・`Assets` のほかは、他のエンジンモジュールを import しない。UI 部品と音源は、それぞれのファイルどうしだけを import する。例外: `Assets` → `Sound`・`Chip*.js`。
   * `test/` → `oz/src/`・`oz/three/src/`（相対パスで直接 import し、入口は import しない）と `oz/tools/`・`tools/`。`oz/`・`js/`・`assets/`・ルートの HTML は `test/`・`tools/` を参照しない。
   * `tools/` → `tools/`・`oz/tools/`・`node:*`。`oz/src/`・`js/` は import しない（文字として読むだけ）。
-  * `oz/tools/` → `oz/tools/` と `node:*` だけ。`oz/index.js`・`oz/src/`・`oz/three/`・`js/`・ルートの HTML は `oz/tools/` を参照しない。
+  * `oz/tools/` → `oz/tools/` と `node:*` だけ。`oz/index.js`・`oz/sound.js`・`oz/src/`・`oz/three/`・`js/`・ルートの HTML は `oz/tools/` を参照しない。
 * **エンジンに入れないもの**：スプライトの描画処理、アニメーション、2D のカメラ、ゲームの物どうしの当たり判定（衝突）、物理、パーティクル、Entity基底クラス、遷移演出。どこまでを含むかと例外は `oz/index.js` のコメントにある。
 
 ---

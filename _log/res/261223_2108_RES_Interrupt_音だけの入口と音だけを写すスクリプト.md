@@ -304,7 +304,7 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
         *   `node --test`（`fail 0`）、`node tools/testSlow.mjs`、`node tools/check.mjs && node tools/checkRepo.mjs` を動かし、件数と結果を RES に書く。
         *   `git diff --stat 5478885 -- oz/src oz/index.js oz/three js assets index.html three.html sound.html` が空（変えない約束のファイルが変わっていない）ことを確かめる。
 
-*   [ ] タスク10（固定タスク）: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク10（固定タスク）: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（更新予定の反映だけ。通しの監査で見る）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（1章だけの見込み）
@@ -415,7 +415,10 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 
 ### タスク10（固定タスク）: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   （未着手）
+    *   `PROJECT_ARCHITECTURE.md` の1章に「開発資料の更新予定」を反映した。フォルダの図に `sound.js` を足し、依存の向きに `oz/sound.js` → `oz/src/Assets.js`・`oz/src/Sound.js` の1行を足し、「`oz/three/` を import しない」と「`oz/tools/` を参照しない」の列挙に `oz/sound.js` を足した。理由は、音だけの入口を足した今の形に、入口の地図を合わせるため。2章・3章は変えていない。
+*   **確かめた結果** :
+    *   `node tools/check.mjs && node tools/checkRepo.mjs`: 合格（`check: OK（41 ファイル）`、`checkRepo: OK（178 ファイル）`）。本文は 4,619 字（改行を除く）で、5,000 字以内。
+    *   `.md` だけの変更なので、`node --test` は実行していない。
 
 ## 5. 懸念事項・要確認ポイント
 * **初めて写すときの写し先の広さ:** REQ の表では「`oz` が無い」フォルダなら進むので、実行する場所を間違えると、ゲームや OZ Engine のリポジトリの下のフォルダ（例 `js/`、ゲームの `oz/` の中）にも写せてしまう。REQ のとおりに作り、条件は足さない。代わりに、`プロジェクト:` の行のフォルダを発注者に伝えることを `oz/SETUP.md` 9-2 に書く。止める条件を足すなら、REQ の変更が要る。
@@ -435,3 +438,4 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * **タスク6の注意（今後の修正）:** 9章は、6-1 の「許可の決まり」「スクリプトが止まったとき」、順3の①、順4、2章「配置の手順」、3-1、6-5（9-4）、5章と 6-2（9-5）、3-2（9-7）、`oz/README.md` の「連絡票の書き方」（9-7）、`oz/ENGINE_API.md` の 20章・21章・28章（9-3・9-4・9-7）を指している。これらの見出しや、章・節・順の番号を変えるときは、9章も直す。
 * **タスク7の目視確認と注意:** `oz/ENGINE_API.md` 20章の `blob:` の約束は、REQ に書かれた確認結果（PC の Chrome）を写したもので、このタスクではブラウザで動かしていない（発注者のテストプレイで確かめる）。`Assets.load` の読み込み方を変えるときは、この約束が保たれるかを確かめる。
 * **タスク9の注意:** `oz/SETUP.md` 6-5 の版ごとの注意に 0.4.2 の見出しは無い（前の版が 0.4.1 なら、行うことは無いという扱いになる。このタスクでは変えていない）。
+* **タスク10の目視確認:** 開発資料1章のフォルダの図の `oz/` の「ゲームへ丸ごとコピーされる単位」は、更新予定に無いので変えていない（ゲームについては今も正しい。音だけのプロジェクトには一部だけを写す）。
