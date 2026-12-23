@@ -188,7 +188,7 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
         *   `checkGame.test.js`: `GAME_SCOPE` を `['js/**']`、`SOURCE_ROOTS` を `['js']` にした表で、`js/a.js` が `../oz/sound.js` を import すると `importの向き` の違反、`../oz/index.js` は合格。
         *   憲法3章の「入口の一本化」の項を、REQ 要件7 の引用（先頭の `> ` を除く）に差し替える。確かめ: `diff <(grep '^> \*   \*\*入口の一本化' <REQ> | sed 's/^> //') <(grep '^\*   \*\*入口の一本化' PROJECT_CONSTITUTION.md) && echo SAME`
 
-*   [ ] タスク3: 音だけを写すスクリプト `tools/updateSound.mjs`
+*   [x] タスク3: 音だけを写すスクリプト `tools/updateSound.mjs`
     *   **監査** : あり（プロジェクトのフォルダに書き込む新しいスクリプト）
     *   **対象ファイル** :
         *   `./tools/updateSound.mjs` : 新規
@@ -349,7 +349,13 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 
 ### タスク3: 音だけを写すスクリプト `tools/updateSound.mjs`
 *   **作業内容** :
-    *   （未着手）
+    *   `tools/updateSound.mjs`（新規）に、`SOUND_FILES`（11 個）、見分け（`identify`）、`expectedList`、`KIND`、`run`、直接実行を書いた。理由は、REQ の要件2・3 のとおりに、音の部分だけを写す・照合する入口にするため。
+    *   `tools/ozCopy.mjs` に、`first`（初めて写す）の経路を足した。写し先の git を呼ばない、状態 `NOT_CHECKED`、`oz`→`old` を飛ばす、失敗したときに `oz` を残さない。ゲームの `identify` は `first` を返さないので、ゲームは今の経路のまま。`first` のときの決まりは先頭のコメントに書いた。
+    *   タスク1の監査で指摘された `investigate` の `@returns` を直した（置き換えで使うのは、元の一覧から `kind.expectedList` で作った写し先の一覧の全文）。
+    *   `test/updateSound.files.test.js`（新規）に、①〜③の3件のテストを書いた。
+    *   結果: 構文チェックは合格。`node --test` は `fail 0`（1001 件中 44 件は遅いテストとして省略）。検査コマンドは合格。`node tools/testSlow.mjs` は合格（56 件）。
+    *   確かめ1: `SAMEDUMP`（どちらも 934 行）。ログに出る `node --test ... | grep` の終了コード 1 は、要約の行を拾う `grep` が何も拾わなかったためで、テストの合否は `testSlow` で確かめた。
+    *   確かめ2: 1回目は `照合: まだ写していない` と終了コード 1、2回目（`--update`）は `結果: 初めて写した。版 0.4.1。照合: OK` と終了コード 0、3回目は `照合: OK（プロジェクトの oz/ は一覧と合っている）` と終了コード 0、最後に `片付け済み`。3回目は、見本のプロジェクトが git でないので、プロジェクトの git の2項目が「確かめられなかった」になる（確かめるだけの終了コードは照合で決まる）。
 
 ### タスク4: `tools/updateSound.mjs` の自動テストと、憲法1章
 *   **作業内容** :
@@ -388,3 +394,5 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * **着手前の結果（計画のときに実行）:** `node --test` は `fail 0`（996 件中 44 件は遅いテストとして省略）、`node tools/testSlow.mjs` は合格（56 件）、検査コマンドは合格。
 * **タスク1の注意（今後の修正）:** `ozCopy.mjs` の中の変数名（`gameRoot`・`gameTree`・`gameOz`・`gameVersion` など）は、差分を小さくするために変えていない。中身は写し先のもの。`kind.listName` が `ENGINE_LIST` と違うときの経路（期待する一覧を書く）は、ゲームでは通らず、まだ一度も動かしていない（タスク3の確かめ2と、タスク4のテストで動く）。
 * **タスク2の目視確認:** `oz/sound.js` はブラウザで読み込んで鳴らすことを確かめていない。`oz/ENGINE_API.md` 21章の書き分けは、文章を読んで確かめることを推奨する。`oz/sound.js` から届くファイルを増やすときは、タスク3の `SOUND_FILES` にも足す。
+* **タスク3の判断（作業内容に書かれていない所）:** 初めて写して成功した後に一時フォルダを消せないときの文は、前の `oz/` が無いので「前の oz/ を含む」を外し、`一時フォルダが残った: …置き換えは成功していて、このフォルダは消してよい。` にした。初めて写すときの `new`→`oz` の失敗の文は `…。oz/ は作っていない。`。順5（ゲーム）の理由には、順4・7 と違い、`leftoverHint` を付けていない（2章の指定のとおり）。
+* **タスク3の未確認（タスク4のテストで確かめる）:** 見分けの止まる条件、`first` の失敗の経路（コピー・名前の変更・置いた後の照合）、写し直し（`first: false` の置き換え）は、まだ一度も動かしていない。

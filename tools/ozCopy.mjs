@@ -9,11 +9,17 @@
  * 【入れ替えの順】写し先のルートの一時フォルダ（TEMP_NAME）の中の new・old・bad を使う。
  *  1. 元の oz/ を new へコピー → 2. new を照合 → 3. oz を old に、new を oz に名前を変える → 4. oz を照合（NG なら oz を bad にして old を戻す）
  *  → 5. 一時フォルダを消す。途中で失敗したら前の oz/ を戻す。戻すことに失敗したときは、一時フォルダを消さない。
- *  消す・名前を変えるのは、確かめを通った写し先の oz と、その実行が作った一時フォルダだけ。リンクの先はたどらない。
+ *  消す・名前を変えるのは、確かめを通った写し先の oz、初めて写すときにその実行が作った oz、その実行が作った一時フォルダだけ。リンクの先はたどらない。
+ *
+ * 【初めて写すとき】kind.identify が first を返したとき（写し先に oz が無い）。
+ *  - 写し先では git を1回も呼ばず、作業ツリーのルートかも調べない。写し先の「未コミットの変更」「origin より古い」は
+ *    「初めて写すので調べない」とし、止まる理由にしない。ほかの項目が「問題なし」でなければ進まない。
+ *  - 入れ替えの順の 3 で oz を old にする名前の変更を飛ばす。失敗したときは oz を残さない（置いた後の照合が NG なら oz を bad にする。
+ *    それもできなければ、一時フォルダを消さず、戻し方を出す）。new を oz にできなかったときの oz は、自分が作ったものではないので触らない。
  *
  * 【使ってよい git のコマンド】rev-parse・symbolic-ref・for-each-ref・status・ls-files・rev-list・fetch だけ（runGit を通す）。
  * 【出してよいもの】版、ファイルのパス、変わった・足りない・余分の別、件数、結果。ファイルの中身・差分・git の標準エラー・例外の message は出さない。
- * 【終了コード】確かめるだけ: 写し先の照合が OK なら 0、NG か止まったときは 1。--update: 置き換えて OK か「要らない」なら 0、止まった・失敗したときは 1。
+ * 【終了コード】確かめるだけ: 写し先の照合が OK なら 0、NG・まだ写していない・止まったときは 1。--update: 置き換え（初めて写すことを含む）が OK か「要らない」なら 0、止まった・失敗したときは 1。
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -30,7 +36,7 @@ import { fileURLToPath } from 'node:url';
  * @property {string} usage 使い方の1行
  * @property {string} side 出力での写し先の呼び方
  * @property {string} listName 写し先の指紋の一覧のファイル名（oz/ の最上位）
- * @property {(ctx: Object, folder: string) => ({root: string, engine: string}|{stop: string})} identify 渡されたフォルダの見分け（実際のパス、または止まる理由）
+ * @property {(ctx: Object, folder: string) => ({root: string, engine: string, first?: boolean}|{stop: string})} identify 渡されたフォルダの見分け（実際のパス、または止まる理由。first は初めて写すとき）
  * @property {(rel: string) => boolean} includes oz/ からの相対パスのフォルダ・ファイルを写すか
  * @property {(engineList: string) => string} expectedList 元の一覧の全文（CR 無し）から、写し先の一覧の全文を作る
  * @property {string} lostOzAdvice 一時フォルダが残り、oz も old も無いときの直し方（一時フォルダのパスの後に続く文）
@@ -56,6 +62,9 @@ const HIT = '当てはまる';
 
 /** 項目の状態: 確かめられなかった。 */
 const UNKNOWN = '確かめられなかった';
+
+/** 項目の状態: 初めて写すので調べない（写し先の git の項目。止まる理由にしない）。 */
+const NOT_CHECKED = '初めて写すので調べない';
 
 /** 名前の変更を試す回数の上限。 */
 const RENAME_TRIES = 10;
@@ -225,6 +234,15 @@ function treeState(ctx, root) {
  */
 function item(state, reason, advice = '') {
   return { state, reason, advice };
+}
+
+/**
+ * 項目が、置き換えを止めないものかを返す。
+ * @param {{state: string}} check 項目
+ * @returns {boolean} 「問題なし」か「初めて写すので調べない」なら true
+ */
+function passes(check) {
+  return check.state === FINE || check.state === NOT_CHECKED;
 }
 
 /**
@@ -458,18 +476,23 @@ export function leftoverHint(root, kind) {
  * @param {CopyKind} kind 写す種類
  * @param {string} root 写し先のルート
  * @param {string} engine 元のリポジトリのルート
- * @param {{state: string, reason: string}} gameTree 写し先の treeState の結果
- * @returns {Object} 項目・件数・版・判定・照合の結果と、置き換えで使う元の一覧の全文
+ * @param {{state: string, reason: string}|null} gameTree 写し先の treeState の結果（初めて写すときは null。写し先の git は呼ばず、照合もしない）
+ * @returns {Object} 項目・件数・版・判定・照合の結果（初めて写すときは null）と、置き換えで使う写し先の一覧の全文（engineList。元の一覧から kind.expectedList で作る。作れなければ null）
  */
 function investigate(ctx, kind, root, engine, gameTree) {
+  const first = gameTree === null;
+  /** 初めて写すときの、写し先の git の項目。 */
+  const skipped = () => item(NOT_CHECKED, '消える・書き換わるファイルが無い');
   const engineTree = treeState(ctx, engine);
   const engineFetch = fetchUpstream(ctx, engine, engineTree);
-  const gameFetch = fetchUpstream(ctx, root, gameTree);
+  const gameFetch = first ? null : fetchUpstream(ctx, root, gameTree);
 
   const engineChanges = inspectChanges(ctx, engine, engineTree, true);
-  const gameChanges = inspectChanges(ctx, root, gameTree, false);
+  const gameChanges = first ? skipped() : inspectChanges(ctx, root, gameTree, false);
   const engineBehind = inspectBehind(ctx, engine, engineFetch, 'OZ Engine のリポジトリを pull してから、やり直す');
-  const gameBehind = inspectBehind(ctx, root, gameFetch, `${kind.side}のリポジトリを pull してから、やり直す`);
+  const gameBehind = first
+    ? { check: skipped(), ahead: null }
+    : inspectBehind(ctx, root, gameFetch, `${kind.side}のリポジトリを pull してから、やり直す`);
   const engineOz = join(engine, 'oz');
   let engineList = null;
   const enginePrint = guarded(() => {
@@ -499,22 +522,27 @@ function investigate(ctx, kind, root, engine, gameTree) {
   let match = null;
   let matchError = '';
   let update = '判定できない（エンジン側に問題がある）';
-  try {
-    match = compareOz(gameOz, kind.listName);
-    if (engineFine) update = readNoCr(join(gameOz, kind.listName)) === engineList ? '要らない（一覧が元と同じ）' : '要る';
-  } catch (err) {
-    matchError = errorText(err);
+  if (first) {
+    if (engineFine) update = '要る';
+  } else {
+    try {
+      match = compareOz(gameOz, kind.listName);
+      if (engineFine) update = readNoCr(join(gameOz, kind.listName)) === engineList ? '要らない（一覧が元と同じ）' : '要る';
+    } catch (err) {
+      matchError = errorText(err);
+    }
   }
 
   let replace = '進める';
   if (engineFine && update.startsWith('要らない') && match?.ok) replace = '要らない';
-  else if (!match || items.some(([, , check]) => check.state !== FINE)) replace = '進めない';
+  else if ((!first && !match) || items.some(([, , check]) => !passes(check))) replace = '進めない';
 
   return {
+    first,
     items,
     engineAhead: engineBehind.ahead,
     gameAhead: gameBehind.ahead,
-    gameVersion: readVersion(gameOz),
+    gameVersion: first ? 'まだ無い' : readVersion(gameOz),
     engineVersion: readVersion(engineOz),
     update,
     match,
@@ -532,17 +560,22 @@ function investigate(ctx, kind, root, engine, gameTree) {
  */
 function printReport(ctx, kind, report) {
   for (const [side, name, check] of report.items) {
-    const advice = check.state === FINE ? '' : `→ ${check.advice}`;
+    const advice = passes(check) ? '' : `→ ${check.advice}`;
     ctx.print(`[${side}] ${name}: ${check.state}（${check.reason}）${advice}`);
   }
   for (const [side, ahead] of [['エンジン', report.engineAhead], [kind.side, report.gameAhead]]) {
+    if (report.first && side === kind.side) {
+      ctx.print(`[${side}] プッシュしていないコミット: ${NOT_CHECKED}`);
+      continue;
+    }
     const count = ahead === null ? '数えられなかった' : `${ahead} 件`;
     ctx.print(`[${side}] プッシュしていないコミット: ${count}（知らせるだけ。止まる理由にはならない）`);
   }
   ctx.print(`版: ${kind.side} ${report.gameVersion} / 元 ${report.engineVersion}`);
   ctx.print(`更新: ${report.update}`);
   const match = report.match;
-  if (!match) ctx.print(`照合: NG（${kind.side}の oz/ を読めなかった: ${report.matchError}）`);
+  if (report.first) ctx.print('照合: まだ写していない');
+  else if (!match) ctx.print(`照合: NG（${kind.side}の oz/ を読めなかった: ${report.matchError}）`);
   else if (match.ok) ctx.print(`照合: OK（${kind.side}の oz/ は一覧と合っている）`);
   else {
     ctx.print(`照合: NG（${kind.side}の oz/ が一覧と合わない。${match.changed.length + match.missing.length + match.extra.length} 件）`);
@@ -619,25 +652,27 @@ function verify(ozDir, listName, expected) {
 }
 
 /**
- * 写し先の oz/ を元の oz/ に入れ替える（順は先頭コメントの【入れ替えの順】）。例外は中で受け、失敗の理由を必ず出す。
+ * 写し先の oz/ を元の oz/ に入れ替える（順は先頭コメントの【入れ替えの順】。初めて写すときは【初めて写すとき】）。例外は中で受け、失敗の理由を必ず出す。
  * @param {Object} ctx 実行の設定
  * @param {CopyKind} kind 写す種類
  * @param {string} engineOz 元の oz フォルダ
  * @param {string} root 写し先のルート
  * @param {string} expected 調べたときに読んだ元の一覧から作った、写し先の一覧の全文
+ * @param {boolean} first 初めて写す（写し先に oz が無い）なら true
  * @returns {boolean} 置き換えて照合が OK なら true（一時フォルダが残っても true）
  */
-function replaceOz(ctx, kind, engineOz, root, expected) {
+function replaceOz(ctx, kind, engineOz, root, expected, first) {
   const oz = join(root, 'oz');
   const temp = join(root, TEMP_NAME);
   const fresh = join(temp, 'new');
   const old = join(temp, 'old');
   const busy = 'ほかのプログラム（エディタ・静的サーバなど）が使っているときは、閉じてやり直す';
+  const unchanged = first ? 'oz/ は作っていない' : `${kind.side}の oz/ は変わっていない`;
 
   try {
     mkdirSync(temp);
   } catch (err) {
-    ctx.print(`結果: 失敗。一時フォルダを作れない（${errorText(err)}）。${kind.side}の oz/ は変わっていない。`);
+    ctx.print(`結果: 失敗。一時フォルダを作れない（${errorText(err)}）。${unchanged}。`);
     return false;
   }
 
@@ -679,20 +714,23 @@ function replaceOz(ctx, kind, engineOz, root, expected) {
     // 一覧の名前が元と違うときは、元の一覧を写さず、期待する一覧を書く。
     if (kind.listName !== ENGINE_LIST) writeFileSync(join(fresh, kind.listName), expected);
   } catch (err) {
-    return fail(`コピーに失敗した（${errorText(err)}）。${kind.side}の oz/ は変わっていない。`);
+    return fail(`コピーに失敗した（${errorText(err)}）。${unchanged}。`);
   }
   const copied = verify(fresh, kind.listName, expected);
-  if (copied) return fail(`コピーしたものの照合: NG。${kind.side}の oz/ は変わっていない。`, copied);
+  if (copied) return fail(`コピーしたものの照合: NG。${unchanged}。`, copied);
 
-  try {
-    renameRetry(ctx, oz, old);
-  } catch (err) {
-    return fail(`oz の名前を変えられない（${errorText(err)}）。${busy}。${kind.side}の oz/ は変わっていない。`);
+  if (!first) {
+    try {
+      renameRetry(ctx, oz, old);
+    } catch (err) {
+      return fail(`oz の名前を変えられない（${errorText(err)}）。${busy}。${unchanged}。`);
+    }
   }
   try {
     renameRetry(ctx, fresh, oz);
   } catch (err) {
     const message = `新しい oz の名前を変えられない（${errorText(err)}）`;
+    if (first) return fail(`${message}。${busy}。${unchanged}。`);
     try {
       renameRetry(ctx, old, oz);
     } catch (restoreError) {
@@ -706,17 +744,22 @@ function replaceOz(ctx, kind, engineOz, root, expected) {
     placed.forEach((line) => ctx.print(line));
     try {
       renameRetry(ctx, oz, join(temp, 'bad'));
-      renameRetry(ctx, old, oz);
+      if (!first) renameRetry(ctx, old, oz);
     } catch (err) {
-      return stranded('置き換わった oz/ の照合: NG', err);
+      if (!first) return stranded('置き換わった oz/ の照合: NG', err);
+      ctx.print('一時フォルダは消していない。');
+      ctx.print(`戻し方: ${clean(oz)} を消してから、${clean(temp)} を消す。`);
+      ctx.print(`結果: 失敗。置き換わった oz/ の照合: NG。写した oz/ を取り除けなかった（${errorText(err)}）。${busy}。`);
+      return false;
     }
-    return fail('置き換わった oz/ の照合: NG。前の oz/ に戻した。');
+    return fail(`置き換わった oz/ の照合: NG。${first ? '写した oz/ は取り除いた' : '前の oz/ に戻した'}。`);
   }
 
   try {
     ctx.ops.removeTree(temp);
   } catch (err) {
-    ctx.print(`前の oz/ を含む一時フォルダが残った: ${clean(temp)}（${errorText(err)}）。置き換えは成功していて、このフォルダは消してよい。`);
+    const left = first ? '一時フォルダが残った' : '前の oz/ を含む一時フォルダが残った';
+    ctx.print(`${left}: ${clean(temp)}（${errorText(err)}）。置き換えは成功していて、このフォルダは消してよい。`);
   }
   return true;
 }
@@ -748,8 +791,9 @@ function execute(ctx, kind, { folder, update }) {
     return 1;
   }
   const { root, engine } = target;
-  const gameTree = treeState(ctx, root);
-  if (update && gameTree.state === 'notRoot') {
+  const first = target.first === true;
+  const gameTree = first ? null : treeState(ctx, root);
+  if (update && gameTree?.state === 'notRoot') {
     ctx.print(`止まった: ${kind.side}のフォルダが${gameTree.reason}: ${clean(root)}。何も変えていない。`);
     return 1;
   }
@@ -767,7 +811,11 @@ function execute(ctx, kind, { folder, update }) {
     ctx.print('結果: 失敗。置き換えには進めない（上の「当てはまる」「確かめられなかった」を片づけてから、やり直す）。何も変えていない。');
     return 1;
   }
-  if (!replaceOz(ctx, kind, join(engine, 'oz'), root, report.engineList)) return 1;
+  if (!replaceOz(ctx, kind, join(engine, 'oz'), root, report.engineList, first)) return 1;
+  if (first) {
+    ctx.print(`結果: 初めて写した。版 ${report.engineVersion}。照合: OK`);
+    return 0;
+  }
   if (!report.match.ok) {
     ctx.print('前の oz/ は一覧と合っていなかった（前の中身は git の履歴に残っている）');
     diffLines(report.match).forEach((line) => ctx.print(line));
