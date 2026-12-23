@@ -789,3 +789,29 @@ slowTest('直接実行: 終了コードと、自分のあるリポジトリを�
   assert.ok(replaced.stdout.includes('結果: 置き換えた'), replaced.stdout);
   assert.ok(![usage, checked, replaced].some((r) => r.stdout.includes(MARK)));
 });
+
+/** 音だけを写したプロジェクトとして止まる場面（名前、ゲームの見本からの作り方）。 */
+const SOUND_PROJECTS = [
+  ['oz/SOUND_FINGERPRINTS.txt だけを足したゲーム', () => {}],
+  ['音だけの oz/（FINGERPRINTS.txt も index.js も無い）', (c) => {
+    rmSync(join(c.oz, 'FINGERPRINTS.txt'));
+    rmSync(join(c.oz, 'index.js'));
+  }],
+  ['tools/checkRepo.mjs もあるフォルダ', (c) => write(join(c.game, 'tools', 'checkRepo.mjs'), '\n')],
+];
+
+for (const [name, arrange] of SOUND_PROJECTS) {
+  fastTest(`音だけを写したプロジェクトでは、調べずに止まる: ${name}`, () => {
+    const c = makeCase();
+    write(join(c.oz, 'SOUND_FINGERPRINTS.txt'), '');
+    arrange(c);
+    const beforeFiles = snapshot(c.base);
+    for (const argv of [[c.game], [c.game, '--update']]) {
+      const result = call(c, argv);
+      assert.equal(result.code, 1, result.out);
+      assertOutput(result, 'tools/updateSound.mjs');
+      assert.ok(!result.lines.some((line) => /^\[(エンジン|ゲーム)\]/.test(line)), result.out);
+    }
+    assert.deepEqual(snapshot(c.base), beforeFiles);
+  });
+}

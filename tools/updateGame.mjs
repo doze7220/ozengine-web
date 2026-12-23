@@ -11,6 +11,7 @@
  *  - フォルダは、絶対パスか、今いる場所からの相対パス。コピー元はこのスクリプトがあるリポジトリの oz/ で、引数や環境変数では変えられない。
  *
  * 【止まる条件】
+ *  - ほかに何があっても止まる: 音だけを写したプロジェクト（oz/SOUND_FINGERPRINTS.txt がある）。tools/updateSound.mjs を案内する。
  *  - ほかを調べずに止まる: フォルダが無い、OZ Engine を使うゲームのルートでない（oz/VERSION・oz/FINGERPRINTS.txt が無い、oz が実体のフォルダでない）、
  *    OZ Engine 自身か、その写し（tools/checkRepo.mjs がある）。--update では、git の作業ツリーのルートでないときも。
  *  - 一覧を全部出してから、置き換えに進まない: エンジンの「未コミットの変更（oz/ だけ）・origin より古い・指紋」、
@@ -37,6 +38,9 @@ function identify(ctx, folder) {
   const found = resolveRoot(ctx, folder);
   if (found.stop) return found;
   const { root } = found;
+  if (lstatOrNull(join(root, 'oz', 'SOUND_FINGERPRINTS.txt'))) {
+    return { stop: `音だけを写したプロジェクトなので tools/updateSound.mjs を使う: ${clean(root)}` };
+  }
   const source = findEngine(ctx, root);
   if (source.stop) return source;
   const notGame = (why) => ({ stop: `OZ Engine を使うゲームのルートでない（${why}）: ${clean(root)}${leftoverHint(root, KIND)}` });

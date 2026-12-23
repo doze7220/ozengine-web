@@ -236,7 +236,7 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
         *   憲法1章: 「ゲームの `oz/` を更新するスクリプトのテスト」を「`oz/` を写す・更新するスクリプトのテスト」に直す。スクリプトを変えたときの行を REQ 要件7 の2つめの引用に差し替える。確かめ: `diff <(grep '^> \*  .tools/updateGame.mjs' <REQ> | sed 's/^> /    /') <(grep '^    \*  .tools/updateGame.mjs' PROJECT_CONSTITUTION.md) && echo SAME`
         *   テストで `updateSound.mjs`・`ozCopy.mjs` が2章のとおりに動かないと分かったら、その誤りだけを直し、何を直したかを RES に書く。`ozCopy.mjs` を直したときは「比べ方」の `SAMEDUMP` も確かめ直す。
 
-*   [ ] タスク5: `tools/updateGame.mjs` が、音だけのプロジェクトで止まる
+*   [x] タスク5: `tools/updateGame.mjs` が、音だけのプロジェクトで止まる
     *   **監査** : あり（ゲームを更新する道具の動きを変える）
     *   **対象ファイル** :
         *   `./tools/updateGame.mjs`・`./test/updateGame.test.js` : 更新
@@ -370,7 +370,11 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 
 ### タスク5: `tools/updateGame.mjs` が、音だけのプロジェクトで止まる
 *   **作業内容** :
-    *   （未着手）
+    *   `tools/updateGame.mjs`: `identify` の `resolveRoot` の直後（`findEngine` より前）で `oz/SOUND_FINGERPRINTS.txt` を `lstat` し、あれば `tools/updateSound.mjs` を案内して止める。理由は、音だけのプロジェクトの `oz/` を丸ごと置き換えてしまわないため。先頭のコメントの止まる条件にも書いた。
+    *   `test/updateGame.test.js`: 末尾に `fastTest` を3件足した（一覧を足したゲーム、音だけの `oz/`、`tools/checkRepo.mjs` もあるフォルダ）。どれも確かめるだけ・`--update` で終了コード 1、理由に `tools/updateSound.mjs`、項目の行が出ない、何も変わらないことを確かめる。
+*   **確かめた結果** :
+    *   構文チェック2ファイルは合格。`node --test` は `fail 0`（1049 件中 76 件は遅いテストとして省略）。`node tools/testSlow.mjs` は合格（104 件、fail 0）。検査コマンドは合格。
+    *   「ゲームを壊さないための比べ方」は、`<` の行が無く、足したテストの分の 24 行だけが `>` で出た（前 934 行・後 958 行。56 件と 59 件がすべて合格）。
 
 ### タスク6: `oz/SETUP.md` の9章「音だけを使うプロジェクト」
 *   **作業内容** :
@@ -405,3 +409,4 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * **タスク3の未確認（タスク4のテストで確かめる）:** 見分けの止まる条件、`first` の失敗の経路（コピー・名前の変更・置いた後の照合）、写し直し（`first: false` の置き換え）は、まだ一度も動かしていない。
 * **タスク4の目視確認と注意:** 作業ツリーのルートでないときの文は `プロジェクトのフォルダがgit の作業ツリーのルートでない…` と、「が」と「git」の間が空かない。ゲームの文と同じ組み立て（`ozCopy.mjs` の `execute`）で、「出る文字は今と同じ」の決まりがあるので直していない（テストもこの形を期待する）。
 * **タスク4で確かめていないこと:** 初めて写すときに写し先で git を1回も呼ばないことは、呼び出しを直接は数えていない（項目が「初めて写すので調べない」になること、git でないフォルダや未コミットの変更があるリポジトリでも写せることで確かめた）。テストの見本の作り方は `updateGame.test.js` と同じものをファイル内に持つので、片方の作りを直すときはもう片方も見る。
+* **タスク5の注意:** 音だけのプロジェクトで止まるときの理由は、2章の指定どおりの文だけで、`leftoverHint`（一時フォルダの戻し方）は付けていない。一時フォルダが残っていれば、案内先の `tools/updateSound.mjs` が `前回の一時フォルダ` の項目で知らせる。写し先の一覧の名前 `SOUND_FINGERPRINTS.txt` は、`updateGame.mjs` と `updateSound.mjs` の両方に書いてあるので、名前を変えるときは両方を直す。
