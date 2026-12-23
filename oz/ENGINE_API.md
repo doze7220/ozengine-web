@@ -521,7 +521,7 @@ class MenuScene extends Scene {
 | 値 | 扱い |
 | --- | --- |
 | `.chip.json` で終わる文字列 | ピコピコ音のデータファイル（28章。効果音か曲）。読み込んで波形を計算する |
-| そのほかの文字列 | 音声ファイル（mp3 など）のパス。読み込んでデコードする |
+| そのほかの文字列 | 音声ファイル（mp3 など）のパス。読み込んでデコードする。手元の音声ファイルの `blob:` の URL も書ける（下の「手元の音声ファイルを渡す（`blob:` の URL）」） |
 | オブジェクト | ピコピコ音のデータそのもの（28章と同じ形。効果音か曲）。波形を計算する |
 
 * `.chip.json` かどうかは、文字列の末尾で見分ける。大文字小文字を区別し、`?v=1` などを後ろに付けたパスは当たらない（音声ファイルとして扱い、デコードに失敗する）。
@@ -541,6 +541,25 @@ await Assets.load({
     },
   },
 });
+```
+
+#### 手元の音声ファイルを渡す（`blob:` の URL）
+
+手元の音声ファイル（mp3・wav など）の中身（`File`・`Blob`）は、`URL.createObjectURL` で作った `blob:` の URL を `sounds` の値に書けば渡せる。
+
+* URL は、`Assets.load` の Promise が解決した後なら、いつ `URL.revokeObjectURL` で解放してもよい（失敗した音の分も同じ）。解放しても、ロードした音は鳴り続け、何度でも鳴らせる。
+* `Assets.load` の Promise が解決する前には解放しない。
+* 解放した URL をもう一度 `Assets.load` に渡すと、読み込みの失敗になる。ロードし直すときは、URL を作り直す。
+* `.chip.json` の中身は、`blob:` の URL では渡せない（末尾で見分けるため、音声ファイルとして扱われて失敗する）。`JSON.parse` したオブジェクトを渡す。
+* 確かめたのは PC の Chrome（エンジンの版 0.4.1 のコード）で、Safari・Firefox では確かめていない。
+
+```js
+// file は、手元から選んだ mp3・wav などの File（Blob でもよい）
+async function loadPicked(file) {
+  const url = URL.createObjectURL(file);
+  await Assets.load({ sounds: { picked: url } });
+  URL.revokeObjectURL(url); // ロードが終わった後なら解放してよい
+}
 ```
 
 ### 引数が不正なとき
@@ -679,7 +698,7 @@ Sound.playBgm('field', { fadeMs: 500 });
 `Assets` と `Sound` は、`Engine.start` を呼ばないページ（音を確かめるだけのページなど）でも、この2つだけで使える。canvas もシーンも要らない。使い方は、持っている `oz/` で分かれる。
 
 * **`oz/` を丸ごと持つプロジェクト**（ゲームのページ・試聴ページなど）: `import` は、ほかと同じく `oz` から行う（import map の `oz` の行が要る。2章）。取り込むには、`oz/` を丸ごとコピーし、`oz/index.js` から `Assets` と `Sound` だけを import する。
-* **音だけのプロジェクト**（ゲームではなく、`oz/sound.js` から `Assets` と `Sound` だけを使う）: `import { Assets, Sound } from './oz/sound.js';` で使う。相対パスは、この `import` を書くモジュールの場所から書く。import map は要らない。
+* **音だけのプロジェクト**（ゲームではなく、`oz/sound.js` から `Assets` と `Sound` だけを使う）: `import { Assets, Sound } from './oz/sound.js';` で使う。相対パスは、この `import` を書くモジュールの場所から書く。import map は要らない。写し方は `oz/SETUP.md` 9章。
 
 次の例は、`oz/` を丸ごと持つプロジェクトのページである。
 
