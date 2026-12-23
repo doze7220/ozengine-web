@@ -227,9 +227,9 @@ function treeState(ctx, root) {
 
 /**
  * 調べる1項目を作る。
- * @param {string} state FINE・HIT・UNKNOWN
+ * @param {string} state FINE・HIT・UNKNOWN・NOT_CHECKED
  * @param {string} reason 理由
- * @param {string} [advice=''] どうすればよいか（問題なしでは出さない）
+ * @param {string} [advice=''] どうすればよいか（問題なし・初めて写すので調べない、では出さない）
  * @returns {{state: string, reason: string, advice: string}} 項目
  */
 function item(state, reason, advice = '') {

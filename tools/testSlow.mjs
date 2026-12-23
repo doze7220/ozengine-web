@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** 動かすテストファイル（リポジトリのルートからのパス）。各ファイルは環境変数 OZ_SLOW_TESTS=k/N で k 組目だけを動かす。 */
-const TEST_FILES = ['test/updateGame.test.js'];
+const TEST_FILES = ['test/updateGame.test.js', 'test/updateSound.test.js'];
 
 /** 組の数（同時に動かすプロセスの数）。 */
 const GROUP_COUNT = 6;
