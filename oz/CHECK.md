@@ -83,7 +83,7 @@ runGameCheckIfDirect(import.meta.url, RULES);
     *   利用側の基礎処理: `requestAnimationFrame`・`addEventListener`・`getContext`。
     *   時間の取得: `performance.now`・`Date.now`・`new Date()`（引数なし）・`.timeStamp`・`.currentTime`（実の日付はエンジンの `Engine.today()` を使う。`oz/ENGINE_API.md` 11章）。
     *   windowへの追加: `window.名前`・`window[…]` への代入、`Object.defineProperty(window, …)` など。
-*   **import の向き:** `GAME_SCOPE` のファイルは、エンジンの入口（`oz/index.js` と `oz/three/index.js`）以外の `oz/` の中（内部の実装・同梱の Three.js（import map の名前 `three`）・`oz/tools/`）を import できない（`importの向き` の違反）。Three.js を `three` で import しても拒否されるように、表に `IMPORT_MAP` を書くこと。
+*   **import の向き:** `GAME_SCOPE` のファイルは、エンジンの入口（`oz/index.js` と `oz/three/index.js`）以外の `oz/` の中（内部の実装・同梱の Three.js（import map の名前 `three`）・`oz/tools/`）を import できない（`importの向き` の違反）。Three.js を `three` で import しても拒否されるように、表に `IMPORT_MAP` を書くこと。`oz/sound.js` は音だけを使うプロジェクトの入口で、ゲームから import すると違反になる（ゲームは `oz/index.js` から使う）。
 *   **HTML の参照先:** ルートの HTML の入口は、`tools/`・`oz/tools/` を参照できない。
 *   **検査の対象:** ゲームの検査は `oz/` の中を集めない（`SOURCE_ROOTS` に `oz`・`.`・空文字を入れると `Error` になる）。
 *   `GAME_SCOPE`（標準の決まりを当てるゲーム側の範囲）は表の必須の項目で、`oz/` で始まるものは入れられない。

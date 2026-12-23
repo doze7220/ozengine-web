@@ -22,6 +22,8 @@ UI 部品（`Ui`）の26章は、分冊の `oz/ENGINE_API_UI.md` にある。章
 
 3D の層（`oz/three` の `Layer3D`）の27章は、分冊の `oz/ENGINE_API_THREE.md` にある。3D の層を使わないゲームでは読まなくてよい。
 
+ゲームではなく、`oz/sound.js` から `Assets` と `Sound` だけを使うプロジェクト（音だけのプロジェクト。21章）は、20章・21章・28章だけを読めばよい。
+
 ブラウザの Canvas 2D と ES Modules で動く。3D の層（27章）を使うときは、WebGL 2（`oz/three/vendor/` に同梱の Three.js）も使う。ビルドは不要だが、実行には静的サーバが必要である（`file://` では ES Modules が動かない）。
 
 ## 2. `index.html` の書き方
@@ -674,7 +676,12 @@ Sound.playBgm('field', { fadeMs: 500 });
 
 ### `Engine.start` を呼ばないページ
 
-`Assets` と `Sound` は、`Engine.start` を呼ばないページ（音を確かめるだけのページなど）でも、この2つだけで使える。canvas もシーンも要らない。`import` は、ほかと同じく `oz` から行う（import map の `oz` の行が要る。2章）。取り込むには、`oz/` を丸ごとコピーし、`oz/index.js` から `Assets` と `Sound` だけを import する。
+`Assets` と `Sound` は、`Engine.start` を呼ばないページ（音を確かめるだけのページなど）でも、この2つだけで使える。canvas もシーンも要らない。使い方は、持っている `oz/` で分かれる。
+
+* **`oz/` を丸ごと持つプロジェクト**（ゲームのページ・試聴ページなど）: `import` は、ほかと同じく `oz` から行う（import map の `oz` の行が要る。2章）。取り込むには、`oz/` を丸ごとコピーし、`oz/index.js` から `Assets` と `Sound` だけを import する。
+* **音だけのプロジェクト**（ゲームではなく、`oz/sound.js` から `Assets` と `Sound` だけを使う）: `import { Assets, Sound } from './oz/sound.js';` で使う。相対パスは、この `import` を書くモジュールの場所から書く。import map は要らない。
+
+次の例は、`oz/` を丸ごと持つプロジェクトのページである。
 
 ```html
 <script type="importmap">

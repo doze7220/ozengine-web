@@ -185,3 +185,9 @@ test('PATTERNS: 凍結され、式はすべて g 付き', () => {
     for (const re of list) assert.ok(re.global);
   }
 });
+
+test('エンジンの内部の import の拒否: 音だけの入口 oz/sound.js は違反、oz/index.js は合格', () => {
+  const rules = table({ GAME_SCOPE: ['js/**'], SOURCE_ROOTS: ['js'] });
+  assert.deepEqual(run([js('js/a.js', 'import "../oz/sound.js";')], rules), ['js/a.js:1 importの向き']);
+  assert.deepEqual(run([js('js/a.js', 'import "../oz/index.js";')], rules), []);
+});

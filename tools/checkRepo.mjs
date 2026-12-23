@@ -69,6 +69,7 @@ export const REPO_RULES = defineRules({
   DEPENDENCIES: [
     { from: 'oz/tools/**', allow: ['oz/tools/**', 'node:*'] },
     { from: 'oz/index.js', allow: ['oz/src/**'] },
+    { from: 'oz/sound.js', allow: ['oz/src/Assets.js', 'oz/src/Sound.js'] },
     { from: 'oz/three/index.js', allow: ['oz/three/src/**'] },
     { from: 'oz/three/src/**', allow: ['oz/three/src/**', 'oz/three/vendor/three.module.js', 'oz/src/Layer3DSlot.js'] },
     { from: 'oz/src/Engine.js', allow: ['oz/src/**'] },
@@ -179,7 +180,7 @@ export const REPO_RULES = defineRules({
   /** ドキュメントコメントを求める範囲と、そのうち 0字下げの const・let にも求める範囲。 */
   DOC_COMMENTS: { scope: ['oz/**', 'test/**', 'tools/**'], consts: ['oz/**', 'tools/**'] },
   /** 再exportだけにするファイル。 */
-  REEXPORT_ONLY: ['oz/index.js', 'oz/three/index.js'],
+  REEXPORT_ONLY: ['oz/index.js', 'oz/sound.js', 'oz/three/index.js'],
   /**
    * 自動テストの名前と置き場。
    *  - 名前は `test/<対象モジュール名>[.<観点>].test.js`（対象がモジュールでなければ、対象のファイルの名前。例 `test/FINGERPRINTS.test.js`）。

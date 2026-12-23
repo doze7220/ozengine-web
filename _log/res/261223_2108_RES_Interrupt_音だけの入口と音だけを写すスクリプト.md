@@ -169,7 +169,7 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
         *   確かめ: 2章「ゲームを壊さないための比べ方」で `SAMEDUMP`。`tools/updateGame.mjs` の export が `TEMP_NAME`・`removeTree`・`run` の3つのまま。
         *   RES の詳細作業内容に、差分を「そのまま移した」「コードはそのままで、コメントだけ直した（どれを）」「移して変えた（何を）」「残した」に分けて書く。
 
-*   [ ] タスク2: 音だけの入口 `oz/sound.js` と、その使い方の資料、検査の表、憲法3章
+*   [x] タスク2: 音だけの入口 `oz/sound.js` と、その使い方の資料、検査の表、憲法3章
     *   **監査** : あり（憲法の文面と、エンジンの公開APIの入口・その資料）
     *   **対象ファイル** :
         *   `./oz/sound.js` : 新規
@@ -336,7 +336,16 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 
 ### タスク2: 音だけの入口 `oz/sound.js` と、その使い方の資料、検査の表、憲法3章
 *   **作業内容** :
-    *   （未着手）
+    *   `oz/sound.js`（新規）: 責務定義と `Assets`・`Sound` の再export だけ。音だけのプロジェクトが、画面・入力・UI・3D を読み込まずに使うため。
+    *   `tools/checkRepo.mjs`: `DEPENDENCIES` に `oz/sound.js` の行を足し、`REEXPORT_ONLY` に `oz/sound.js` を足した。
+    *   `oz/tools/checkGame.mjs`（先頭のコメントだけ）・`oz/CHECK.md` 3章: ゲームから `oz/sound.js` を import すると違反になることを足した。
+    *   `oz/ENGINE_API.md`: 1章に、音だけのプロジェクトは20・21・28章だけを読めばよいことを足した。21章「`Engine.start` を呼ばないページ」は、`oz` からの import と「取り込むには…」の2文を「`oz/` を丸ごと持つプロジェクト」の側に入れ、「音だけのプロジェクト」（`./oz/sound.js` から import、import map は要らない）と書き分けた。今の例は丸ごと持つプロジェクトのものと明記した。写し方・`oz/SETUP.md` 9章・`tools/updateSound.mjs` には触れていない。
+    *   `test/checkRepo.test.js`・`test/checkGame.test.js`: テストを1件ずつ足した。`checkRepo.test.js` は責務定義の2行目に `oz/sound.js` を足した。
+    *   `PROJECT_CONSTITUTION.md` 3章「入口の一本化」: REQ 要件7 の引用に差し替えた（`diff` で `SAME`）。
+    *   `oz/FINGERPRINTS.txt`: 作り直した。
+*   **確かめた結果** :
+    *   構文チェック5ファイルは合格。`node --test` は `fail 0`（998 件中 44 件省略）。検査コマンドは合格。`node tools/testSlow.mjs` は対象のファイルを変えていないので実行していない。
+    *   `oz/sound.js` を Node で import すると、export は `Assets`・`Sound` の2つ（`Sound.js` が読み込み時に `window` を使うので、`window.addEventListener` だけの代わりを置いて確かめた。ブラウザでの確認はしていない）。
 
 ### タスク3: 音だけを写すスクリプト `tools/updateSound.mjs`
 *   **作業内容** :
@@ -378,3 +387,4 @@ diff $S/a.txt $S/b.txt && echo SAMEDUMP
 * **【関係する範囲】の外で読んだもの:** `oz/tools/checkSource.mjs` の `checkReexportOnly`（再exportの検査が `oz/sound.js` の形を通すかを確かめるため）と、`tools/check.mjs` の表の一部（開発資料の大きさの上限と、`js/` の import の許す先を確かめるため）。どちらも変えない。
 * **着手前の結果（計画のときに実行）:** `node --test` は `fail 0`（996 件中 44 件は遅いテストとして省略）、`node tools/testSlow.mjs` は合格（56 件）、検査コマンドは合格。
 * **タスク1の注意（今後の修正）:** `ozCopy.mjs` の中の変数名（`gameRoot`・`gameTree`・`gameOz`・`gameVersion` など）は、差分を小さくするために変えていない。中身は写し先のもの。`kind.listName` が `ENGINE_LIST` と違うときの経路（期待する一覧を書く）は、ゲームでは通らず、まだ一度も動かしていない（タスク3の確かめ2と、タスク4のテストで動く）。
+* **タスク2の目視確認:** `oz/sound.js` はブラウザで読み込んで鳴らすことを確かめていない。`oz/ENGINE_API.md` 21章の書き分けは、文章を読んで確かめることを推奨する。`oz/sound.js` から届くファイルを増やすときは、タスク3の `SOUND_FILES` にも足す。

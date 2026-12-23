@@ -1,6 +1,6 @@
 /**
  * 責務: tools/checkRepo.mjs の表 REPO_RULES（ozengine-web だけの決まり）の自動テスト。
- * js/ に自動テストの置き場以外を当てないこと、oz/tools/ と音源（oz/src/Chip*.js）の import の向きを文字列の入力だけで確かめる。
+ * js/ に自動テストの置き場以外を当てないこと、oz/tools/・音源（oz/src/Chip*.js）・音だけの入口（oz/sound.js）の決まりを文字列の入力だけで確かめる。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,4 +71,13 @@ test('checkRepo: 音源（Chip*.js）は音源どうしだけを import でき�
     const text = makeJs([`import { a } from '${from}';`]);
     assert.deepEqual(run([{ path, text }]), [`${path}:4 importの向き`]);
   }
+});
+
+test('checkRepo: oz/sound.js は Assets.js と Sound.js の再export だけができる', () => {
+  const ok = makeJs(["export { Assets } from './src/Assets.js';", "export { Sound } from './src/Sound.js';"]);
+  assert.deepEqual(run([{ path: 'oz/sound.js', text: ok }]), []);
+  const other = makeJs(["export { Time } from './src/Time.js';"]);
+  assert.deepEqual(run([{ path: 'oz/sound.js', text: other }]), ['oz/sound.js:4 importの向き']);
+  const extra = makeJs(["export { Sound } from './src/Sound.js';", 'const a = 1;']);
+  assert.ok(run([{ path: 'oz/sound.js', text: extra }]).includes('oz/sound.js:5 入口の再export'));
 });

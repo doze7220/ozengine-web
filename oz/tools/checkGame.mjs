@@ -14,6 +14,7 @@
  *    windowへの追加 window.名前 への代入・window[…] への代入・Object.defineProperty(window, …) など。
  *  - import の向き（DENIED_IMPORTS の先頭に足す）: GAME_SCOPE のファイルは、エンジンの入口（oz/index.js と oz/three/index.js）以外の
  *    oz/ の中（内部の実装・同梱した外部のファイル・決まりの検査のスクリプト）を import できない。
+ *    oz/sound.js は音だけを使うプロジェクトの入口で、ゲームから import すると違反になる（ゲームは oz/index.js から使う）。
  *  - HTML の参照先（HTML_FORBIDDEN_REFS の先頭に足す）: ルートの HTML の入口は tools/ と oz/tools/ を参照できない。
  *  - 検査の対象: ゲームの検査は oz/ の中を集めない（SOURCE_ROOTS に oz・oz/ で始まるフォルダ・`.`・空文字（ルート全体）を入れるとエラー。oz/ が書き換わっていないことは指紋の照合で確かめる）。
  *
